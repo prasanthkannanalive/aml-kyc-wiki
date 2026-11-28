@@ -99,17 +99,19 @@ export default function AuthForm({
   mode,
   googleClientId,
   logtoEnabled,
+  serverError,
 }: {
   mode: "login" | "signup";
   googleClientId?: string;
   logtoEnabled?: boolean;
+  serverError?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(serverError ?? "");
   const [loading, setLoading] = useState(false);
   const [googleErr, setGoogleErr] = useState("");
   const googleBtnRef = useRef<HTMLDivElement>(null);

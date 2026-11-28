@@ -4,8 +4,31 @@ import AuthForm from "@/components/AuthForm";
 
 // Shared auth shell — one card for both /login and /signup with a mode tab.
 
-export default function AuthLayout({ mode }: { mode: "login" | "signup" }) {
+const AUTH_ERRORS: Record<string, string> = {
+  logto: "Social sign-in didn't complete — please try again or use email.",
+  logto_not_configured: "Social sign-in isn't configured on this deployment yet.",
+  logto_missing_params_or_cookie: "Sign-in session expired — please try again.",
+  logto_state_mismatch: "Sign-in session expired — please try again.",
+  logto_no_email_in_profile: "Your Logto account has no email address on file.",
+};
+
+export default function AuthLayout({
+  mode,
+  error,
+  reason,
+}: {
+  mode: "login" | "signup";
+  error?: string;
+  reason?: string;
+}) {
   const isLogin = mode === "login";
+  const serverError =
+    error === "logto"
+      ? (AUTH_ERRORS[`logto_${reason}`] ??
+        (reason?.startsWith("logto_returned_")
+          ? "Logto sign-in was cancelled or rejected — please try again."
+          : AUTH_ERRORS.logto))
+      : "";
   const tab = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -40,6 +63,7 @@ export default function AuthLayout({ mode }: { mode: "login" | "signup" }) {
         <div className="mt-6">
           <AuthForm
             mode={mode}
+            serverError={serverError}
             googleClientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID}
             logtoEnabled={!!(process.env.LOGTO_ENDPOINT && process.env.LOGTO_APP_ID)}
           />

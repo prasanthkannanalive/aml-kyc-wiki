@@ -57,11 +57,12 @@ export interface LogtoUser {
   name?: string;
 }
 
-export async function exchangeCode(
+async function tokenRequest(
   origin: string,
   code: string,
-  verifier: string
-): Promise<LogtoUser | null> {
+  verifier: string,
+  withSecret: boolean
+): Promise<Response> {
   const body = new URLSearchParams({
     grant_type: "authorization_code",
     code,
@@ -69,24 +70,42 @@ export async function exchangeCode(
     client_id: APP_ID(),
     code_verifier: verifier,
   });
-  if (APP_SECRET()) body.set("client_secret", APP_SECRET()!);
-
-  const tokenRes = await fetch(`${ENDPOINT()}/oidc/token`, {
+  if (withSecret && APP_SECRET()) body.set("client_secret", APP_SECRET()!);
+  return fetch(`${ENDPOINT()}/oidc/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
     cache: "no-store",
   });
-  if (!tokenRes.ok) return null;
+}
+
+export async function exchangeCode(
+  origin: string,
+  code: string,
+  verifier: string
+): Promise<LogtoUser | null> {
+  // Confidential apps need client_secret; SPA/public apps reject it. Try with
+  // the secret first, then retry without if the token endpoint refuses.
+  let tokenRes = await tokenRequest(origin, code, verifier, true);
+  if (!tokenRes.ok && APP_SECRET()) {
+    tokenRes = await tokenRequest(origin, code, verifier, false);
+  }
+  if (!tokenRes.ok) {
+    const detail = await tokenRes.text().catch(() => "");
+    throw new Error(`logto token exchange failed (${tokenRes.status}): ${detail.slice(0, 300)}`);
+  }
   const tokens = (await tokenRes.json()) as { access_token?: string };
-  if (!tokens.access_token) return null;
+  if (!tokens.access_token) throw new Error("logto token response missing access_token");
 
   const meRes = await fetch(`${ENDPOINT()}/oidc/me`, {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
     cache: "no-store",
   });
-  if (!meRes.ok) return null;
+  if (!meRes.ok) {
+    const detail = await meRes.text().catch(() => "");
+    throw new Error(`logto /oidc/me failed (${meRes.status}): ${detail.slice(0, 300)}`);
+  }
   const me = (await meRes.json()) as LogtoUser;
-  if (!me.sub) return null;
+  if (!me.sub) throw new Error("logto /oidc/me missing sub");
   return me;
 }
