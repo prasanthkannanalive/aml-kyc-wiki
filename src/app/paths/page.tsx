@@ -28,18 +28,19 @@ export default function PathsPage() {
     <section className="mt-12">
       <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted">{blurb}</p>
-      <div className="mt-5 overflow-hidden rounded-2xl border border-line">
-        <table className="w-full text-sm">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line">
+        <table className="w-full min-w-[860px] text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
               <th className="w-10 px-4 py-3.5 font-medium">#</th>
               {showCountry && (
-                <th className="hidden px-4 py-3.5 font-medium sm:table-cell">Country</th>
+                <th className="px-4 py-3.5 font-medium">Country</th>
               )}
               <th className="px-4 py-3.5 font-medium">Path</th>
-              <th className="hidden px-4 py-3.5 font-medium lg:table-cell">Built for</th>
+              <th className="px-4 py-3.5 font-medium">Key points</th>
+              <th className="px-4 py-3.5 font-medium">Built for</th>
               <th className="px-4 py-3.5 text-right font-medium">Courses</th>
-              <th className="hidden px-4 py-3.5 text-right font-medium md:table-cell">Chapters</th>
+              <th className="px-4 py-3.5 text-right font-medium">Chapters</th>
               <th className="px-4 py-3.5 text-right font-medium">Est. time</th>
               <th className="w-10 px-4 py-3.5" />
             </tr>
@@ -50,7 +51,7 @@ export default function PathsPage() {
               return (
                 <tr
                   key={p.slug}
-                  className="group transition-colors hover:bg-surface-2/50"
+                  className="group align-top transition-colors hover:bg-surface-2/50"
                 >
                   <td className="px-4 py-4">
                     <span className="font-mono text-sm font-bold text-faint group-hover:text-emerald-300">
@@ -58,8 +59,8 @@ export default function PathsPage() {
                     </span>
                   </td>
                   {showCountry && (
-                    <td className="hidden px-4 py-4 sm:table-cell">
-                      <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+                    <td className="px-4 py-4">
+                      <span className="whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted">
                         {p.country}
                       </span>
                     </td>
@@ -71,17 +72,29 @@ export default function PathsPage() {
                     >
                       {p.title}
                     </Link>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-muted">
+                    <p className="mt-1 max-w-[280px] text-xs leading-5 text-muted">
                       {p.tagline}
                     </p>
                   </td>
-                  <td className="hidden max-w-[220px] px-4 py-4 text-xs leading-5 text-muted lg:table-cell">
-                    <span className="line-clamp-2">{p.audience}</span>
+                  <td className="px-4 py-4">
+                    <ul className="max-w-[240px] space-y-1">
+                      {p.keyPoints.map((k) => (
+                        <li key={k} className="flex gap-1.5 text-xs leading-5 text-body">
+                          <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-emerald-400" />
+                          {k}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="max-w-[220px] text-xs leading-5 text-muted">
+                      {p.audience}
+                    </p>
                   </td>
                   <td className="px-4 py-4 text-right font-mono text-body">
                     {s?.courses.length ?? "—"}
                   </td>
-                  <td className="hidden px-4 py-4 text-right font-mono text-muted md:table-cell">
+                  <td className="px-4 py-4 text-right font-mono text-muted">
                     {s?.totalChapters ?? "—"}
                   </td>
                   <td className="px-4 py-4 text-right font-mono text-body">
@@ -106,7 +119,7 @@ export default function PathsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
       <ViewTracker type="search" id="paths" />
       <h1 className="text-3xl font-bold tracking-tight">Learning Paths</h1>
       <p className="mt-3 max-w-2xl text-muted">
