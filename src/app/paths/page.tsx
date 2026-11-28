@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LEARNING_PATHS } from "@/lib/paths";
+import { getJurisdictionProfile } from "@/lib/jurisdiction";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -8,6 +9,16 @@ export const metadata: Metadata = {
   description:
     "Role-based and jurisdiction-based learning paths through the AML/KYC courses — AML analyst, fraud analyst, sanctions specialist, crypto compliance, FIU intelligence, trade finance, and country tracks for the US, UK, EU, Canada, India, Singapore, Australia, UAE, Switzerland and Hong Kong.",
 };
+
+/** "India Compliance (PMLA / FIU-IND / SEBI)" → { title: "India Compliance", reg: "PMLA · FIU-IND · SEBI" } */
+function splitRegulatory(title: string) {
+  const m = title.match(/\(([^)]+)\)\s*$/);
+  if (!m) return { title, reg: null as string | null };
+  return {
+    title: title.slice(0, m.index).trim(),
+    reg: m[1].split("/").map((s) => s.trim()).join(" · "),
+  };
+}
 
 export default function PathsPage() {
   const paths = LEARNING_PATHS;
@@ -18,27 +29,38 @@ export default function PathsPage() {
     title: string,
     blurb: string,
     list: typeof paths,
-    showCountry: boolean
+    jurisdiction: boolean
   ) => (
     <section className="mt-12">
       <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted">{blurb}</p>
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[960px] text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
               <th className="w-10 px-4 py-3.5 font-medium">#</th>
-              {showCountry && (
+              {jurisdiction && (
                 <th className="px-4 py-3.5 font-medium">Country</th>
               )}
               <th className="px-4 py-3.5 font-medium">Path</th>
+              {jurisdiction && (
+                <th className="px-4 py-3.5 font-medium">Regulatory</th>
+              )}
               <th className="px-4 py-3.5 font-medium">Key points</th>
-              <th className="px-4 py-3.5 font-medium">Built for</th>
+              <th className="px-4 py-3.5 font-medium">
+                {jurisdiction ? "Who's hiring" : "Built for"}
+              </th>
               <th className="w-10 px-4 py-3.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60">
             {list.map((p, i) => {
+              const { title: cleanTitle, reg } = jurisdiction
+                ? splitRegulatory(p.title)
+                : { title: p.title, reg: null };
+              const jur = jurisdiction && p.country
+                ? getJurisdictionProfile(p.country)
+                : null;
               return (
                 <tr
                   key={p.slug}
@@ -49,7 +71,7 @@ export default function PathsPage() {
                       {String(i + 1).padStart(2, "0")}
                     </span>
                   </td>
-                  {showCountry && (
+                  {jurisdiction && (
                     <td className="px-4 py-4">
                       <span className="whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted">
                         {p.country}
@@ -61,12 +83,30 @@ export default function PathsPage() {
                       href={`/paths/${p.slug}`}
                       className="font-semibold text-ink hover:text-emerald-300"
                     >
-                      {p.title}
+                      {cleanTitle}
                     </Link>
                     <p className="mt-1 max-w-[280px] text-xs leading-5 text-muted">
                       {p.tagline}
                     </p>
                   </td>
+                  {jurisdiction && (
+                    <td className="px-4 py-4">
+                      {reg ? (
+                        <div className="flex max-w-[180px] flex-wrap gap-1">
+                          {reg.split(" · ").map((r) => (
+                            <span
+                              key={r}
+                              className="rounded border border-sky-400/25 bg-sky-400/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
+                            >
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-faint">—</span>
+                      )}
+                    </td>
+                  )}
                   <td className="px-4 py-4">
                     <ul className="max-w-[240px] space-y-1">
                       {p.keyPoints.map((k) => (
@@ -78,9 +118,21 @@ export default function PathsPage() {
                     </ul>
                   </td>
                   <td className="px-4 py-4">
-                    <p className="max-w-[220px] text-xs leading-5 text-muted">
-                      {p.audience}
-                    </p>
+                    {jur ? (
+                      <div className="max-w-[220px]">
+                        <p className="text-xs leading-5 text-muted">
+                          {jur.employers.slice(0, 4).join(" · ")}
+                          {jur.employers.length > 4 && ` +${jur.employers.length - 4} more`}
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-faint">
+                          {p.audience}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="max-w-[220px] text-xs leading-5 text-muted">
+                        {p.audience}
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-4 text-right">
                     <Link
