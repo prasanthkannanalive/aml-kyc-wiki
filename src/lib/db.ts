@@ -72,6 +72,7 @@ const K = {
   quizstats: (id: string) => `aml:quizstats:${id}`, // per-question outcomes
   feedback: "aml:feedback", // JSON doc: FeedbackEntry[]
   redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
+  payments: "aml:payments", // JSON doc: PaymentRecord[]
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -141,6 +142,10 @@ export interface User {
   hash: string;
   createdAt: string;
   plan?: "pro" | "team";
+  lastLoginAt?: string;
+  loginCount?: number;
+  /** newest first, capped at 10 */
+  loginHistory?: string[];
 }
 
 async function kvGetUser(id: string): Promise<User | null> {
@@ -316,6 +321,28 @@ export async function setUserPlan(
   users[i] = updated;
   writeJson("users.json", users);
   return true;
+}
+
+/** Record a sign-in: bumps counters and keeps the last 10 login timestamps. */
+export async function touchLogin(userId: string): Promise<void> {
+  const user = await getUserById(userId);
+  if (!user) return;
+  const now = new Date().toISOString();
+  const updated: User = {
+    ...user,
+    lastLoginAt: now,
+    loginCount: (user.loginCount ?? 0) + 1,
+    loginHistory: [now, ...(user.loginHistory ?? [])].slice(0, 10),
+  };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return;
+  users[i] = updated;
+  writeJson("users.json", users);
 }
 
 /** Update a user's display name. Returns the updated user or null. */
@@ -580,6 +607,59 @@ export async function recordRedemption(rec: RedemptionRecord): Promise<void> {
     await kvPost(["SET", K.redemptions], JSON.stringify(list.slice(0, 500)));
   } else {
     writeJson("redemptions.json", list.slice(0, 500));
+  }
+}
+
+/* --------------------------- payments ------------------------------ */
+
+export interface PaymentRecord {
+  /** Razorpay order id — upsert key */
+  orderId: string;
+  paymentId?: string;
+  userId?: string;
+  email: string;
+  /** rupees */
+  amountInr: number;
+  plan: string;
+  status: "created" | "paid";
+  source: "checkout" | "webhook";
+  ts: string;
+  paidAt?: string;
+}
+
+async function getAllPayments(): Promise<PaymentRecord[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.payments);
+    try {
+      return raw ? (JSON.parse(raw) as PaymentRecord[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<PaymentRecord[]>("payments.json", []);
+}
+
+export async function getPayments(userId: string): Promise<PaymentRecord[]> {
+  const list = await getAllPayments();
+  return list
+    .filter((p) => p.userId === userId)
+    .sort((a, b) => (b.paidAt ?? b.ts).localeCompare(a.paidAt ?? a.ts));
+}
+
+/** Insert or update a payment by orderId (pending → paid, webhook dedupe). */
+export async function upsertPayment(rec: PaymentRecord): Promise<void> {
+  const list = await getAllPayments();
+  const i = list.findIndex((p) => p.orderId === rec.orderId);
+  if (i >= 0) {
+    list[i] = { ...list[i], ...rec };
+  } else {
+    list.unshift(rec);
+  }
+  const capped = list.slice(0, 500);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.payments], JSON.stringify(capped));
+  } else {
+    writeJson("payments.json", capped);
   }
 }
 

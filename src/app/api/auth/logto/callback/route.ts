@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, updateUserName } from "@/lib/db";
+import { createUser, getUserByEmail, touchLogin, updateUserName } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { exchangeCode, logtoEnabled } from "@/lib/logto";
 
@@ -61,6 +61,7 @@ export async function GET(req: NextRequest) {
       user = (await updateUserName(user.id, nickname)) ?? user;
     }
     await setSessionCookie(user.id);
+    await touchLogin(user.id);
     const res = NextResponse.redirect(new URL("/profile?welcome=1", req.url));
     res.cookies.delete(COOKIE);
     return res;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { createOrder, razorpayEnabled } from "@/lib/razorpay";
+import { upsertPayment } from "@/lib/db";
 
 const PLANS: Record<string, { inr: number; label: string }> = {
   monthly: { inr: 999, label: "Pro monthly" },
@@ -28,6 +29,16 @@ export async function POST(req: Request) {
       amountInr: p.inr,
       receipt: `pro-${plan}-${user.id.slice(0, 8)}`,
       notes: { email: user.email, plan, userId: user.id },
+    });
+    await upsertPayment({
+      orderId: order.id,
+      userId: user.id,
+      email: user.email,
+      amountInr: p.inr,
+      plan,
+      status: "created",
+      source: "checkout",
+      ts: new Date().toISOString(),
     });
     return NextResponse.json({
       orderId: order.id,

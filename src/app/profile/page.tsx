@@ -8,7 +8,7 @@ import NameEditor from "@/components/NameEditor";
 import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
-import { getProgress, getQuizStats, getSyncMeta } from "@/lib/db";
+import { getProgress, getQuizStats, getSyncMeta, getPayments } from "@/lib/db";
 import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
@@ -23,8 +23,27 @@ export default async function ProfilePage() {
   const progress = await getProgress(user.id);
   const quizStats = await getQuizStats(user.id);
   const syncMeta = await getSyncMeta(user.id);
+  const payments = await getPayments(user.id);
   const serverStats = syncMetaToStats(syncMeta);
   const readKeys = Object.keys(progress);
+
+  const fmtDate = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "—";
+  const fmtDateTime = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleString("en-IN", {
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : "—";
 
   // per-course progress
   const perCourse = courses.map((c) => {
@@ -42,7 +61,18 @@ export default async function ProfilePage() {
       const [s, n] = rest.split("/");
       return s === c.slug && nums.has(n);
     }).length;
-    return { course: c, read, done, total };
+    // most recent activity timestamp across this course's keys
+    const stamps = readKeys
+      .filter((k) => {
+        const [type, rest] = k.split(":");
+        if (type !== "chapter" && type !== "done") return false;
+        const [s] = rest.split("/");
+        return s === c.slug;
+      })
+      .map((k) => progress[k])
+      .sort()
+      .reverse();
+    return { course: c, read, done, total, lastActive: stamps[0] };
   });
 
   const totalCh = perCourse.reduce((s, p) => s + p.total, 0);
@@ -78,7 +108,7 @@ export default async function ProfilePage() {
       const [slug, num] = rest.split("/");
       const course = courses.find((c) => c.slug === slug);
       const ch = course ? listChapters(slug).find((c) => c.num === num) : null;
-      return { slug, num, course, title: ch?.title ?? num };
+      return { slug, num, course, title: ch?.title ?? num, at: progress[k] };
     });
 
   return (
@@ -124,6 +154,139 @@ export default async function ProfilePage() {
           <div className="mt-1 text-xs text-muted">Courses</div>
         </div>
       </div>
+
+      {/* milestone upsell — surfaces at every 10% coverage mark */}
+      {pct > 0 && pct < 100 && (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-400/10 to-transparent px-5 py-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              You&apos;ve covered {pct}% of the curriculum
+              {Math.floor(pct / 10) * 10 < pct
+                ? ` — next milestone at ${Math.ceil(pct / 10) * 10}%`
+                : ""}
+            </p>
+            <p className="mt-0.5 text-xs text-muted">
+              Pro unlocks the full library without limits — ₹999/mo or ₹7,999/yr,
+              cancel anytime.
+            </p>
+          </div>
+          <Link
+            href="/pricing"
+            className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            View Pro plans →
+          </Link>
+        </div>
+      )}
+
+      {/* account, subscription & access history */}
+      <section className="mt-10 rounded-2xl border border-line bg-surface p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Account &amp; subscription</h2>
+          <Link
+            href="/pricing"
+            className="rounded-lg border border-emerald-400/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+          >
+            {user.plan === "pro" ? "Manage plan" : "Upgrade to Pro"}
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-line bg-surface-2/50 p-3">
+            <div className="text-[10px] uppercase tracking-wide text-faint">Plan</div>
+            <div className={`mt-1 text-sm font-bold ${user.plan === "pro" ? "text-emerald-300" : "text-ink"}`}>
+              {user.plan === "pro" ? "Pro ✓" : "Free"}
+            </div>
+          </div>
+          <div className="rounded-xl border border-line bg-surface-2/50 p-3">
+            <div className="text-[10px] uppercase tracking-wide text-faint">Member since</div>
+            <div className="mt-1 text-sm font-semibold text-ink">{fmtDate(user.createdAt)}</div>
+          </div>
+          <div className="rounded-xl border border-line bg-surface-2/50 p-3">
+            <div className="text-[10px] uppercase tracking-wide text-faint">Last sign-in</div>
+            <div className="mt-1 text-sm font-semibold text-ink">{fmtDateTime(user.lastLoginAt)}</div>
+          </div>
+          <div className="rounded-xl border border-line bg-surface-2/50 p-3">
+            <div className="text-[10px] uppercase tracking-wide text-faint">Total sign-ins</div>
+            <div className="mt-1 text-sm font-semibold text-ink">{user.loginCount ?? 1}</div>
+          </div>
+        </div>
+
+        {(user.loginHistory?.length ?? 0) > 0 && (
+          <div className="mt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Recent access
+            </h3>
+            <ul className="mt-2 space-y-1">
+              {user.loginHistory!.slice(0, 5).map((t, i) => (
+                <li key={t + i} className="flex items-center gap-2 text-xs text-muted">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Signed in · {fmtDateTime(t)}
+                  {i === 0 && (
+                    <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                      latest
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="mt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+            Payment history
+          </h3>
+          {payments.length === 0 ? (
+            <p className="mt-2 text-xs text-faint">
+              No payments yet —{" "}
+              <Link href="/pricing" className="text-emerald-400 hover:underline">
+                subscribe to Pro
+              </Link>{" "}
+              and your invoices will appear here.
+            </p>
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line text-[10px] uppercase tracking-wide text-faint">
+                    <th className="py-2 pr-3 font-medium">Date</th>
+                    <th className="py-2 pr-3 font-medium">Plan</th>
+                    <th className="py-2 pr-3 font-medium">Amount</th>
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 font-medium">Order</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((p) => (
+                    <tr key={p.orderId} className="border-b border-line/50">
+                      <td className="py-2 pr-3 text-muted">{fmtDateTime(p.paidAt ?? p.ts)}</td>
+                      <td className="py-2 pr-3 capitalize text-ink">{p.plan}</td>
+                      <td className="py-2 pr-3 font-mono text-ink">
+                        {p.amountInr ? `₹${p.amountInr.toLocaleString("en-IN")}` : "—"}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            p.status === "paid"
+                              ? "bg-emerald-400/10 text-emerald-300"
+                              : "bg-amber-400/10 text-amber-300"
+                          }`}
+                        >
+                          {p.status === "paid" ? "Paid" : "Pending"}
+                        </span>
+                      </td>
+                      <td className="py-2 font-mono text-[10px] text-faint">
+                        {p.orderId.slice(-8)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
 
       <ProfileExtras
         chaptersRead={totalRead}
@@ -194,7 +357,7 @@ export default async function ProfilePage() {
 
       <h2 className="mt-10 text-lg font-semibold">Progress by course</h2>
       <div className="mt-4 space-y-3">
-        {perCourse.map(({ course, read, done, total }) => {
+        {perCourse.map(({ course, read, done, total, lastActive }) => {
           const p = total ? Math.round((read / total) * 100) : 0;
           return (
             <div
@@ -210,6 +373,9 @@ export default async function ProfilePage() {
                 </Link>
                 <span className="font-mono text-xs text-muted">
                   {read}/{total} read · {done}/{total} done
+                  {lastActive && (
+                    <span className="ml-2 text-faint">· active {fmtDate(lastActive)}</span>
+                  )}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -234,7 +400,8 @@ export default async function ProfilePage() {
                   className="flex items-center gap-3 rounded-lg border border-line bg-surface/60 px-4 py-3 text-sm transition-colors hover:border-emerald-400/40"
                 >
                   <span className="font-mono text-xs text-emerald-400">{r.num}</span>
-                  <span className="text-body">{r.title}</span>
+                  <span className="flex-1 text-body">{r.title}</span>
+                  <span className="shrink-0 text-[10px] text-faint">{fmtDateTime(r.at)}</span>
                 </Link>
               </li>
             ))}

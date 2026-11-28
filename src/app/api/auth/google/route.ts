@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail } from "@/lib/db";
+import { createUser, getUserByEmail, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 
 // Google Identity Services ID-token sign-in.
@@ -56,6 +56,7 @@ export async function POST(req: NextRequest) {
       });
     }
     await setSessionCookie(user.id);
+    await touchLogin(user.id);
     return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } });
   } catch {
     return NextResponse.json({ error: "Google sign-in failed." }, { status: 500 });

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail } from "@/lib/db";
+import { createUser, getUserByEmail, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
       hash,
     });
     await setSessionCookie(user.id);
+    await touchLogin(user.id);
     return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } });
   } catch {
     return NextResponse.json({ error: "Signup failed." }, { status: 500 });

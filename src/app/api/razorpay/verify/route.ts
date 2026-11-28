@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getOrder, verifyPaymentSignature } from "@/lib/razorpay";
-import { setUserPlan } from "@/lib/db";
+import { setUserPlan, upsertPayment } from "@/lib/db";
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -32,5 +32,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Order mismatch." }, { status: 403 });
   }
   await setUserPlan(user.id, "pro");
+  await upsertPayment({
+    orderId: razorpay_order_id,
+    paymentId: razorpay_payment_id,
+    userId: user.id,
+    email: user.email,
+    amountInr: order?.amount ? order.amount / 100 : 0,
+    plan: order?.notes?.plan ?? "pro",
+    status: "paid",
+    source: "checkout",
+    ts: new Date().toISOString(),
+    paidAt: new Date().toISOString(),
+  });
   return NextResponse.json({ ok: true });
 }
