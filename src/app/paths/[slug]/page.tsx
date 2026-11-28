@@ -221,6 +221,30 @@ export default async function PathPage({
         </>
       )}
 
+      {/* how to read this jurisdiction track */}
+      {jur && (
+        <div className="mt-10 rounded-2xl border border-line bg-surface/40 p-5">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
+            How to read this track
+          </h2>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            {[
+              ["Regulatory stack", "The market's core law, its FIU (where suspicions are filed) and its supervisor (who examines firms). Everything else on the page hangs off these three."],
+              ["How the process flows", "The real lifecycle a compliance team runs — from onboarding CDD through monitoring, alert investigation and SAR/STR filing to regulatory examination. Each step shows its deadline so you learn the timing, not just the theory."],
+              ["Regulatory bodies & timing", "Every body that touches the workflow — FIU, supervisor, enforcement, free-zone regulators — with what it does and when it acts (filing deadlines, exam cycles, blocking rules)."],
+              ["Who's hiring", "The employer types that actually employ AML staff in this market — banks, fintechs, VASPs, consultancies — so you know where this knowledge gets used."],
+              ["Roles table", "Recurring job titles with their day-to-day responsibilities and typical employers — use it to aim your applications and interviews."],
+              ["Course sequence", "The same core courses every track shares, ordered foundations-first. The jurisdiction content above is what differentiates this track — the courses are the shared craft."],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-lg border border-line/60 bg-surface/50 px-3.5 py-2.5">
+                <dt className="text-xs font-semibold text-ink">{k}</dt>
+                <dd className="mt-0.5 text-[11px] leading-4.5 text-muted">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
       {/* ordered courses */}
       <div className="mt-8 space-y-3">
         {courses.map((c, i) => {

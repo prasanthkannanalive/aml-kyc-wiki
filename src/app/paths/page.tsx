@@ -174,6 +174,14 @@ export default function PathsPage() {
         countryPaths,
         true
       )}
+      {/* jurisdiction column legend */}
+      <div className="mt-4 rounded-xl border border-line bg-surface/40 px-4 py-3 text-xs leading-5 text-muted">
+        <span className="font-semibold text-body">How to read this table — </span>
+        <span className="text-sky-300">Country</span> picks the market;{" "}
+        <span className="text-sky-300">Regulatory</span> chips are that market&apos;s core law, FIU and supervisor;{" "}
+        <span className="text-emerald-300">Key points</span> are the differentiators vs other tracks;{" "}
+        <span className="text-body">Who&apos;s hiring</span> lists the employer types that actually staff AML roles there. Open a row for the full breakdown — process phases with deadlines, regulators &amp; timing, and in-demand roles.
+      </div>
     </div>
   );
 }
