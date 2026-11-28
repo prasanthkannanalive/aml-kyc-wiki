@@ -1,22 +1,30 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 export interface PathCourse {
   slug: string;
   title: string;
   code: string;
 }
 
-// Re-checks localStorage whenever exam/cert events fire or storage changes.
-function subscribe(cb: () => void) {
-  window.addEventListener("aml-exam-pass", cb);
-  window.addEventListener("aml-cert-issued", cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener("aml-exam-pass", cb);
-    window.removeEventListener("aml-cert-issued", cb);
-    window.removeEventListener("storage", cb);
-  };
+interface CourseState {
+  slug: string;
+  title: string;
+  code: string;
+  passed: boolean;
+  certId: string;
+}
+
+function readStates(courses: PathCourse[]): CourseState[] {
+  return courses.map((c) => {
+    let passed = false;
+    let certId = "";
+    try {
+      passed = localStorage.getItem(`aml-kyc-final-exam:${c.slug}`) === "passed";
+      certId = localStorage.getItem(`aml-cert:${c.slug}`) ?? "";
+    } catch {}
+    return { ...c, passed, certId };
+  });
 }
 
 export default function PathCertificate({
@@ -28,32 +36,23 @@ export default function PathCertificate({
   courses: PathCourse[];
   totalChapters: number;
 }) {
-  // courses[i].done / certId read from localStorage
-  const snap = useSyncExternalStore(
-    subscribe,
-    () =>
-      courses
-        .map((c) => ({
-          slug: c.slug,
-          title: c.title,
-          code: c.code,
-          passed: (() => {
-            try {
-              return localStorage.getItem(`aml-kyc-final-exam:${c.slug}`) === "passed";
-            } catch {
-              return false;
-            }
-          })(),
-          certId: (() => {
-            try {
-              return localStorage.getItem(`aml-cert:${c.slug}`) ?? "";
-            } catch {
-              return "";
-            }
-          })(),
-        })),
-    () => courses.map((c) => ({ slug: c.slug, title: c.title, code: c.code, passed: false, certId: "" }))
+  const [snap, setSnap] = useState<CourseState[]>(() =>
+    courses.map((c) => ({ ...c, passed: false, certId: "" }))
   );
+
+  useEffect(() => {
+    const refresh = () => setSnap(readStates(courses));
+    refresh();
+    window.addEventListener("aml-exam-pass", refresh);
+    window.addEventListener("aml-cert-issued", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("aml-exam-pass", refresh);
+      window.removeEventListener("aml-cert-issued", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courses]);
 
   const [name, setName] = useState("");
   const doneCount = snap.filter((c) => c.passed).length;
