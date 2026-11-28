@@ -145,7 +145,7 @@ export default async function LeaderboardPage() {
   const today = new Date(todayMs).toISOString().slice(0, 10);
   const dayStr = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const weekStart = todayMs - 6 * 86400000;
-  const streakRows = Object.entries(progress)
+  const streakAll = Object.entries(progress)
     .map(([uid, p]) => {
       const days = new Set(
         Object.values(p)
@@ -171,8 +171,37 @@ export default async function LeaderboardPage() {
       };
     })
     .filter((r) => r.streak > 0 || r.week > 0)
-    .sort((a, b) => b.streak - a.streak || b.week - a.week)
-    .slice(0, 8);
+    .sort((a, b) => b.streak - a.streak || b.week - a.week);
+  const streakRows = streakAll.slice(0, 8);
+
+  /* ---------- explorer points — split by category ----------
+     Learning: chapter reads ×5 · Completion: done marks ×15 ·
+     Momentum: streak days ×3 + this-week events ×1 */
+  const streakMap = new Map(streakAll.map((r) => [r.uid, r]));
+  const pointsRows = Object.entries(progress)
+    .map(([uid, p]) => {
+      const keys = Object.keys(p);
+      const reads = keys.filter((k) => k.startsWith("chapter:")).length;
+      const done = keys.filter((k) => k.startsWith("done:")).length;
+      const learning = reads * 5;
+      const completion = done * 15;
+      const sr = streakMap.get(uid);
+      const momentum = (sr?.streak ?? 0) * 3 + (sr?.week ?? 0);
+      return {
+        uid,
+        name: nameFor.get(uid) ?? `Reader ${uid.slice(0, 6)}`,
+        reads,
+        done,
+        learning,
+        completion,
+        momentum,
+        total: learning + completion + momentum,
+      };
+    })
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 10);
+  const maxPoints = Math.max(1, ...pointsRows.map((r) => r.total));
 
   /* ---------- today's challenge board ---------- */
   const challengeBoard = (await getChallengeBoard(today)).slice(0, 8);
@@ -222,6 +251,69 @@ export default async function LeaderboardPage() {
           </div>
         ))}
       </div>
+
+      {/* explorer points — split by category */}
+      {pointsRows.length > 0 && (
+        <>
+          <h2 className="mt-12 text-2xl font-bold tracking-tight">
+            Explorer Points
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Every reader&apos;s score split by how they earned it —{" "}
+            <span className="text-emerald-300">learning</span> (chapter reads
+            ×5), <span className="text-sky-300">completion</span> (finished
+            chapters ×15) and <span className="text-amber-300">momentum</span>{" "}
+            (streak + this week).
+          </p>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3.5 font-medium">#</th>
+                  <th className="px-5 py-3.5 font-medium">Learner</th>
+                  <th className="hidden px-5 py-3.5 text-right font-medium sm:table-cell">Learning</th>
+                  <th className="hidden px-5 py-3.5 text-right font-medium sm:table-cell">Completion</th>
+                  <th className="hidden px-5 py-3.5 text-right font-medium md:table-cell">Momentum</th>
+                  <th className="w-36 px-5 py-3.5 font-medium">Total</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Pts</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {pointsRows.map((r, i) => (
+                  <tr key={r.uid} className="transition-colors hover:bg-surface-2/50">
+                    <td className="px-5 py-4">
+                      <span className={`text-lg font-bold ${i < 3 ? "text-emerald-400" : "text-faint"}`}>
+                        {i + 1}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="font-medium text-ink">{r.name}</span>
+                      <p className="mt-0.5 font-mono text-[10px] text-faint">
+                        {r.reads} read · {r.done} done
+                      </p>
+                    </td>
+                    <td className="hidden px-5 py-4 text-right font-mono text-emerald-300 sm:table-cell">
+                      {r.learning}
+                    </td>
+                    <td className="hidden px-5 py-4 text-right font-mono text-sky-300 sm:table-cell">
+                      {r.completion}
+                    </td>
+                    <td className="hidden px-5 py-4 text-right font-mono text-amber-300 md:table-cell">
+                      {r.momentum}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Bar pct={(r.total / maxPoints) * 100} />
+                    </td>
+                    <td className="px-5 py-4 text-right font-mono text-base font-bold text-ink">
+                      {r.total}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       {/* most read topics */}
       <h2 className="mt-12 text-2xl font-bold tracking-tight">Top Reads</h2>
