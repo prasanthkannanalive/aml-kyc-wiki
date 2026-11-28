@@ -5,6 +5,7 @@ import AuthNav from "@/components/AuthNav";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import NavMenu, { type NavGroup } from "@/components/NavMenu";
+import HeaderSearch from "@/components/HeaderSearch";
 import { getLang, t } from "@/lib/i18n";
 
 export default async function Header() {
@@ -70,14 +71,9 @@ export default async function Header() {
           </span>
         </Link>
 
-        <form action="/search" method="get" className="hidden flex-1 max-w-xs md:block">
-          <input
-            type="search"
-            name="q"
-            placeholder={`${L("nav.search")}…`}
-            className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder-faint outline-none transition-colors focus:border-emerald-400"
-          />
-        </form>
+        <div className="flex flex-1 justify-center">
+          <HeaderSearch placeholder={`${L("nav.search")}…`} />
+        </div>
 
         <div className="flex items-center gap-3">
           <NavMenu groups={groups} />

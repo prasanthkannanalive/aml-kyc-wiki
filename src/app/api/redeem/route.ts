@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { consumeProCode, setUserPlan } from "@/lib/db";
+import { consumeProCode, recordRedemption, setUserPlan } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 // POST { code } — redeem a one-time Pro code onto the signed-in account.
@@ -24,6 +24,12 @@ export async function POST(req: NextRequest) {
       );
     }
     await setUserPlan(user.id, "pro");
+    await recordRedemption({
+      code: code.trim().toUpperCase(),
+      userId: user.id,
+      email: user.email,
+      ts: new Date().toISOString(),
+    });
     return NextResponse.json({ ok: true, plan: "pro" });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });

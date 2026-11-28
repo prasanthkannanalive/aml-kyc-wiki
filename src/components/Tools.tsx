@@ -27,22 +27,48 @@ function Steps({ items }: { items: string[] }) {
   );
 }
 
+const TOOL_CATEGORIES = [
+  "All",
+  "Onboarding & Risk",
+  "Ownership",
+  "Reporting & Deadlines",
+  "Crypto",
+  "Transaction Monitoring",
+] as const;
+
 function ToolShell({
   title,
   desc,
   steps,
   children,
   footnote,
+  category,
+  tags,
 }: {
   title: string;
   desc: string;
   steps: string[];
   children: React.ReactNode;
   footnote?: React.ReactNode;
+  category: string;
+  tags: string[];
 }) {
   return (
     <div className="rounded-2xl border border-line bg-gradient-to-br from-surface/70 to-surface/30 p-5">
-      <h3 className="text-base font-bold text-ink">{title}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-emerald-300">
+          {category}
+        </span>
+        {tags.map((t) => (
+          <span
+            key={t}
+            className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-muted"
+          >
+            #{t}
+          </span>
+        ))}
+      </div>
+      <h3 className="mt-2.5 text-base font-bold text-ink">{title}</h3>
       <p className="mt-1 text-sm text-muted">{desc}</p>
       <Steps items={steps} />
       <div className="mt-4">{children}</div>
@@ -768,9 +794,17 @@ function StructuringChecker() {
 /* ============================ PAGE ============================ */
 
 export default function Tools() {
-  return (
-    <div className="space-y-12">
-      <section>
+  const [cat, setCat] = useState<string>("All");
+
+  const tools: {
+    category: string;
+    tags: string[];
+    node: React.ReactNode;
+  }[] = [
+    {
+      category: "Onboarding & Risk",
+      tags: ["CDD", "risk-rating", "onboarding", "PEP"],
+      node: (
         <ToolShell
           title="CDD risk calculator"
           desc="Score a hypothetical customer profile — see the risk band and which CDD measures apply. The stacked bar shows exactly which factors drove the score."
@@ -779,12 +813,17 @@ export default function Tools() {
             "Rate geography, product, channel and PEP status",
             "Read the band: the colour tells you which CDD tier applies",
           ]}
+          category="Onboarding & Risk"
+          tags={["CDD", "risk-rating", "onboarding", "PEP"]}
         >
           <CddCalculator />
         </ToolShell>
-      </section>
-
-      <section>
+      ),
+    },
+    {
+      category: "Ownership",
+      tags: ["UBO", "KYB", "threshold", "corporate"],
+      node: (
         <ToolShell
           title="UBO threshold calculator"
           desc="Multiply ownership percentages down a chain to find who crosses the beneficial-ownership threshold. The traversal shows the running product at every hop."
@@ -793,12 +832,17 @@ export default function Tools() {
             "Enter the % owned at each hop and tick 'person' for natural persons",
             "Read the traversal: each row shows the cumulative indirect stake",
           ]}
+          category="Ownership"
+          tags={["UBO", "KYB", "threshold", "corporate"]}
         >
           <UboCalculator />
         </ToolShell>
-      </section>
-
-      <section>
+      ),
+    },
+    {
+      category: "Reporting & Deadlines",
+      tags: ["SAR", "STR", "CTR", "deadlines", "filing"],
+      node: (
         <ToolShell
           title="SAR / STR deadline timer"
           desc="Pick a filing rule and a start date — get the due date and days remaining, with a visual timeline of elapsed vs remaining time."
@@ -807,12 +851,17 @@ export default function Tools() {
             "Enter the date suspicion arose or was detected",
             "Read the due date and the today-marker on the timeline",
           ]}
+          category="Reporting & Deadlines"
+          tags={["SAR", "STR", "CTR", "deadlines", "filing"]}
         >
           <SarTimer />
         </ToolShell>
-      </section>
-
-      <section>
+      ),
+    },
+    {
+      category: "Crypto",
+      tags: ["Travel Rule", "VASP", "FATF", "wallets"],
+      node: (
         <ToolShell
           title="Travel Rule checker — virtual assets"
           desc="Enter a crypto transfer amount and jurisdiction — see whether FATF Travel Rule data exchange applies and which fields are mandatory."
@@ -821,12 +870,17 @@ export default function Tools() {
             "Enter the transfer amount in USD equivalent",
             "Check 'unhosted wallet' if the counterparty is self-custody — the rules change",
           ]}
+          category="Crypto"
+          tags={["Travel Rule", "VASP", "FATF", "wallets"]}
         >
           <TravelRuleChecker />
         </ToolShell>
-      </section>
-
-      <section>
+      ),
+    },
+    {
+      category: "Transaction Monitoring",
+      tags: ["structuring", "CTR", "smurfing", "cash"],
+      node: (
         <ToolShell
           title="Structuring / smurfing checker"
           desc="Enter a series of cash deposits kept under the reporting threshold — see the combined total and whether the pattern looks like deliberate structuring."
@@ -835,10 +889,46 @@ export default function Tools() {
             "Set the reporting threshold for your scenario",
             "Watch the stacked bars — uniform just-below-threshold amounts are the tell",
           ]}
+          category="Transaction Monitoring"
+          tags={["structuring", "CTR", "smurfing", "cash"]}
         >
           <StructuringChecker />
         </ToolShell>
-      </section>
+      ),
+    },
+  ];
+
+  const visible = cat === "All" ? tools : tools.filter((t) => t.category === cat);
+
+  return (
+    <div className="space-y-12">
+      {/* category filter */}
+      <div className="flex flex-wrap gap-1.5">
+        {TOOL_CATEGORIES.map((c) => (
+          <button
+            key={c}
+            onClick={() => setCat(c)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              cat === c
+                ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+                : "border-line bg-surface/60 text-muted hover:border-emerald-400/40 hover:text-ink"
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      {cat !== "All" && (
+        <p className="-mt-8 text-xs text-faint">
+          {visible.length} tool{visible.length === 1 ? "" : "s"} in “{cat}”
+        </p>
+      )}
+
+      <div className="space-y-12">
+        {visible.map((t, i) => (
+          <section key={i}>{t.node}</section>
+        ))}
+      </div>
     </div>
   );
 }

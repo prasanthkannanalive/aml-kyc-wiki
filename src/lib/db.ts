@@ -70,6 +70,8 @@ const K = {
   challenge: (day: string) => `aml:challenge:${day}`, // JSON doc: ChallengeEntry[]
   procodes: "aml:procodes", // set of unredeemed Pro codes
   quizstats: (id: string) => `aml:quizstats:${id}`, // per-question outcomes
+  feedback: "aml:feedback", // JSON doc: FeedbackEntry[]
+  redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -476,6 +478,87 @@ export async function recordQuizStats(
   const all = readJson<Record<string, QuizStats>>("quizstats.json", {});
   all[userId] = cur;
   writeJson("quizstats.json", all);
+}
+
+/* ------------------------- user feedback --------------------------- */
+
+export interface FeedbackEntry {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  page?: string;
+  userId?: string;
+  ts: string;
+  status: "new" | "read";
+}
+
+export async function getFeedback(): Promise<FeedbackEntry[]> {
+  let list: FeedbackEntry[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.feedback);
+    try {
+      list = raw ? (JSON.parse(raw) as FeedbackEntry[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<FeedbackEntry[]>("feedback.json", []);
+  }
+  return [...list].sort((a, b) => b.ts.localeCompare(a.ts));
+}
+
+export async function addFeedback(
+  entry: Omit<FeedbackEntry, "id" | "ts" | "status">
+): Promise<FeedbackEntry> {
+  const full: FeedbackEntry = {
+    ...entry,
+    id: crypto.randomUUID(),
+    ts: new Date().toISOString(),
+    status: "new",
+  };
+  const list = await getFeedback();
+  list.unshift(full);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.feedback], JSON.stringify(list.slice(0, 500)));
+  } else {
+    writeJson("feedback.json", list.slice(0, 500));
+  }
+  return full;
+}
+
+/* ------------------------- pro redemptions ------------------------- */
+
+export interface RedemptionRecord {
+  code: string;
+  userId: string;
+  email: string;
+  ts: string;
+}
+
+export async function getRedemptions(): Promise<RedemptionRecord[]> {
+  let list: RedemptionRecord[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.redemptions);
+    try {
+      list = raw ? (JSON.parse(raw) as RedemptionRecord[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<RedemptionRecord[]>("redemptions.json", []);
+  }
+  return [...list].sort((a, b) => b.ts.localeCompare(a.ts));
+}
+
+export async function recordRedemption(rec: RedemptionRecord): Promise<void> {
+  const list = await getRedemptions();
+  list.unshift(rec);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.redemptions], JSON.stringify(list.slice(0, 500)));
+  } else {
+    writeJson("redemptions.json", list.slice(0, 500));
+  }
 }
 
 /* --------------------- live engagement helpers --------------------- */

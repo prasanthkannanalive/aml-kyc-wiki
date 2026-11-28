@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 import ProfileExtras from "@/components/ProfileExtras";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
@@ -162,6 +163,17 @@ export default async function ProfilePage() {
             Start an adaptive review session →
           </Link>
         </>
+      )}
+
+      {isAdminEmail(user.email) && (
+        <p className="mt-8 text-center">
+          <Link
+            href="/admin"
+            className="text-xs font-medium text-amber-300 hover:underline"
+          >
+            ⚙ Admin dashboard →
+          </Link>
+        </p>
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Progress by course</h2>
