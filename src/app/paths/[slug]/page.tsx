@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LEARNING_PATHS, pathStats } from "@/lib/paths";
 import { COUNTRY_AML } from "@/lib/banking";
+import { getJurisdictionProfile } from "@/lib/jurisdiction";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import PathCertificate from "@/components/PathCertificate";
@@ -42,6 +43,7 @@ export default async function PathPage({
   const user = await getSessionUser();
   const progress = user ? await getProgress(user.id) : {};
   const aml = path.country ? COUNTRY_AML.find((c) => c.country === path.country) : null;
+  const jur = path.country ? getJurisdictionProfile(path.country) : null;
 
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
@@ -115,6 +117,108 @@ export default async function PathPage({
             </Link>
           </p>
         </div>
+      )}
+
+      {/* jurisdiction deep-dive: process, bodies, employers, roles */}
+      {jur && (
+        <>
+          <h2 className="mt-10 text-xl font-bold tracking-tight">
+            How the process flows in {path.country}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            The lifecycle a compliance team actually runs — onboarding through
+            examination — with the timing each step runs on.
+          </p>
+          <ol className="mt-5 space-y-0">
+            {jur.phases.map((ph, i) => (
+              <li key={ph.step} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < jur.phases.length - 1 && (
+                  <span className="absolute left-[15px] top-9 h-[calc(100%-2.25rem)] w-px bg-line" />
+                )}
+                <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 font-mono text-xs font-bold text-emerald-300">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1 rounded-xl border border-line bg-surface/50 px-4 py-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-bold text-ink">{ph.step}</h3>
+                    {ph.timing && (
+                      <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                        {ph.timing}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-muted">{ph.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <h2 className="mt-10 text-xl font-bold tracking-tight">
+            Regulatory bodies &amp; timing
+          </h2>
+          <div className="mt-5 overflow-hidden rounded-2xl border border-line">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-4 py-3 font-medium">Body</th>
+                  <th className="px-4 py-3 font-medium">Role</th>
+                  <th className="px-4 py-3 font-medium">Timing / deadline</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {jur.bodies.map((b) => (
+                  <tr key={b.name} className="align-top transition-colors hover:bg-surface-2/50">
+                    <td className="px-4 py-3.5 font-semibold text-ink">{b.name}</td>
+                    <td className="px-4 py-3.5 text-xs leading-5 text-muted">{b.role}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] font-semibold text-body">
+                        {b.timing}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h2 className="mt-10 text-xl font-bold tracking-tight">
+            Who hires for this in {path.country}
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {jur.employers.map((e) => (
+              <span
+                key={e}
+                className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-body"
+              >
+                {e}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-faint">
+            Roles below reflect recurring demand on job boards — responsibilities
+            are typical of the title in this market.
+          </p>
+          <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-4 py-3 font-medium">Role</th>
+                  <th className="px-4 py-3 font-medium">Key responsibilities</th>
+                  <th className="px-4 py-3 font-medium">Typical employers</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {jur.roles.map((r) => (
+                  <tr key={r.title} className="align-top transition-colors hover:bg-surface-2/50">
+                    <td className="px-4 py-3.5 font-semibold text-ink">{r.title}</td>
+                    <td className="px-4 py-3.5 text-xs leading-5 text-muted">{r.responsibilities}</td>
+                    <td className="px-4 py-3.5 text-xs leading-5 text-body">{r.employers}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {/* ordered courses */}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEARNING_PATHS, pathStats } from "@/lib/paths";
+import { LEARNING_PATHS } from "@/lib/paths";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -9,13 +9,8 @@ export const metadata: Metadata = {
     "Role-based and jurisdiction-based learning paths through the AML/KYC courses — AML analyst, fraud analyst, sanctions specialist, crypto compliance, FIU intelligence, trade finance, and country tracks for the US, UK, EU, Canada, India, Singapore, Australia, UAE, Switzerland and Hong Kong.",
 };
 
-function fmtHours(mins: number) {
-  const h = mins / 60;
-  return h >= 10 ? `~${Math.round(h)}h` : `~${h.toFixed(1)}h`;
-}
-
 export default function PathsPage() {
-  const paths = LEARNING_PATHS.map((p) => ({ ...p, stats: pathStats(p.slug) }));
+  const paths = LEARNING_PATHS;
   const rolePaths = paths.filter((p) => !p.country);
   const countryPaths = paths.filter((p) => p.country);
 
@@ -39,15 +34,11 @@ export default function PathsPage() {
               <th className="px-4 py-3.5 font-medium">Path</th>
               <th className="px-4 py-3.5 font-medium">Key points</th>
               <th className="px-4 py-3.5 font-medium">Built for</th>
-              <th className="px-4 py-3.5 text-right font-medium">Courses</th>
-              <th className="px-4 py-3.5 text-right font-medium">Chapters</th>
-              <th className="px-4 py-3.5 text-right font-medium">Est. time</th>
               <th className="w-10 px-4 py-3.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60">
             {list.map((p, i) => {
-              const s = p.stats;
               return (
                 <tr
                   key={p.slug}
@@ -90,15 +81,6 @@ export default function PathsPage() {
                     <p className="max-w-[220px] text-xs leading-5 text-muted">
                       {p.audience}
                     </p>
-                  </td>
-                  <td className="px-4 py-4 text-right font-mono text-body">
-                    {s?.courses.length ?? "—"}
-                  </td>
-                  <td className="px-4 py-4 text-right font-mono text-muted">
-                    {s?.totalChapters ?? "—"}
-                  </td>
-                  <td className="px-4 py-4 text-right font-mono text-body">
-                    {s ? fmtHours(s.totalMins) : "—"}
                   </td>
                   <td className="px-4 py-4 text-right">
                     <Link

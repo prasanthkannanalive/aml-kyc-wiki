@@ -318,6 +318,28 @@ export async function setUserPlan(
   return true;
 }
 
+/** Update a user's display name. Returns the updated user or null. */
+export async function updateUserName(
+  userId: string,
+  name: string
+): Promise<User | null> {
+  const trimmed = name.trim().slice(0, 60);
+  if (!trimmed) return null;
+  const user = await getUserById(userId);
+  if (!user) return null;
+  const updated = { ...user, name: trimmed };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return updated;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return null;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return updated;
+}
+
 /**
  * Atomically consume a one-time Pro code. Returns true only on first use.
  * Codes are added out-of-band (admin script / manual SADD).

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import ProfileExtras from "@/components/ProfileExtras";
+import NameEditor from "@/components/NameEditor";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
 import { getProgress, getQuizStats, getSyncMeta } from "@/lib/db";
@@ -84,6 +85,7 @@ export default async function ProfilePage() {
       <SyncOnVisit />
       <h1 className="text-3xl font-bold tracking-tight">
         {user.name}
+        <NameEditor name={user.name} />
         {user.plan === "pro" && (
           <span className="ml-3 inline-block rounded-full border border-emerald-400/50 bg-emerald-400/10 px-2.5 py-0.5 align-middle text-xs font-bold text-emerald-300">
             PRO
