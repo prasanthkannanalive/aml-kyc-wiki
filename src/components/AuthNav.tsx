@@ -3,12 +3,35 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 
 interface Me {
   id: string;
   email: string;
   name: string;
 }
+
+const userIcon = (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="8" cy="5.2" r="2.8" />
+    <path d="M2.8 13.4c.8-2.8 2.7-4.2 5.2-4.2s4.4 1.4 5.2 4.2" />
+  </svg>
+);
+
+const loginIcon = (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9.5 2.5H4.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4.5 13.5h5" />
+    <path d="M11 5.5 13.5 8 11 10.5M13.5 8H6.5" />
+  </svg>
+);
+
+const signupIcon = (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="8" cy="5.2" r="2.8" />
+    <path d="M2.8 13.4c.8-2.8 2.7-4.2 5.2-4.2s4.4 1.4 5.2 4.2" />
+    <path d="M12.5 2.5v3M11 4h3" />
+  </svg>
+);
 
 export default function AuthNav() {
   const router = useRouter();
@@ -32,12 +55,12 @@ export default function AuthNav() {
 
   if (user) {
     return (
-      <div className="flex items-center gap-3">
-        <Link
-          href="/profile"
-          className="hidden text-sm text-muted transition-colors hover:text-ink sm:block"
-        >
-          {user.name.split(" ")[0]}
+      <div className="flex items-center gap-2.5">
+        <Link href="/profile" className="flex items-center gap-2">
+          <Avatar name={user.name} size={30} />
+          <span className="hidden text-sm text-muted transition-colors hover:text-ink sm:block">
+            {user.name.split(" ")[0]}
+          </span>
         </Link>
         <button
           onClick={logout}
@@ -51,17 +74,20 @@ export default function AuthNav() {
 
   return (
     <div className="flex items-center gap-2">
+      <Avatar guest size={30} className="hidden sm:inline-flex" />
       <Link
         href="/login"
-        className="rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink"
       >
-        Sign in
+        {loginIcon}
+        <span className="hidden sm:inline">Sign in</span>
       </Link>
       <Link
         href="/signup"
-        className="rounded-lg bg-emerald-400 px-3.5 py-1.5 text-sm font-medium text-zinc-950 transition-colors hover:bg-emerald-300"
+        className="flex items-center gap-1.5 rounded-lg bg-emerald-400 px-3.5 py-1.5 text-sm font-medium text-zinc-950 transition-colors hover:bg-emerald-300"
       >
-        Sign up
+        {signupIcon}
+        <span className="hidden sm:inline">Sign up</span>
       </Link>
     </div>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { courses, leaderboard, totalChapters } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 import { getAllProgress, getAllStats, getChallengeBoard, getUsers } from "@/lib/db";
+import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -287,10 +288,15 @@ export default async function LeaderboardPage() {
                       </span>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="font-medium text-ink">{r.name}</span>
-                      <p className="mt-0.5 font-mono text-[10px] text-faint">
-                        {r.reads} read · {r.done} done
-                      </p>
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={r.name} size={26} />
+                        <span>
+                          <span className="font-medium text-ink">{r.name}</span>
+                          <span className="block font-mono text-[10px] text-faint">
+                            {r.reads} read · {r.done} done
+                          </span>
+                        </span>
+                      </span>
                     </td>
                     <td className="hidden px-5 py-4 text-right font-mono text-emerald-300 sm:table-cell">
                       {r.learning}
@@ -481,7 +487,12 @@ export default async function LeaderboardPage() {
                         {i + 1}
                       </span>
                     </td>
-                    <td className="px-5 py-4 font-medium text-ink">{r.name}</td>
+                    <td className="px-5 py-4">
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={r.name} size={26} />
+                        <span className="font-medium text-ink">{r.name}</span>
+                      </span>
+                    </td>
                     <td className="px-5 py-4 text-right font-mono text-body">
                       {r.streak > 0 ? `${r.streak}d` : "—"}
                     </td>

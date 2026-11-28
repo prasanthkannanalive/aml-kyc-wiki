@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import ProfileExtras from "@/components/ProfileExtras";
 import NameEditor from "@/components/NameEditor";
+import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
 import { getProgress, getQuizStats, getSyncMeta } from "@/lib/db";
@@ -83,24 +84,29 @@ export default async function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
       <SyncOnVisit />
-      <h1 className="text-3xl font-bold tracking-tight">
-        {user.name}
-        <NameEditor name={user.name} />
-        {user.plan === "pro" && (
-          <span className="ml-3 inline-block rounded-full border border-emerald-400/50 bg-emerald-400/10 px-2.5 py-0.5 align-middle text-xs font-bold text-emerald-300">
-            PRO
-          </span>
-        )}
-      </h1>
-      <p className="mt-1 text-sm text-muted">
-        {user.email.endsWith("@sso.local") ? "Signed in via Logto" : user.email}
-      </p>
-      {user.email.endsWith("@sso.local") && (
-        <p className="mt-1 text-xs text-faint">
-          Use the Edit button next to your name to set a nickname — it shows on
-          leaderboards and team pages instead of &quot;Explorer&quot;.
-        </p>
-      )}
+      <div className="flex items-center gap-4">
+        <Avatar name={user.name} size={56} />
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {user.name}
+            <NameEditor name={user.name} />
+            {user.plan === "pro" && (
+              <span className="ml-3 inline-block rounded-full border border-emerald-400/50 bg-emerald-400/10 px-2.5 py-0.5 align-middle text-xs font-bold text-emerald-300">
+                PRO
+              </span>
+            )}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {user.email.endsWith("@sso.local") ? "Signed in via Logto" : user.email}
+          </p>
+          {user.email.endsWith("@sso.local") && (
+            <p className="mt-1 text-xs text-faint">
+              Use the Edit button next to your name to set a nickname — it shows on
+              leaderboards and team pages instead of &quot;Explorer&quot;.
+            </p>
+          )}
+        </div>
+      </div>
 
       <div className="mt-8 grid grid-cols-3 gap-4">
         <div className="rounded-2xl border border-line bg-surface p-5 text-center">
