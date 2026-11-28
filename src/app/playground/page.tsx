@@ -95,10 +95,13 @@ const EXPERIENCES = [
 export default async function PlaygroundPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sim?: string }>;
+  searchParams: Promise<{ sim?: string; cat?: string }>;
 }) {
-  const { sim } = await searchParams;
+  const { sim, cat } = await searchParams;
   const initialCourse = CASE_SIMS.some((c) => c.course === sim) ? (sim as string) : "all";
+  const activeCat = SCENARIO_CATS.includes(cat as (typeof SCENARIO_CATS)[number])
+    ? (cat as string)
+    : "All";
   const byCat = SCENARIO_CATS.map((c) => ({
     cat: c,
     n: PLAYGROUND_SCENARIOS.filter((s) => s.cat === c).length,
@@ -127,14 +130,32 @@ export default async function PlaygroundPage({
           </span>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
+          <Link
+            href="/playground"
+            className={`rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+              activeCat === "All"
+                ? "border-emerald-400/50 bg-emerald-400/10 font-semibold text-emerald-300"
+                : "border-line bg-surface/50 text-muted hover:border-emerald-400/40 hover:text-ink"
+            }`}
+          >
+            All <span className="font-semibold text-ink">{PLAYGROUND_SCENARIOS.length}</span>
+          </Link>
           {byCat.map((c) => (
-            <span key={c.cat} className="rounded-full border border-line bg-surface/50 px-2.5 py-1 text-[10px] text-muted">
+            <Link
+              key={c.cat}
+              href={`/playground?cat=${encodeURIComponent(c.cat)}`}
+              className={`rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+                activeCat === c.cat
+                  ? "border-emerald-400/50 bg-emerald-400/10 font-semibold text-emerald-300"
+                  : "border-line bg-surface/50 text-muted hover:border-emerald-400/40 hover:text-ink"
+              }`}
+            >
               {c.cat} <span className="font-semibold text-ink">{c.n}</span>
-            </span>
+            </Link>
           ))}
         </div>
         <div className="mt-5 rounded-2xl border border-line bg-surface/40 p-5 sm:p-6">
-          <ScenarioRunner />
+          <ScenarioRunner key={activeCat} initialCat={activeCat} />
         </div>
       </section>
 

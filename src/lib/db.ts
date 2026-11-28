@@ -646,6 +646,12 @@ export async function getPayments(userId: string): Promise<PaymentRecord[]> {
     .sort((a, b) => (b.paidAt ?? b.ts).localeCompare(a.paidAt ?? a.ts));
 }
 
+/** All payment records, newest first — admin view. */
+export async function getAllPaymentRecords(): Promise<PaymentRecord[]> {
+  const list = await getAllPayments();
+  return [...list].sort((a, b) => (b.paidAt ?? b.ts).localeCompare(a.paidAt ?? a.ts));
+}
+
 /** Insert or update a payment by orderId (pending → paid, webhook dedupe). */
 export async function upsertPayment(rec: PaymentRecord): Promise<void> {
   const list = await getAllPayments();

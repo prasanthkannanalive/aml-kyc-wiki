@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import {
+  getAllPaymentRecords,
   getAllProgress,
   getAllStats,
   getFeedback,
@@ -31,13 +32,17 @@ export default async function AdminPage() {
     );
   }
 
-  const [users, progress, stats, feedback, redemptions] = await Promise.all([
+  const [users, progress, stats, feedback, redemptions, payments] = await Promise.all([
     getUsers(),
     getAllProgress(),
     getAllStats(),
     getFeedback(),
     getRedemptions(),
+    getAllPaymentRecords(),
   ]);
+  const paidTotal = payments
+    .filter((p) => p.status === "paid")
+    .reduce((s, p) => s + p.amountInr, 0);
 
   const proUsers = users.filter((u) => u.plan);
   const chapterReads = Object.values(progress).reduce(
@@ -72,6 +77,7 @@ export default async function AdminPage() {
         {stat("Users", users.length)}
         {stat("Pro / Team", proUsers.length, `${users.filter((u) => u.plan === "pro").length} pro · ${users.filter((u) => u.plan === "team").length} team`)}
         {stat("Code redemptions", redemptions.length)}
+        {stat("Payments", payments.length, `₹${paidTotal.toLocaleString("en-IN")} collected`)}
         {stat("Chapter reads", chapterReads)}
         {stat("Quiz submissions", quizAttempts)}
         {stat("New feedback", newFeedback, `${feedback.length} total`)}
@@ -86,6 +92,38 @@ export default async function AdminPage() {
             manual — verify against your payment app, then confirm the plan below.
             Code redemptions are automatic.
           </p>
+
+          <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+            Razorpay payments ({payments.length})
+          </h3>
+          <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto">
+            {payments.length === 0 && (
+              <p className="text-xs text-faint">No payment records yet.</p>
+            )}
+            {payments.map((p) => (
+              <div
+                key={p.orderId}
+                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface/40 px-3 py-2 text-xs"
+              >
+                <span className="text-ink">{p.email}</span>
+                <span className="font-mono text-muted">
+                  {p.amountInr ? `₹${p.amountInr.toLocaleString("en-IN")}` : "—"} · {p.plan}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                    p.status === "paid"
+                      ? "bg-emerald-400/15 text-emerald-300"
+                      : "bg-amber-400/15 text-amber-300"
+                  }`}
+                >
+                  {p.status}
+                </span>
+                <span className="font-mono text-[10px] text-faint">
+                  {new Date(p.paidAt ?? p.ts).toLocaleDateString()}
+                </span>
+              </div>
+            ))}
+          </div>
 
           <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
             Redeemed codes ({redemptions.length})
@@ -187,6 +225,7 @@ export default async function AdminPage() {
                 <th className="py-2 pr-4 font-medium">Email</th>
                 <th className="py-2 pr-4 font-medium">Plan</th>
                 <th className="py-2 pr-4 font-medium">Joined</th>
+                <th className="py-2 pr-4 font-medium">Last sign-in</th>
                 <th className="py-2 font-medium">Progress keys</th>
               </tr>
             </thead>
@@ -209,6 +248,9 @@ export default async function AdminPage() {
                     </td>
                     <td className="py-2 pr-4 font-mono text-muted">
                       {new Date(u.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="py-2 pr-4 font-mono text-muted">
+                      {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString() : "—"}
                     </td>
                     <td className="py-2 font-mono text-muted">
                       {Object.keys(progress[u.id] ?? {}).length}

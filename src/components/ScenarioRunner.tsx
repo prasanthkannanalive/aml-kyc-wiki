@@ -13,8 +13,8 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-export default function ScenarioRunner() {
-  const [cat, setCat] = useState<string>("All");
+export default function ScenarioRunner({ initialCat = "All" }: { initialCat?: string }) {
+  const [cat, setCat] = useState<string>(initialCat);
   const [diff, setDiff] = useState<number>(0); // 0 = all
   const [queue, setQueue] = useState<PlaygroundScenario[]>([]);
   const [idx, setIdx] = useState(0);
