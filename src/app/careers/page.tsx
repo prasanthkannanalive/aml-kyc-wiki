@@ -7,6 +7,7 @@ import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 import { careerRoles, certifications, decisionChain } from "@/lib/careers";
 import CareerReadiness from "@/components/CareerReadiness";
+import CertificationGuide from "@/components/CertificationGuide";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -189,29 +190,8 @@ export default async function CareersPage() {
         <p className="mt-1 text-sm text-muted">
           Honest weighting — CAMS and ICA dominate; everything else is situational.
         </p>
-        <div className="mt-6 overflow-hidden rounded-2xl border border-line">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
-                <th className="px-5 py-3.5 font-medium">Certification</th>
-                <th className="hidden px-5 py-3.5 font-medium md:table-cell">Issuer</th>
-                <th className="px-5 py-3.5 font-medium">Why it helps</th>
-                <th className="px-5 py-3.5 font-medium">Best for</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line/60">
-              {certifications.map((c) => (
-                <tr key={c.cert} className="transition-colors hover:bg-surface-2/50">
-                  <td className="px-5 py-4 font-medium text-ink">{c.cert}</td>
-                  <td className="hidden px-5 py-4 text-muted md:table-cell">{c.issuer}</td>
-                  <td className="px-5 py-4 text-body">{c.value}</td>
-                  <td className="px-5 py-4">
-                    <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] text-muted">{c.level}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-6">
+          <CertificationGuide certifications={certifications} />
         </div>
         <p className="mt-4 text-sm text-muted">
           Practise for the big three with our{" "}

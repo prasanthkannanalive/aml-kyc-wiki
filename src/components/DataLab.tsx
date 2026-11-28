@@ -227,6 +227,86 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boole
   );
 }
 
+/* Excel-style miniature ledger — shows how the raw transactions look as a
+   bank's double-entry sheet before the monitoring rules scan it. */
+function MiniLedger({ txns }: { txns: Txn[] }) {
+  const step = Math.max(1, Math.floor(txns.length / 7));
+  const rows = txns.filter((_, i) => i % step === 0).slice(0, 7);
+  const TYPE_LABEL: Record<Txn["type"], string> = {
+    deposit: "Cash deposit",
+    withdrawal: "Withdrawal",
+    transfer: "Transfer",
+  };
+  return (
+    <div className="rounded-xl border border-line bg-surface/60 p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          Ledger extract
+        </p>
+        <span className="rounded border border-line bg-zinc-950/60 px-1.5 py-0.5 font-mono text-[9px] text-faint">
+          Sheet1
+        </span>
+      </div>
+      <p className="mt-1 text-[11px] leading-4 text-muted">
+        What the monitor actually scans — every row posts to{" "}
+        <span className="font-semibold text-emerald-300">Dr</span> or{" "}
+        <span className="font-semibold text-sky-300">Cr</span>.
+      </p>
+      <div className="mt-2.5 overflow-hidden rounded-lg border border-line/80">
+        {/* Excel column letters */}
+        <div className="grid grid-cols-[18px_1fr_34px_34px] border-b border-line/80 bg-zinc-950/80 font-mono text-[9px] text-faint">
+          <span />
+          {["Date", "Customer", "Dr", "Cr"].map((h) => (
+            <span key={h} className="border-l border-line/60 px-1 py-1 text-center">
+              {h}
+            </span>
+          ))}
+        </div>
+        {rows.map((t, i) => {
+          const isDr = t.type === "deposit";
+          return (
+            <div
+              key={t.id}
+              className="grid grid-cols-[18px_1fr_34px_34px] border-b border-line/50 font-mono text-[10px] last:border-b-0"
+            >
+              <span className="bg-zinc-950/60 px-1 py-1 text-center text-faint">
+                {i + 1}
+              </span>
+              <span className="border-l border-line/60 px-1.5 py-1">
+                <span className="block truncate text-muted">
+                  {fmtTs(t.ts).slice(5, 10)} · {TYPE_LABEL[t.type]}
+                </span>
+                <span className="block truncate font-semibold text-ink">
+                  {t.customer}
+                </span>
+              </span>
+              <span
+                className={`border-l border-line/60 px-1 py-1 text-right ${
+                  isDr ? "font-bold text-emerald-300" : "text-faint"
+                }`}
+              >
+                {isDr ? fmt$(t.amount) : ""}
+              </span>
+              <span
+                className={`border-l border-line/60 px-1 py-1 text-right ${
+                  !isDr ? "font-bold text-sky-300" : "text-faint"
+                }`}
+              >
+                {!isDr ? fmt$(t.amount) : ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[10px] leading-4 text-faint">
+        Dr = money into the bank · Cr = money out. The{" "}
+        <span className="text-emerald-400">▶ Run monitoring rules</span>{" "}
+        button below is the macro — it scans every row against your thresholds.
+      </p>
+    </div>
+  );
+}
+
 export default function DataLab() {
   const [seed, setSeed] = useState(42);
   const [rules, setRules] = useState<Rules>(DEFAULT_RULES);
@@ -283,6 +363,8 @@ export default function DataLab() {
             ↻ Regenerate dataset
           </button>
         </div>
+
+        <MiniLedger txns={txns} />
 
         <div className="rounded-xl border border-line bg-surface/60 p-4">
           <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">Detection rules</p>
