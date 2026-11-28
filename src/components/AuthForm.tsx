@@ -114,6 +114,7 @@ export default function AuthForm({
   const [error, setError] = useState(serverError ?? "");
   const [loading, setLoading] = useState(false);
   const [googleErr, setGoogleErr] = useState("");
+  const [showAlt, setShowAlt] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -194,8 +195,42 @@ export default function AuthForm({
   const inputCls =
     "w-full rounded-xl border border-line bg-surface py-3 pl-11 pr-4 text-sm text-ink placeholder-faint outline-none transition-colors focus:border-emerald-400";
 
+  const logtoPrimary = !!logtoEnabled && !showAlt;
+
   return (
     <form onSubmit={submit} className="space-y-4">
+      {logtoPrimary && (
+        <>
+          <a
+            href="/api/auth/logto"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="6" width="12" height="8" rx="2" />
+              <path d="M5 6V4.5a3 3 0 0 1 6 0V6" />
+            </svg>
+            {mode === "login" ? "Sign in" : "Sign up"} with Logto
+          </a>
+          {error && (
+            <motion.p
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center text-sm text-red-400"
+            >
+              {error}
+            </motion.p>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowAlt(true)}
+            className="w-full text-center text-xs text-faint transition-colors hover:text-muted"
+          >
+            Prefer email or Google? Continue with email →
+          </button>
+        </>
+      )}
+      {!logtoPrimary && (
+        <>
       {(googleClientId || logtoEnabled) && (
         <>
           {googleClientId && <div ref={googleBtnRef} className="flex min-h-[44px] justify-center" />}
@@ -310,6 +345,8 @@ export default function AuthForm({
           </>
         )}
       </motion.button>
+        </>
+      )}
     </form>
   );
 }
