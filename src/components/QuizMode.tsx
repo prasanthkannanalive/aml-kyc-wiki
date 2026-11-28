@@ -5,11 +5,19 @@ import type { InterviewSection } from "@/lib/content";
 
 type Mode = "flashcards" | "quiz";
 
+interface QuizOption {
+  text: string;
+  isCorrect: boolean;
+  /** shown when this option is the right answer */
+  whyRight?: string;
+  /** shown when this option is picked wrongly */
+  whyWrong?: string;
+}
+
 interface QuizQ {
   q: string;
   a: string;
-  correctOpt: string;
-  options: string[];
+  options: QuizOption[];
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -44,17 +52,21 @@ export default function QuizMode({ sections }: { sections: InterviewSection[] })
       qs.map((item) => {
         const correctOpt = short(item.a);
         const distractors = shuffle(
-          all
-            .filter((x) => x.q !== item.q)
-            .map((x) => short(x.a))
-            .filter((d) => d !== correctOpt)
+          all.filter((x) => x.q !== item.q)
         ).slice(0, 3);
-        return {
-          q: item.q,
-          a: item.a,
-          correctOpt,
-          options: shuffle([correctOpt, ...distractors]),
-        };
+        const options: QuizOption[] = [
+          {
+            text: correctOpt,
+            isCorrect: true,
+            whyRight: item.a,
+          },
+          ...distractors.map((d) => ({
+            text: short(d.a),
+            isCorrect: false,
+            whyWrong: `That's the answer to a different question — "${d.q}". It describes ${short(d.a).replace(/\.$/, "")}.`,
+          })),
+        ];
+        return { q: item.q, a: item.a, options: shuffle(options) };
       })
     );
   };
@@ -72,7 +84,17 @@ export default function QuizMode({ sections }: { sections: InterviewSection[] })
     buildQuiz();
   };
 
+  const next = () => {
+    if (idx + 1 >= quiz.length) setDone(true);
+    else {
+      setIdx(idx + 1);
+      setPicked(null);
+    }
+  };
+
   const current = all[idx % all.length];
+  const q = quiz[idx];
+  const pickedOpt = picked !== null ? q?.options[picked] : null;
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-6">
@@ -114,9 +136,13 @@ export default function QuizMode({ sections }: { sections: InterviewSection[] })
             </div>
             <div className="mt-3 text-lg font-semibold text-ink">{current.q}</div>
             {flipped ? (
-              <p className="mt-4 border-t border-line pt-4 text-sm leading-7 text-body">
-                {current.a}
-              </p>
+              <div className="mt-4 border-t border-line pt-4">
+                <p className="text-sm leading-7 text-body">{current.a}</p>
+                <p className="mt-3 text-xs leading-5 text-faint">
+                  Interviewers probe the <em>why</em> behind this — be ready to
+                  give a real example from a case or the news.
+                </p>
+              </div>
             ) : (
               <p className="mt-4 text-xs text-faint">Tap to reveal answer</p>
             )}
@@ -164,49 +190,78 @@ export default function QuizMode({ sections }: { sections: InterviewSection[] })
             Try again
           </button>
         </div>
-      ) : quiz.length > 0 ? (
+      ) : quiz.length > 0 && q ? (
         <div className="mt-6">
-          <p className="text-xs uppercase tracking-wide text-muted">
-            {quiz[idx]?.q ?? ""}
-          </p>
+          <p className="text-xs uppercase tracking-wide text-muted">{q.q}</p>
           <div className="mt-3 space-y-2">
-            {quiz[idx]?.options.map((opt, i) => {
-              const isCorrect = opt === quiz[idx].correctOpt;
+            {q.options.map((opt, i) => {
               const showResult = picked !== null;
+              const isPicked = picked === i;
               return (
                 <button
                   key={i}
                   disabled={picked !== null}
                   onClick={() => {
                     setPicked(i);
-                    if (isCorrect) setScore((s) => s + 1);
-                    setTimeout(() => {
-                      if (idx + 1 >= quiz.length) setDone(true);
-                      else {
-                        setIdx(idx + 1);
-                        setPicked(null);
-                      }
-                    }, 900);
+                    if (opt.isCorrect) setScore((s) => s + 1);
                   }}
                   className={`w-full rounded-lg border px-4 py-3 text-left text-sm leading-6 transition-colors ${
                     showResult
-                      ? isCorrect
+                      ? opt.isCorrect
                         ? "border-emerald-400/60 bg-emerald-400/10 text-ink"
-                        : picked === i
+                        : isPicked
                           ? "border-red-400/60 bg-red-400/10 text-ink"
                           : "border-line text-muted"
                       : "border-line text-body hover:border-emerald-400/40 hover:text-ink"
                   }`}
                 >
-                  {opt}
+                  {opt.text}
                 </button>
               );
             })}
           </div>
-          {picked !== null && (
-            <p className="mt-3 text-xs text-muted">
-              Correct answer: {quiz[idx].a}
-            </p>
+
+          {/* explanation panel — stays until Next is clicked */}
+          {pickedOpt && (
+            <div
+              className={`mt-4 rounded-xl border p-4 text-sm leading-6 ${
+                pickedOpt.isCorrect
+                  ? "border-emerald-400/40 bg-emerald-400/5"
+                  : "border-red-400/40 bg-red-400/5"
+              }`}
+            >
+              {pickedOpt.isCorrect ? (
+                <>
+                  <p className="font-semibold text-emerald-300">
+                    ✓ Correct — here&apos;s why
+                  </p>
+                  <p className="mt-1.5 text-body">{pickedOpt.whyRight}</p>
+                  <p className="mt-2 text-xs text-faint">
+                    One-line version for the interview: lead with the core term,
+                    then give one concrete example.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-red-300">
+                    ✗ Not quite — here&apos;s why
+                  </p>
+                  <p className="mt-1.5 text-body">{pickedOpt.whyWrong}</p>
+                  <p className="mt-2 text-xs text-faint">
+                    The correct answer:{" "}
+                    <span className="text-emerald-300">
+                      {q.options.find((o) => o.isCorrect)?.text}
+                    </span>
+                  </p>
+                </>
+              )}
+              <button
+                onClick={next}
+                className="mt-3 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300"
+              >
+                {idx + 1 >= quiz.length ? "See results →" : "Next question →"}
+              </button>
+            </div>
           )}
         </div>
       ) : null}
