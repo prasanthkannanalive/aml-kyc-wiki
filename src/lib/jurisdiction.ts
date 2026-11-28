@@ -336,3 +336,212 @@ export const JURISDICTION_PROFILES: Record<string, JurisdictionProfile> = {
 export function getJurisdictionProfile(country: string): JurisdictionProfile | null {
   return JURISDICTION_PROFILES[country] ?? null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Role-discipline deep dives — same shape as jurisdiction profiles    */
+/* ------------------------------------------------------------------ */
+
+export const ROLE_PROFILES: Record<string, JurisdictionProfile> = {
+  "aml-analyst": {
+    phases: [
+      { step: "Alert generation", detail: "TM scenarios fire on threshold proximity, velocity, structuring, dormant-reactivation and mule patterns.", timing: "Daily rule batches" },
+      { step: "L1 triage", detail: "Analyst dispositions each alert — true positive, false positive or needs L2 — with documented reasoning.", timing: "Internal SLA, typically 1–3 days" },
+      { step: "L2 investigation", detail: "Deeper workup: customer profile, counterparty graph, source-of-funds, typology match.", timing: "Days to weeks" },
+      { step: "SAR/STR decision", detail: "If suspicion remains, a suspicious activity report is drafted — five Ws, no tipping-off.", timing: "US: 30 days · India: 7 days · UK: prompt" },
+      { step: "Quality & exam", detail: "QA samples dispositions; regulators test the program via FFIEC/PRA-FCA/MAS exams.", timing: "Continuous QA + exam cycles" },
+    ],
+    bodies: [
+      { name: "FATF", role: "Global standard-setter — 40 Recommendations every national regime implements", timing: "Mutual evaluations every ~5–10 yrs per country" },
+      { name: "National FIUs", role: "Receive STRs/SARs — FinCEN, FIU-IND, UKFIU, goAML national units", timing: "National filing deadlines apply" },
+      { name: "Prudential supervisors", role: "FFIEC agencies, PRA/FCA, RBI, MAS — examine bank AML programs", timing: "Risk-based exam cycles" },
+      { name: "Egmont Group", role: "FIU-to-FIU secure information exchange network", timing: "Ongoing analytical support" },
+    ],
+    employers: [
+      "Banks (all tiers)",
+      "NBFCs & fintechs",
+      "Payment companies & MSBs",
+      "Insurance & capital markets",
+      "Big-4 & specialist consultancies",
+    ],
+    roles: [
+      { title: "AML Analyst L1", responsibilities: "Alert disposition, basic CDD checks, case documentation", employers: "Banks, fintechs" },
+      { title: "Senior AML Analyst L2", responsibilities: "Complex investigations, SAR drafting, typology expertise", employers: "Banks, MSBs" },
+      { title: "QA Analyst", responsibilities: "Samples L1/L2 work, calibration sessions, audit support", employers: "Banks, consultancies" },
+      { title: "AML Team Lead", responsibilities: "Workload management, escalations, MLRO interface", employers: "Mid-size FIs" },
+    ],
+  },
+  "fraud-analyst": {
+    phases: [
+      { step: "Detection signals", detail: "Fraud rules + ML models flag APP scams, account takeover, synthetic ID, mule activity.", timing: "Real-time to daily" },
+      { step: "Case investigation", detail: "Device/IP analysis, transaction tracing, victim/interview context, mule mapping.", timing: "Hours–days for hot cases" },
+      { step: "Containment", detail: "Block accounts/cards, freeze proceeds, notify victims, file charges where applicable.", timing: "Immediate for fraud" },
+      { step: "Recovery & reporting", detail: "Chargeback/recovery workflows, law-enforcement referral, SAR/STR where laundering suspected.", timing: "Case-dependent" },
+      { step: "Feedback loop", detail: "Fraud outcomes tune detection rules; AML gets laundering referrals from fraud cases.", timing: "Continuous" },
+    ],
+    bodies: [
+      { name: "FATF", role: "Fraud-as-predicate-offence lens — mule accounts and scam proceeds are laundering typologies", timing: "Recommendations + typology reports" },
+      { name: "National cyber/FIU units", role: "Receive fraud + laundering reports; action scam infrastructure", timing: "National regimes" },
+      { name: "Law enforcement", role: "Investigate organised fraud, freeze mule proceeds, prosecute", timing: "Case-driven" },
+      { name: "Card networks / regulators", role: "Visa/MC fraud rules; FCA/PRA treat fraud control as conduct risk", timing: "Scheme rules + exams" },
+    ],
+    employers: [
+      "Banks' fraud ops",
+      "Payment & card processors",
+      "E-commerce & marketplace platforms",
+      "Telecom & digital wallets",
+      "Fraud consultancies & vendors",
+    ],
+    roles: [
+      { title: "Fraud Analyst", responsibilities: "Alert review, scam-pattern recognition, victim-impact assessment", employers: "Banks, payments" },
+      { title: "Fraud Investigator", responsibilities: "Deep casework — mule chains, device forensics, evidence packs", employers: "Banks, platforms" },
+      { title: "Fraud Risk Analyst", responsibilities: "Rule/model tuning, false-positive management, control design", employers: "2nd line, consultancies" },
+      { title: "AML-Fraud Liaison", responsibilities: "Converts fraud findings into SAR/STR filings; mule-network mapping", employers: "Large FIs" },
+    ],
+  },
+  "sanctions-specialist": {
+    phases: [
+      { step: "List maintenance", detail: "OFAC SDN, UN, EU, UK OFSI, SECO lists ingested and kept current.", timing: "Continuous updates" },
+      { step: "Screening", detail: "Every customer, counterparty and payment screened pre- and post-transaction.", timing: "Real-time / batch" },
+      { step: "Match adjudication", detail: "Fuzzy hits reviewed — true match vs false positive; fuzzy-name and alias logic.", timing: "Same-day for payments" },
+      { step: "True-match escalation", detail: "Freeze/block per regime rules; file blocking reports; MLRO notified.", timing: "OFAC blocking: 10 business days" },
+      { step: "Ownership probing", detail: "UBO look-through — 50%+ ownership/control tests defeat list evasion.", timing: "Per case" },
+    ],
+    bodies: [
+      { name: "OFAC (US)", role: "SDN/SSI lists + strict-liability enforcement", timing: "Blocking reports within 10 business days" },
+      { name: "OFSI (UK)", role: "UK sanctions + strict civil liability", timing: "Report frozen assets promptly" },
+      { name: "UN Security Council", role: "ISIL/Al-Qaida + country sanctions regimes", timing: "Consolidated list updates" },
+      { name: "EU / national authorities", role: "EU consolidated list; member-state implementations", timing: "Regulation-driven" },
+      { name: "SECO (CH) / others", role: "Swiss + sectoral lists (export, proliferation)", timing: "Ordonnance updates" },
+    ],
+    employers: [
+      "Global banks & MSBs",
+      "Shipping & logistics",
+      "Commodities & trade firms",
+      "Crypto VASPs",
+      "Law firms & consultancies",
+    ],
+    roles: [
+      { title: "Sanctions Analyst", responsibilities: "Match review, true/false adjudication, blocking reports", employers: "Banks, VASPs" },
+      { title: "Sanctions Officer/MLRO-delegate", responsibilities: "Program ownership, list-change impact, regulator exams", employers: "FIs" },
+      { title: "Ownership Research Analyst", responsibilities: "UBO/PSC graph building, evasion-pattern detection", employers: "Consultancies, corporates" },
+      { title: "Trade Sanctions Specialist", responsibilities: "End-use/end-user checks, export-control linkage", employers: "Manufacturers, logistics" },
+    ],
+  },
+  "crypto-compliance": {
+    phases: [
+      { step: "VASP onboarding", detail: "Exchange/custodian verifies users — KYC tiering, source-of-wealth for high risk.", timing: "Before trading" },
+      { step: "Chain monitoring", detail: "Every deposit/withdrawal screened vs sanctions, mixers, darknet, scam clusters.", timing: "Real-time on-chain" },
+      { step: "Travel Rule", detail: "Originator/beneficiary data exchanged for transfers above thresholds.", timing: "Per transfer (EU: all; US: ≥$3k)" },
+      { step: "SAR/STR filing", detail: "Crypto SARs cite tx hashes, cluster attribution and exposure %.", timing: "US 30 days · India 7 days" },
+      { step: "Regulator interface", detail: "FinCEN MSB rules, EU MiCA/CASP, India FIU VDA guidance, MAS PS Act.", timing: "License + exam regimes" },
+    ],
+    bodies: [
+      { name: "FATF", role: "Virtual-Asset Standards — Recommendation 15 Travel Rule origin", timing: "Standards + mutual evaluations" },
+      { name: "FinCEN (US)", role: "MSB registration + SAR/CTR for VASPs", timing: "SAR 30 days" },
+      { name: "EU (MiCA)", role: "CASP licensing + AMLD6 obligations", timing: "License conditions + national FIUs" },
+      { name: "FIU-IND & other FIUs", role: "VDA guidance — India requires STRs on virtual digital assets", timing: "National deadlines" },
+      { name: "Chain analytics vendors", role: "Chainalysis / Elliptic / TRM — cluster attribution feeding filings", timing: "Real-time screening" },
+    ],
+    employers: [
+      "Crypto exchanges & custodians",
+      "Fintechs adding crypto",
+      "Payment firms with VASP exposure",
+      "Consultancies & law firms",
+      "RegTech / chain-analytics vendors",
+    ],
+    roles: [
+      { title: "Crypto Compliance Analyst", responsibilities: "On-chain alert review, Travel Rule data, VASP CDD", employers: "Exchanges, custodians" },
+      { title: "VASP MLRO", responsibilities: "MSB/CASP program ownership, FinCEN/EU FIU liaison", employers: "Licensed VASPs" },
+      { title: "Blockchain Intelligence Analyst", responsibilities: "Cluster tracing, mixer exposure, SAR evidence packs", employers: "Exchanges, investigations" },
+      { title: "Travel Rule Operations", responsibilities: "Originator/beneficiary data exchange, counterparty VASP checks", employers: "VASPs, payment firms" },
+    ],
+  },
+  "fiu-intelligence": {
+    phases: [
+      { step: "Collection", detail: "STRs/SARs + 314(a) requests + open-source intelligence feed the FIU.", timing: "Continuous intake" },
+      { step: "Analysis", detail: "Analysts connect transactions across reports — networks, typologies, jurisdictions.", timing: "Case queues, days–weeks" },
+      { step: "Dissemination", detail: "Intelligence packages go to law enforcement, supervisors, foreign FIUs (Egmont).", timing: "Per priority" },
+      { step: "Investigation support", detail: "FIU answers LE requests; financial evidence shapes prosecutions.", timing: "Request-driven" },
+      { step: "Feedback & typologies", detail: "Outcomes feed typology reports (FATF, national) improving detection.", timing: "Periodic" },
+    ],
+    bodies: [
+      { name: "Egmont Group", role: "Secure FIU-to-FIU exchange — the global intelligence network", timing: "Ongoing" },
+      { name: "FATF", role: "Typology reports + mutual evaluations shaping FIU methods", timing: "Periodic" },
+      { name: "National LE agencies", role: "Receive FIU intelligence — ED, FBI, NCA, AFP", timing: "Case-driven" },
+      { name: "Supervisors", role: "FIU shares AML weaknesses back to regulators for exam focus", timing: "Periodic" },
+    ],
+    employers: [
+      "National FIUs (FIU-IND, UKFIU, FinCEN-adjacent units)",
+      "Law-enforcement financial units",
+      "Intelligence agencies",
+      "Think tanks & academic institutes",
+      "Consultancies serving FIUs",
+    ],
+    roles: [
+      { title: "Financial Intelligence Analyst", responsibilities: "STR analysis, network mapping, intelligence writing", employers: "FIUs, LE" },
+      { title: "FIU Case Manager", responsibilities: "Queue management, prioritisation, inter-agency liaison", employers: "National FIUs" },
+      { title: "Financial Investigator (LE)", responsibilities: "Proceeds tracing, asset recovery, prosecution support", employers: "ED, FBI, NCA" },
+      { title: "Typology Researcher", responsibilities: "Methodology reports, detection-pattern research", employers: "FIUs, FATF-style bodies" },
+    ],
+  },
+  "us-regulatory-frameworks": {
+    phases: [
+      { step: "BSA program pillars", detail: "Internal controls, independent testing, BSA Officer, training, CDD — the five pillars examiners grade.", timing: "Continuous program" },
+      { step: "CTR aggregation", detail: "Cash >$10k aggregated per customer per day — structuring is itself a violation.", timing: "Daily filing" },
+      { step: "SAR lifecycle", detail: "Detection → investigation → decision → filing → continuing SARs for ongoing activity.", timing: "Within 30 days of detection" },
+      { step: "OFAC screening", detail: "SDN/SSI/sectoral lists; blocking + rejected-transaction reports.", timing: "Real-time; blocking in 10 business days" },
+      { step: "FFIEC examination", detail: "BSA/AML exam manual — scope, testing, findings, MRAs.", timing: "Multi-year cycles" },
+    ],
+    bodies: [
+      { name: "FinCEN", role: "SAR/CTR repository, 314(a)/(b), MSB enforcement", timing: "30-day SARs; 314(b) sharing" },
+      { name: "FFIEC agencies", role: "Interagency exam manual for banks", timing: "Exam cycles + MRAs" },
+      { name: "OFAC", role: "Sanctions programs + strict-liability penalties", timing: "Blocking reports 10 business days" },
+      { name: "State regulators", role: "Money transmitters, lenders, non-bank licensees", timing: "State exam cycles" },
+    ],
+    employers: [
+      "US banks & credit unions",
+      "MSBs & money transmitters",
+      "Fintechs & neobanks",
+      "Crypto MSBs",
+      "Law firms & consultants",
+    ],
+    roles: [
+      { title: "BSA Officer", responsibilities: "Program owner — pillars, board reporting, examiner liaison", employers: "Banks, MSBs" },
+      { title: "BSA Analyst", responsibilities: "Alert work, SAR support, CTR aggregation checks", employers: "FIs" },
+      { title: "OFAC Analyst", responsibilities: "SDN screening, true-match work, blocking reports", employers: "FIs, VASPs" },
+      { title: "BSA Auditor", responsibilities: "Independent testing of the five pillars", employers: "3rd line, consultancies" },
+    ],
+  },
+  "trade-finance-compliance": {
+    phases: [
+      { step: "Document review", detail: "LCs, invoices, B/Ls checked for consistency — TBML hides in documentary mismatches.", timing: "Per transaction" },
+      { step: "Over/under-invoicing", detail: "Price manipulation moves value without goods moving proportionally.", timing: "Per transaction" },
+      { step: "Multiple invoicing", detail: "Same goods invoiced repeatedly — a classic TBML layering technique.", timing: "Per transaction" },
+      { step: "Ghost shipping", detail: "Fictitious shipments generate clean-looking trade flows and payments.", timing: "Per transaction" },
+      { step: "SAR/STR filing", detail: "Trade SARs document the documentary trail — invoices, routes, counterparties.", timing: "National deadlines" },
+    ],
+    bodies: [
+      { name: "FATF", role: "Trade-based money laundering typology reports", timing: "Periodic" },
+      { name: "FIUs", role: "Receive TBML-linked STRs; cross-border trade intel sharing", timing: "National deadlines" },
+      { name: "Export-control bodies", role: "Sanctions overlap — dual-use goods, embargoed destinations", timing: "License regimes" },
+      { name: "Correspondent-banking supervisors", role: "FFIEC/ Basel corridor risk expectations", timing: "Exam cycles" },
+    ],
+    employers: [
+      "Correspondent banks",
+      "Trade-finance ops teams",
+      "Commodities traders",
+      "Logistics & freight forwarders",
+      "Documentary-credit consultancies",
+    ],
+    roles: [
+      { title: "Trade Finance Analyst", responsibilities: "LC/document review, discrepancy flagging, client advisory", employers: "Banks" },
+      { title: "TBML Investigator", responsibilities: "Invoice-route analysis, over/under-invoicing detection", employers: "Banks, FIUs" },
+      { title: "Correspondent Banking Manager", responsibilities: "Nested-corridor risk, respondent due diligence", employers: "Global banks" },
+      { title: "Trade Compliance Officer", responsibilities: "Export controls + AML overlap, sanctions end-use checks", employers: "Manufacturers, logistics" },
+    ],
+  },
+};
+
+export function getRoleProfile(slug: string): JurisdictionProfile | null {
+  return ROLE_PROFILES[slug] ?? null;
+}

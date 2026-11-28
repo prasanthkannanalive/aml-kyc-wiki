@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LEARNING_PATHS, pathStats } from "@/lib/paths";
 import { COUNTRY_AML } from "@/lib/banking";
-import { getJurisdictionProfile } from "@/lib/jurisdiction";
+import { getJurisdictionProfile, getRoleProfile } from "@/lib/jurisdiction";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import PathCertificate from "@/components/PathCertificate";
@@ -44,6 +44,9 @@ export default async function PathPage({
   const progress = user ? await getProgress(user.id) : {};
   const aml = path.country ? COUNTRY_AML.find((c) => c.country === path.country) : null;
   const jur = path.country ? getJurisdictionProfile(path.country) : null;
+  const roleDeep = !path.country ? getRoleProfile(path.slug) : null;
+  const deep = jur ?? roleDeep;
+  const isJurisdiction = !!path.country;
 
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
@@ -119,20 +122,20 @@ export default async function PathPage({
         </div>
       )}
 
-      {/* jurisdiction deep-dive: process, bodies, employers, roles */}
-      {jur && (
+      {/* deep-dive: process, bodies, employers, roles */}
+      {deep && (
         <>
           <h2 className="mt-10 text-xl font-bold tracking-tight">
-            How the process flows in {path.country}
+            {isJurisdiction ? `How the process flows in ${path.country}` : `How the work flows — ${path.title}`}
           </h2>
           <p className="mt-1 text-sm text-muted">
             The lifecycle a compliance team actually runs — onboarding through
             examination — with the timing each step runs on.
           </p>
           <ol className="mt-5 space-y-0">
-            {jur.phases.map((ph, i) => (
+            {deep.phases.map((ph, i) => (
               <li key={ph.step} className="relative flex gap-4 pb-6 last:pb-0">
-                {i < jur.phases.length - 1 && (
+                {i < deep.phases.length - 1 && (
                   <span className="absolute left-[15px] top-9 h-[calc(100%-2.25rem)] w-px bg-line" />
                 )}
                 <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 font-mono text-xs font-bold text-emerald-300">
@@ -154,7 +157,7 @@ export default async function PathPage({
           </ol>
 
           <h2 className="mt-10 text-xl font-bold tracking-tight">
-            Regulatory bodies &amp; timing
+            {isJurisdiction ? "Regulatory bodies & timing" : "Key bodies & frameworks"}
           </h2>
           <div className="mt-5 overflow-hidden rounded-2xl border border-line">
             <table className="w-full text-sm">
@@ -166,7 +169,7 @@ export default async function PathPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {jur.bodies.map((b) => (
+                {deep.bodies.map((b) => (
                   <tr key={b.name} className="align-top transition-colors hover:bg-surface-2/50">
                     <td className="px-4 py-3.5 font-semibold text-ink">{b.name}</td>
                     <td className="px-4 py-3.5 text-xs leading-5 text-muted">{b.role}</td>
@@ -182,10 +185,10 @@ export default async function PathPage({
           </div>
 
           <h2 className="mt-10 text-xl font-bold tracking-tight">
-            Who hires for this in {path.country}
+            {isJurisdiction ? `Who hires for this in ${path.country}` : `Who hires for ${path.title}`}
           </h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            {jur.employers.map((e) => (
+            {deep.employers.map((e) => (
               <span
                 key={e}
                 className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-body"
@@ -208,7 +211,7 @@ export default async function PathPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {jur.roles.map((r) => (
+                {deep.roles.map((r) => (
                   <tr key={r.title} className="align-top transition-colors hover:bg-surface-2/50">
                     <td className="px-4 py-3.5 font-semibold text-ink">{r.title}</td>
                     <td className="px-4 py-3.5 text-xs leading-5 text-muted">{r.responsibilities}</td>
@@ -221,20 +224,22 @@ export default async function PathPage({
         </>
       )}
 
-      {/* how to read this jurisdiction track */}
-      {jur && (
+      {/* how to read this track */}
+      {deep && (
         <div className="mt-10 rounded-2xl border border-line bg-surface/40 p-5">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
             How to read this track
           </h2>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
             {[
-              ["Regulatory stack", "The market's core law, its FIU (where suspicions are filed) and its supervisor (who examines firms). Everything else on the page hangs off these three."],
-              ["How the process flows", "The real lifecycle a compliance team runs — from onboarding CDD through monitoring, alert investigation and SAR/STR filing to regulatory examination. Each step shows its deadline so you learn the timing, not just the theory."],
-              ["Regulatory bodies & timing", "Every body that touches the workflow — FIU, supervisor, enforcement, free-zone regulators — with what it does and when it acts (filing deadlines, exam cycles, blocking rules)."],
-              ["Who's hiring", "The employer types that actually employ AML staff in this market — banks, fintechs, VASPs, consultancies — so you know where this knowledge gets used."],
+              isJurisdiction
+                ? ["Regulatory stack", "The market's core law, its FIU (where suspicions are filed) and its supervisor (who examines firms). Everything else on the page hangs off these three."]
+                : ["The discipline", "What this role actually does day-to-day — the alert lifecycle, filing duties and the standards (FATF and national regimes) it operates under."],
+              [isJurisdiction ? "How the process flows" : "How the work flows", "The real lifecycle a compliance team runs — from onboarding CDD through monitoring, alert investigation and SAR/STR filing to regulatory examination. Each step shows its deadline so you learn the timing, not just the theory."],
+              [isJurisdiction ? "Regulatory bodies & timing" : "Key bodies & frameworks", "Every body that touches the workflow — FIU, supervisor, enforcement, free-zone regulators — with what it does and when it acts (filing deadlines, exam cycles, blocking rules)."],
+              ["Who's hiring", isJurisdiction ? "The employer types that actually employ AML staff in this market — banks, fintechs, VASPs, consultancies — so you know where this knowledge gets used." : "The employer types that hire for this discipline — banks, platforms, FIUs, consultancies — so you know where this knowledge gets used."],
               ["Roles table", "Recurring job titles with their day-to-day responsibilities and typical employers — use it to aim your applications and interviews."],
-              ["Course sequence", "The same core courses every track shares, ordered foundations-first. The jurisdiction content above is what differentiates this track — the courses are the shared craft."],
+              ["Course sequence", "The courses this path sequences, ordered foundations-first. The discipline content above is what differentiates this track — the courses are the shared craft."],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg border border-line/60 bg-surface/50 px-3.5 py-2.5">
                 <dt className="text-xs font-semibold text-ink">{k}</dt>

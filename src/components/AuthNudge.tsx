@@ -157,7 +157,7 @@ export default function AuthNudge() {
                   href="/signup"
                   className="rounded-xl bg-emerald-400 py-2.5 text-center text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
                 >
-                  Create account
+                  Sign up with Logto
                 </Link>
                 <Link
                   href="/login"

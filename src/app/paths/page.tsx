@@ -10,6 +10,35 @@ export const metadata: Metadata = {
     "Role-based and jurisdiction-based learning paths through the AML/KYC courses — AML analyst, fraud analyst, sanctions specialist, crypto compliance, FIU intelligence, trade finance, and country tracks for the US, UK, EU, Canada, India, Singapore, Australia, UAE, Switzerland and Hong Kong.",
 };
 
+/** Acronym → full form, shown as a tooltip on the Regulatory chips. */
+const REG_FULL: Record<string, string> = {
+  PMLA: "Prevention of Money Laundering Act, 2002 (India)",
+  "FIU-IND": "Financial Intelligence Unit – India",
+  SEBI: "Securities and Exchange Board of India",
+  BSA: "Bank Secrecy Act, 1970 (US)",
+  FinCEN: "Financial Crimes Enforcement Network (US Treasury)",
+  OFAC: "Office of Foreign Assets Control (US Treasury)",
+  MLR: "Money Laundering Regulations 2017 (UK)",
+  OFSI: "Office of Financial Sanctions Implementation (UK)",
+  NCA: "National Crime Agency (UK)",
+  AMLD: "EU Anti-Money Laundering Directives (6th)",
+  goAML: "goAML — the global AML reporting platform",
+  AMLA: "EU Anti-Money Laundering Authority",
+  PCMLTFA: "Proceeds of Crime (Money Laundering) & Terrorist Financing Act (Canada)",
+  FINTRAC: "Financial Transactions and Reports Analysis Centre (Canada)",
+  MAS: "Monetary Authority of Singapore",
+  TTFCA: "Terrorism (Suppression of Financing) Act (Singapore)",
+  "AML/CTF Act": "Anti-Money Laundering & Counter-Terrorism Financing Act 2006 (Australia)",
+  AUSTRAC: "Australian Transaction Reports and Analysis Centre",
+  "Federal AML": "UAE Federal AML Law",
+  CBUAE: "Central Bank of the UAE",
+  AMLO: "Anti-Money Laundering Ordinance",
+  FINMA: "Swiss Financial Market Supervisory Authority",
+  MROS: "Money Laundering Reporting Office Switzerland",
+  HKMA: "Hong Kong Monetary Authority",
+  JFIU: "Joint Financial Intelligence Unit (Hong Kong)",
+};
+
 /** "India Compliance (PMLA / FIU-IND / SEBI)" → { title: "India Compliance", reg: "PMLA · FIU-IND · SEBI" } */
 function splitRegulatory(title: string) {
   const m = title.match(/\(([^)]+)\)\s*$/);
@@ -95,12 +124,14 @@ export default function PathsPage() {
                       {reg ? (
                         <div className="flex max-w-[180px] flex-wrap gap-1">
                           {reg.split(" · ").map((r) => (
-                            <span
+                            <Link
                               key={r}
-                              className="rounded border border-sky-400/25 bg-sky-400/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
+                              href="/regulators"
+                              title={REG_FULL[r] ?? r}
+                              className="cursor-help rounded border border-sky-400/25 bg-sky-400/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-400/15"
                             >
                               {r}
-                            </span>
+                            </Link>
                           ))}
                         </div>
                       ) : (

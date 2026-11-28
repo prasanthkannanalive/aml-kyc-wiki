@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail } from "@/lib/db";
+import { createUser, getUserByEmail, updateUserName } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { exchangeCode, logtoEnabled } from "@/lib/logto";
 
@@ -42,14 +42,23 @@ export async function GET(req: NextRequest) {
       me.email?.toLowerCase() ??
       `logto.${me.sub.replace(/[^a-zA-Z0-9]/g, "")}@sso.local`;
     let user = await getUserByEmail(email);
+    // Friendly nickname: real name from Logto if present, else a clean
+    // "Explorer" default — never the raw logto.<sub> string.
+    const nickname = me.name?.trim() || "Explorer";
     if (!user) {
       const { salt, hash } = hashPassword(crypto.randomUUID() + crypto.randomUUID());
       user = await createUser({
         email,
-        name: me.name?.trim() || email.split("@")[0],
+        name: nickname,
         salt,
         hash,
       });
+    } else if (
+      user.name === email.split("@")[0] ||
+      user.name.startsWith("logto.")
+    ) {
+      // upgrade legacy auto-generated names to the friendly default
+      user = (await updateUserName(user.id, nickname)) ?? user;
     }
     await setSessionCookie(user.id);
     const res = NextResponse.redirect(new URL("/profile?welcome=1", req.url));

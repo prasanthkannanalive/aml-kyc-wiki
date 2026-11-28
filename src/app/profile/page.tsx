@@ -92,7 +92,15 @@ export default async function ProfilePage() {
           </span>
         )}
       </h1>
-      <p className="mt-1 text-sm text-muted">{user.email}</p>
+      <p className="mt-1 text-sm text-muted">
+        {user.email.endsWith("@sso.local") ? "Signed in via Logto" : user.email}
+      </p>
+      {user.email.endsWith("@sso.local") && (
+        <p className="mt-1 text-xs text-faint">
+          Use the Edit button next to your name to set a nickname — it shows on
+          leaderboards and team pages instead of &quot;Explorer&quot;.
+        </p>
+      )}
 
       <div className="mt-8 grid grid-cols-3 gap-4">
         <div className="rounded-2xl border border-line bg-surface p-5 text-center">
