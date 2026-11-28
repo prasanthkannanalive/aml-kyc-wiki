@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlPlayground from "@/components/SqlPlayground";
+import ChainTmLab from "@/components/ChainTmLab";
 import { SQL_SECTIONS, SQL_FINAL, SQL_TRACK_INTRO } from "@/lib/sql-track";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function SqlTrackPage() {
         <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
           <li>Six short sections — read the points, then pass the section check.</li>
           <li>Start in the playground below — guided lessons with live query checking, then investigation scenarios on bank and on-chain data.</li>
+          <li>Then run the <a href="#tm-shift" className="text-emerald-400 hover:underline">on-chain TM shift</a> — watch a live blockchain feed and flag suspicious transactions like a monitoring analyst.</li>
           <li>Every question explains all four options, and the debrief shows your weakest topics.</li>
           <li>Hands-on practice: work the queries on{" "}
             <a href="https://sqlbolt.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
@@ -75,6 +77,8 @@ export default function SqlTrackPage() {
       <div className="mt-12">
         <SqlPlayground />
       </div>
+
+      <ChainTmLab />
 
       <section className="mt-14 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
         <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">

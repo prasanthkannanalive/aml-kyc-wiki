@@ -106,6 +106,7 @@ export const TECH_FACTS = [
 ];
 
 export const TECH_PRACTICE_LINKS = [
+  { label: "On-chain TM shift — flag suspicious transactions live", href: "/sql#tm-shift" },
   { label: "Data Lab — synthetic transactions to query", href: "/labs" },
   { label: "Alert Sandbox — triage like a TM analyst", href: "/sandbox" },
   { label: "Virtual Asset Compliance course", href: "/courses/virtual-asset-compliance" },
