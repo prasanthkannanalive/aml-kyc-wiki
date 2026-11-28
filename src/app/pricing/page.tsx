@@ -33,7 +33,7 @@ const TIERS = [
     price: "$12",
     period: "/month · $96/year (save 33%)",
     tagline: "For analysts preparing for roles & certifications",
-    cta: { label: "Get Pro — pay with Airtm", href: "#get-pro" },
+    cta: { label: "Get Pro — ₹999/mo", href: "#get-pro" },
     features: [
       "Everything in Free",
       "Job simulation — scored analyst shifts",
@@ -67,7 +67,7 @@ const TIERS = [
 const FAQ = [
   {
     q: "How do I pay for Pro?",
-    a: "India: UPI (GPay, PhonePe, Paytm) — ₹999/month or ₹7,999/year, pay to our UPI ID below and redeem your code. Global: crypto via Airtm — $12/month or $96/year. We activate Pro and send a one-time redeem code within 24 hours. Card payments via Stripe are on the roadmap.",
+    a: "Pay securely via Razorpay — ₹999/month or ₹7,999/year. UPI, credit/debit cards, netbanking and wallets are all accepted, and Pro activates instantly when the payment succeeds. You can also redeem a one-time code if you have one.",
   },
   {
     q: "Can I cancel anytime?",
@@ -146,7 +146,7 @@ export default function PricingPage() {
       <ProCheckout />
 
       <p className="mt-6 text-center text-xs text-faint">
-        Crypto payments via Airtm · card checkout (Stripe) coming soon · cancel anytime · prices in USD · see{" "}
+        Payments via Razorpay (UPI, cards, netbanking, wallets) · cancel anytime · prices in INR · see{" "}
         <Link href="/terms" className="text-emerald-400 hover:underline">Terms</Link> &{" "}
         <Link href="/privacy" className="text-emerald-400 hover:underline">Privacy</Link>
       </p>

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-const AIRTM_URL = "https://airtm.me/prasanth36zqf2vg";
 // Set to the owner's UPI ID (e.g. name@okhdfcbank) to enable India payments.
 const UPI_ID = "";
 const UPI_MONTHLY_INR = 999;
@@ -20,12 +20,32 @@ function upiLink(amountInr: number) {
   return `upi://pay?${params.toString()}`;
 }
 
+declare global {
+  interface Window {
+    Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+function loadCheckout(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("Could not load Razorpay checkout."));
+    document.head.appendChild(s);
+  });
+}
+
 export default function ProCheckout() {
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [state, setState] = useState<
     "idle" | "busy" | "done" | "error" | "auth"
   >("idle");
   const [msg, setMsg] = useState("");
+  const [payBusy, setPayBusy] = useState<string | null>(null);
+  const [payMsg, setPayMsg] = useState("");
 
   const redeem = async () => {
     if (!code.trim() || state === "busy") return;
@@ -50,9 +70,65 @@ export default function ProCheckout() {
       }
       setState("done");
       setMsg("Pro activated — welcome aboard.");
+      router.refresh();
     } catch {
       setState("error");
       setMsg("Network error — try again.");
+    }
+  };
+
+  const pay = async (plan: "monthly" | "yearly") => {
+    if (payBusy) return;
+    setPayBusy(plan);
+    setPayMsg("");
+    try {
+      const res = await fetch("/api/razorpay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setPayMsg("Sign in first to subscribe.");
+        return;
+      }
+      if (!res.ok || !j?.orderId) {
+        setPayMsg(j?.error ?? "Checkout isn't available right now.");
+        return;
+      }
+      await loadCheckout();
+      const rzp = new window.Razorpay!({
+        key: j.keyId,
+        order_id: j.orderId,
+        amount: j.amount,
+        currency: j.currency,
+        name: "AML/KYC Wiki",
+        description: `Pro ${plan}`,
+        theme: { color: "#34d399" },
+        handler: async (resp: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const v = await fetch("/api/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(resp),
+          });
+          const vj = await v.json().catch(() => ({}));
+          if (v.ok && vj?.ok) {
+            setPayMsg("Payment successful — Pro activated!");
+            router.refresh();
+          } else {
+            setPayMsg(vj?.error ?? "Payment received but activation failed — contact support.");
+          }
+        },
+        modal: { ondismiss: () => setPayBusy(null) },
+      });
+      rzp.open();
+    } catch (e) {
+      setPayMsg(e instanceof Error ? e.message : "Checkout failed.");
+      setPayBusy(null);
     }
   };
 
@@ -61,32 +137,43 @@ export default function ProCheckout() {
       id="get-pro"
       className="mt-10 scroll-mt-24 rounded-2xl border border-emerald-400/40 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8"
     >
-      <h2 className="text-xl font-bold text-ink">Get Pro with Airtm</h2>
+      <h2 className="text-xl font-bold text-ink">Get Pro</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-        Pro is <span className="font-semibold text-ink">$12/month</span> or{" "}
-        <span className="font-semibold text-ink">$96/year</span> (save 33%).
-        Pay in crypto via Airtm — we&apos;ll activate your account and send a
-        one-time redeem code within 24 hours.
+        Pro is <span className="font-semibold text-ink">₹999/month</span> or{" "}
+        <span className="font-semibold text-ink">₹7,999/year</span> (save ~33%).
+        Pay securely by card, UPI, netbanking or wallet via Razorpay — Pro
+        activates instantly on payment.
       </p>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <a
-          href={AIRTM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <button
+          onClick={() => pay("monthly")}
+          disabled={!!payBusy}
+          className="inline-flex items-center justify-center rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-50"
         >
-          Pay with Airtm →
-        </a>
-        <span className="text-xs text-faint">
-          airtm.me/prasanth36zqf2vg · include your account email as the note
-        </span>
+          {payBusy === "monthly" ? "Opening checkout…" : "Pay ₹999 monthly →"}
+        </button>
+        <button
+          onClick={() => pay("yearly")}
+          disabled={!!payBusy}
+          className="inline-flex items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
+        >
+          {payBusy === "yearly" ? "Opening checkout…" : "Pay ₹7,999 yearly →"}
+        </button>
       </div>
+      {payMsg && (
+        <p className={`mt-2 text-xs ${payMsg.includes("success") ? "text-emerald-300" : "text-red-400"}`}>
+          {payMsg}
+        </p>
+      )}
+      <p className="mt-2 text-[11px] text-faint">
+        Secured by Razorpay · UPI, cards, netbanking &amp; wallets accepted
+      </p>
 
       {UPI_ID && (
         <div className="mt-5 rounded-xl border border-line bg-surface/60 p-4">
           <p className="text-sm font-semibold text-ink">
-            Pay via UPI — India
+            Or pay directly via UPI — India
           </p>
           <p className="mt-1 text-xs leading-5 text-muted">
             ₹{UPI_MONTHLY_INR.toLocaleString("en-IN")}/month or ₹

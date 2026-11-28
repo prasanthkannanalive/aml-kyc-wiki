@@ -82,8 +82,9 @@ export default async function AdminPage() {
         <section className="rounded-2xl border border-line bg-surface/50 p-5">
           <h2 className="text-base font-bold text-ink">Payments &amp; Pro upgrades</h2>
           <p className="mt-1 text-xs text-muted">
-            Airtm/UPI payments are manual — verify against your payment app, then
-            confirm the plan below. Code redemptions are automatic.
+            Razorpay payments activate Pro automatically via webhook; UPI/manual payments are
+            manual — verify against your payment app, then confirm the plan below.
+            Code redemptions are automatic.
           </p>
 
           <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
