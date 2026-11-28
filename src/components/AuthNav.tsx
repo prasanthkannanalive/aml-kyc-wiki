@@ -18,10 +18,11 @@ const userIcon = (
   </svg>
 );
 
-const loginIcon = (
-  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9.5 2.5H4.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4.5 13.5h5" />
-    <path d="M11 5.5 13.5 8 11 10.5M13.5 8H6.5" />
+// Logto mark — rounded square + keyhole, matches the auth pages
+const logtoIcon = (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="6" width="12" height="8" rx="2" />
+    <path d="M5 6V4.5a3 3 0 0 1 6 0V6" />
   </svg>
 );
 
@@ -79,7 +80,7 @@ export default function AuthNav() {
         href="/login"
         className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink"
       >
-        {loginIcon}
+        {logtoIcon}
         <span className="hidden sm:inline">Sign in</span>
       </Link>
       <Link
