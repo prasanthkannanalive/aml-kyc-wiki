@@ -35,7 +35,7 @@ export default function PathsPage() {
       <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted">{blurb}</p>
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line">
-        <table className="w-full min-w-[960px] text-sm">
+        <table className="w-full min-w-[1100px] text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
               <th className="w-10 px-4 py-3.5 font-medium">#</th>
@@ -47,9 +47,10 @@ export default function PathsPage() {
                 <th className="px-4 py-3.5 font-medium">Regulatory</th>
               )}
               <th className="px-4 py-3.5 font-medium">Key points</th>
-              <th className="px-4 py-3.5 font-medium">
-                {jurisdiction ? "Who's hiring" : "Built for"}
-              </th>
+              {jurisdiction && (
+                <th className="px-4 py-3.5 font-medium">Who&apos;s hiring</th>
+              )}
+              <th className="px-4 py-3.5 font-medium">Built for</th>
               <th className="w-10 px-4 py-3.5" />
             </tr>
           </thead>
@@ -117,22 +118,26 @@ export default function PathsPage() {
                       ))}
                     </ul>
                   </td>
+                  {jurisdiction && (
+                    <td className="px-4 py-4">
+                      {jur ? (
+                        <ul className="max-w-[230px] space-y-1">
+                          {jur.employers.map((e) => (
+                            <li key={e} className="flex gap-1.5 text-xs leading-5 text-body">
+                              <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-sky-400" />
+                              {e}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="text-xs text-faint">—</span>
+                      )}
+                    </td>
+                  )}
                   <td className="px-4 py-4">
-                    {jur ? (
-                      <div className="max-w-[220px]">
-                        <p className="text-xs leading-5 text-muted">
-                          {jur.employers.slice(0, 4).join(" · ")}
-                          {jur.employers.length > 4 && ` +${jur.employers.length - 4} more`}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-faint">
-                          {p.audience}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="max-w-[220px] text-xs leading-5 text-muted">
-                        {p.audience}
-                      </p>
-                    )}
+                    <p className="max-w-[240px] text-xs leading-5 text-muted">
+                      {p.audience}
+                    </p>
                   </td>
                   <td className="px-4 py-4 text-right">
                     <Link
@@ -180,7 +185,8 @@ export default function PathsPage() {
         <span className="text-sky-300">Country</span> picks the market;{" "}
         <span className="text-sky-300">Regulatory</span> chips are that market&apos;s core law, FIU and supervisor;{" "}
         <span className="text-emerald-300">Key points</span> are the differentiators vs other tracks;{" "}
-        <span className="text-body">Who&apos;s hiring</span> lists the employer types that actually staff AML roles there. Open a row for the full breakdown — process phases with deadlines, regulators &amp; timing, and in-demand roles.
+        <span className="text-body">Who&apos;s hiring</span> lists the employer types that actually staff AML roles there, and{" "}
+        <span className="text-body">Built for</span> describes the target audience and credential pairings. Open a row for the full breakdown — process phases with deadlines, regulators &amp; timing, and in-demand roles.
       </div>
     </div>
   );
