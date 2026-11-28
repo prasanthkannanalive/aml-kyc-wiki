@@ -10,7 +10,13 @@ export async function GET(req: NextRequest) {
   if (!logtoEnabled()) {
     return NextResponse.redirect(new URL("/login?error=logto", req.url));
   }
-  const { url, cookieValue } = buildAuthorizeRequest(req.nextUrl.origin);
+  // Optional ?scope=openid fallback — used when Logto rejects richer scopes.
+  const scopeParam = req.nextUrl.searchParams.get("scope");
+  const scope =
+    scopeParam && /^[a-zA-Z0-9:_.\- ]{1,100}$/.test(scopeParam)
+      ? scopeParam
+      : undefined;
+  const { url, cookieValue } = buildAuthorizeRequest(req.nextUrl.origin, scope);
   const res = NextResponse.redirect(url);
   res.cookies.set(COOKIE, cookieValue, {
     httpOnly: true,

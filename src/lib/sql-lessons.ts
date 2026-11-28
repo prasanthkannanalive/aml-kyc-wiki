@@ -1,0 +1,162 @@
+// Guided SQL lessons in the style of SQLBolt — short lessons made of steps.
+// Each step states a goal; the playground validates the learner's query
+// against a reference result set (or just requires valid SQL for 'runs').
+
+export interface LessonStep {
+  instruction: string;
+  hint?: string;
+  /** 'result' = output rows must match the reference query;
+   *  'runs'   = query must execute and return rows. */
+  check: "result" | "runs";
+  referenceSql?: string;
+}
+
+export interface SqlLesson {
+  id: string;
+  title: string;
+  blurb: string;
+  /** which table the lesson works on */
+  table: "contacts" | "transactions" | "chain_transactions";
+  steps: LessonStep[];
+}
+
+export const SQL_LESSONS: SqlLesson[] = [
+  {
+    id: "select-intro",
+    title: "SELECT Queries Introduction",
+    blurb: "The SELECT statement is the workhorse — every AML query starts here.",
+    table: "contacts",
+    steps: [
+      {
+        instruction:
+          "Select every column and every row from the contacts table.",
+        hint: "SELECT * FROM contacts",
+        check: "result",
+        referenceSql: "SELECT * FROM contacts",
+      },
+      {
+        instruction:
+          "Now select only two columns — each contact's name and email address.",
+        hint: "List the column names after SELECT, separated by commas.",
+        check: "result",
+        referenceSql: "SELECT name, email FROM contacts",
+      },
+      {
+        instruction:
+          "Show each distinct job role in the table — no duplicates.",
+        hint: "DISTINCT removes repeated values.",
+        check: "result",
+        referenceSql: "SELECT DISTINCT role FROM contacts",
+      },
+    ],
+  },
+  {
+    id: "filter-sort",
+    title: "Filtering & Sorting",
+    blurb: "WHERE narrows rows; ORDER BY ranks them. The bread and butter of alert review.",
+    table: "contacts",
+    steps: [
+      {
+        instruction:
+          "Show only the contacts whose role is 'Analyst'.",
+        hint: "WHERE role = 'Analyst' — text values need quotes.",
+        check: "result",
+        referenceSql: "SELECT * FROM contacts WHERE role = 'Analyst'",
+      },
+      {
+        instruction:
+          "List every contact's name and country, sorted alphabetically by name.",
+        hint: "ORDER BY name sorts ascending A→Z by default.",
+        check: "result",
+        referenceSql: "SELECT name, country FROM contacts ORDER BY name",
+      },
+      {
+        instruction:
+          "Find contacts based in Germany or France.",
+        hint: "IN (...) matches any value in the list.",
+        check: "result",
+        referenceSql:
+          "SELECT * FROM contacts WHERE country IN ('Germany', 'France')",
+      },
+    ],
+  },
+  {
+    id: "first-aggregates",
+    title: "First Aggregates on the Ledger",
+    blurb: "COUNT and SUM turn rows into the numbers an MLRO actually asks for.",
+    table: "transactions",
+    steps: [
+      {
+        instruction:
+          "Count how many transactions are in the ledger.",
+        hint: "COUNT(*) counts rows; alias it for a readable column name.",
+        check: "result",
+        referenceSql: "SELECT COUNT(*) AS total FROM transactions",
+      },
+      {
+        instruction:
+          "What is the total deposit volume across all customers?",
+        hint: "SUM(amount) with a WHERE type = 'deposit' filter.",
+        check: "result",
+        referenceSql:
+          "SELECT SUM(amount) AS total_deposits FROM transactions WHERE type = 'deposit'",
+      },
+      {
+        instruction:
+          "How many transactions does each customer have? Show customer and count, busiest customer first.",
+        hint: "GROUP BY customer, then ORDER BY the count DESC.",
+        check: "result",
+        referenceSql:
+          "SELECT customer, COUNT(*) AS txns FROM transactions GROUP BY customer ORDER BY txns DESC",
+      },
+    ],
+  },
+  {
+    id: "onchain-basics",
+    title: "Querying the Chain",
+    blurb: "The same SQL patterns, now against Dune-style on-chain tables.",
+    table: "chain_transactions",
+    steps: [
+      {
+        instruction:
+          "Count transactions per blockchain — which chain is busiest?",
+        hint: "GROUP BY chain, COUNT(*), ORDER BY count DESC.",
+        check: "result",
+        referenceSql:
+          "SELECT chain, COUNT(*) AS txns FROM chain_transactions GROUP BY chain ORDER BY txns DESC",
+      },
+      {
+        instruction:
+          "Find the single largest ETH transfer in the dataset.",
+        hint: "ORDER BY value DESC LIMIT 1.",
+        check: "result",
+        referenceSql:
+          "SELECT block_time, from_address, to_address, value FROM chain_transactions WHERE token = 'ETH' ORDER BY value DESC LIMIT 1",
+      },
+      {
+        instruction:
+          "List every USDC transfer — who moved stablecoins?",
+        hint: "WHERE token = 'USDC'.",
+        check: "runs",
+      },
+    ],
+  },
+];
+
+/** Tiny contacts table for the intro lessons (SQLBolt-style). */
+export const CONTACTS = [
+  { id: 1, name: "Aisha Khan", email: "aisha@firm.com", role: "Analyst", country: "India" },
+  { id: 2, name: "Ben Ortiz", email: "ben@firm.com", role: "Manager", country: "Mexico" },
+  { id: 3, name: "Chen Wei", email: "chen@firm.com", role: "Analyst", country: "China" },
+  { id: 4, name: "Dana Kim", email: "dana@firm.com", role: "Director", country: "South Korea" },
+  { id: 5, name: "Eli Novak", email: "eli@firm.com", role: "Analyst", country: "Czechia" },
+  { id: 6, name: "Fatima Noor", email: "fatima@firm.com", role: "Manager", country: "Pakistan" },
+  { id: 7, name: "George Silva", email: "george@firm.com", role: "Analyst", country: "Brazil" },
+  { id: 8, name: "Hana Sato", email: "hana@firm.com", role: "Director", country: "Japan" },
+  { id: 9, name: "Ivan Petrov", email: "ivan@firm.com", role: "Analyst", country: "Bulgaria" },
+  { id: 10, name: "Julia Weber", email: "julia@firm.com", role: "Manager", country: "Germany" },
+  { id: 11, name: "Kwame Mensah", email: "kwame@firm.com", role: "Analyst", country: "Ghana" },
+  { id: 12, name: "Lena Fischer", email: "lena@firm.com", role: "Director", country: "Germany" },
+  { id: 13, name: "Marco Rossi", email: "marco@firm.com", role: "Analyst", country: "Italy" },
+  { id: 14, name: "Nadia Hassan", email: "nadia@firm.com", role: "Manager", country: "Egypt" },
+];

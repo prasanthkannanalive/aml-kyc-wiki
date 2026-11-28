@@ -25,6 +25,7 @@ export default function SqlTrackPage() {
         <h2 className="text-sm font-bold text-ink">How this track works</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
           <li>Six short sections — read the points, then pass the section check.</li>
+          <li>Start in the playground below — guided lessons with live query checking, then investigation scenarios on bank and on-chain data.</li>
           <li>Every question explains all four options, and the debrief shows your weakest topics.</li>
           <li>Hands-on practice: work the queries on{" "}
             <a href="https://sqlbolt.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">

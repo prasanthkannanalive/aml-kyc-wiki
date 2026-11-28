@@ -11,6 +11,10 @@ export function logtoEnabled() {
 const ENDPOINT = () => process.env.LOGTO_ENDPOINT!.replace(/\/$/, "");
 const APP_ID = () => process.env.LOGTO_APP_ID!;
 const APP_SECRET = () => process.env.LOGTO_APP_SECRET;
+// Scopes the Logto app is allowed to request — some apps only permit `openid`.
+// LOGTO_SCOPE env overrides; the callback auto-retries with "openid" on
+// invalid_scope, so the default can stay rich.
+const SCOPE = () => process.env.LOGTO_SCOPE ?? "openid profile email";
 
 export function redirectUri(origin: string) {
   return `${origin}/api/auth/logto/callback`;
@@ -29,7 +33,10 @@ export interface LogtoAuthRequest {
   cookieValue: string; // state|nonce|verifier packed for the callback cookie
 }
 
-export function buildAuthorizeRequest(origin: string): LogtoAuthRequest {
+export function buildAuthorizeRequest(
+  origin: string,
+  scope: string = SCOPE()
+): LogtoAuthRequest {
   const state = b64url(crypto.randomBytes(24));
   const nonce = b64url(crypto.randomBytes(24));
   const verifier = b64url(crypto.randomBytes(48));
@@ -39,7 +46,7 @@ export function buildAuthorizeRequest(origin: string): LogtoAuthRequest {
     client_id: APP_ID(),
     redirect_uri: redirectUri(origin),
     response_type: "code",
-    scope: "openid profile email",
+    scope,
     state,
     nonce,
     code_challenge: challenge,

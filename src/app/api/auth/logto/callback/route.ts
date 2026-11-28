@@ -21,6 +21,10 @@ export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
   const logtoError = req.nextUrl.searchParams.get("error");
+  // App doesn't allow profile/email scopes — silently retry with openid only.
+  if (logtoError === "invalid_scope") {
+    return NextResponse.redirect(new URL("/api/auth/logto?scope=openid", req.url));
+  }
   if (logtoError) return fail(`logto_returned_${logtoError}`);
   const saved = req.cookies.get(COOKIE)?.value;
   if (!code || !state || !saved) return fail("missing_params_or_cookie");
@@ -30,9 +34,13 @@ export async function GET(req: NextRequest) {
 
   try {
     const me = await exchangeCode(req.nextUrl.origin, code, verifier);
-    if (!me?.email) return fail("no_email_in_profile");
+    if (!me?.sub) return fail("no_sub_in_profile");
 
-    const email = me.email.toLowerCase();
+    // openid-only apps return no email — derive a stable synthetic address
+    // from the Logto sub so repeat logins map to the same account.
+    const email =
+      me.email?.toLowerCase() ??
+      `logto.${me.sub.replace(/[^a-zA-Z0-9]/g, "")}@sso.local`;
     let user = await getUserByEmail(email);
     if (!user) {
       const { salt, hash } = hashPassword(crypto.randomUUID() + crypto.randomUUID());
