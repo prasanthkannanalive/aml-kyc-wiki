@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       });
     }
     await setSessionCookie(user.id);
-    const res = NextResponse.redirect(new URL("/profile", req.url));
+    const res = NextResponse.redirect(new URL("/profile?welcome=1", req.url));
     res.cookies.delete(COOKIE);
     return res;
   } catch (e) {

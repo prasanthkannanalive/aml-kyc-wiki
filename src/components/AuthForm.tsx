@@ -137,6 +137,9 @@ export default function AuthForm({
               return;
             }
             syncGuestProgress();
+            try {
+              sessionStorage.setItem("aml-welcome", "1");
+            } catch {}
             router.push("/profile");
             router.refresh();
           } finally {
@@ -178,6 +181,9 @@ export default function AuthForm({
         return;
       }
       syncGuestProgress();
+      try {
+        sessionStorage.setItem("aml-welcome", "1");
+      } catch {}
       router.push("/profile");
       router.refresh();
     } finally {
