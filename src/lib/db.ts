@@ -229,6 +229,22 @@ export async function recordProgress(userId: string, chapterKey: string) {
   writeJson("progress.json", all);
 }
 
+export async function saveNote(userId: string, chapterKey: string, text: string) {
+  const key = `note:${chapterKey}`;
+  if (kvEnabled()) {
+    const cur = await getProgress(userId);
+    if (text.trim()) cur[key] = text.slice(0, 8000);
+    else delete cur[key];
+    await kvPost(["SET", K.progress(userId)], JSON.stringify(cur));
+    return;
+  }
+  const all = readJson<ProgressStore>("progress.json", {});
+  all[userId] = all[userId] ?? {};
+  if (text.trim()) all[userId][key] = text.slice(0, 8000);
+  else delete all[userId][key];
+  writeJson("progress.json", all);
+}
+
 export async function getAllProgress(): Promise<ProgressStore> {
   if (!kvEnabled()) return readJson<ProgressStore>("progress.json", {});
   const ids = (await kvGet<string[]>("SMEMBERS", K.users)) ?? [];

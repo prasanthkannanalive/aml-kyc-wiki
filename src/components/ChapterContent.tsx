@@ -154,6 +154,44 @@ const FRAUD_ELEMENTS = [
   { name: "Benefit", q: "Who gained, or was meant to gain?", ex: "Funds land in an account they control" },
 ];
 
+const LAUNDERING_STAGES = [
+  {
+    name: "Placement",
+    what: "Illicit cash or value enters the financial system",
+    how: "Front businesses, structuring, cash deposits, money mules",
+    look: "Cash-heavy activity inconsistent with the business",
+  },
+  {
+    name: "Layering",
+    what: "Funds are moved and disguised to break the audit trail",
+    how: "Wires, shells, trade mispricing, crypto, chain-hopping",
+    look: "Rapid in-and-out movement, circular flows, velocity spikes",
+  },
+  {
+    name: "Integration",
+    what: "Clean-looking money returns to the economy as apparently legitimate",
+    how: "Loans to self, asset purchases, business investment, dividends",
+    look: "Wealth inconsistent with declared income or business",
+  },
+];
+
+const KYC_FLOW = [
+  { name: "Onboard", what: "Capture identity and intent" },
+  { name: "Verify", what: "Authenticate ID, liveness, documents" },
+  { name: "Screen", what: "Sanctions, PEP, adverse media" },
+  { name: "Risk-rate", what: "Score customer, product, channel, geography" },
+  { name: "CDD / EDD", what: "Match controls to the rating" },
+  { name: "Monitor", what: "Ongoing TM, refresh, exit review" },
+];
+
+const SANCTIONS_TREE = [
+  { step: "Screen name against all applicable lists", branch: null as string | null },
+  { step: "No match?", branch: "clear — record the screen, keep monitoring" },
+  { step: "Match found → verify identity & ownership", branch: null },
+  { step: "True match?", branch: "no → dismiss with documented rationale" },
+  { step: "yes → freeze / block dealings", branch: "report to the authority promptly" },
+];
+
 function FigureBlock({ kind, caption, k0 }: { kind: string; caption: string; k0: number }) {
   const text = (
     <div className="text-sm leading-7 text-body">
@@ -165,50 +203,139 @@ function FigureBlock({ kind, caption, k0 }: { kind: string; caption: string; k0:
     </div>
   );
 
+  let visual: React.ReactNode = null;
+
   if (kind === "fraud-elements") {
-    return (
-      <div className="grid gap-5 rounded-xl border border-line bg-surface/40 p-5 lg:grid-cols-2">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            The fraud equation — all four must be present
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {FRAUD_ELEMENTS.map((el, idx) => (
-              <div
-                key={el.name}
-                className="group rounded-lg border border-line bg-background/60 p-3 transition-colors hover:border-emerald-400/50"
-              >
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <span className="font-mono text-[10px] text-emerald-400">{idx + 1}</span>
-                  {el.name}
-                </p>
-                <p className="mt-1 text-[11px] leading-4 text-muted">{el.q}</p>
-                <p className="mt-1.5 hidden text-[11px] italic leading-4 text-emerald-300/80 group-hover:block">
-                  e.g. {el.ex}
+    visual = (
+      <div>
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          The fraud equation — all four must be present
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {FRAUD_ELEMENTS.map((el, idx) => (
+            <div
+              key={el.name}
+              className="group rounded-lg border border-line bg-background/60 p-3 transition-colors hover:border-emerald-400/50"
+            >
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <span className="font-mono text-[10px] text-emerald-400">{idx + 1}</span>
+                {el.name}
+              </p>
+              <p className="mt-1 text-[11px] leading-4 text-muted">{el.q}</p>
+              <p className="mt-1.5 hidden text-[11px] italic leading-4 text-emerald-300/80 group-hover:block">
+                e.g. {el.ex}
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] leading-4 text-faint">
+          Missing any element weakens the case — intent is almost never admitted, so it is shown through conduct: repetition, concealment, benefit and failure to correct.
+        </p>
+      </div>
+    );
+  } else if (kind === "laundering-stages") {
+    visual = (
+      <div>
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          The three stages — where controls intercept
+        </p>
+        <div className="mt-3 space-y-2">
+          {LAUNDERING_STAGES.map((s, idx) => (
+            <div key={s.name} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10 font-mono text-[11px] font-semibold text-emerald-300">
+                  {idx + 1}
+                </span>
+                {idx < LAUNDERING_STAGES.length - 1 && (
+                  <span className="my-0.5 w-px flex-1 bg-line" aria-hidden />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 rounded-lg border border-line bg-background/60 p-3">
+                <p className="text-xs font-semibold text-ink">{s.name}</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-muted">{s.what}</p>
+                <p className="mt-1 text-[11px] leading-4 text-body">{s.how}</p>
+                <p className="mt-1.5 border-t border-line/60 pt-1.5 text-[10px] font-medium uppercase tracking-wide text-amber-300/90">
+                  Look for: {s.look}
                 </p>
               </div>
-            ))}
-          </div>
-          <p className="mt-3 text-[11px] leading-4 text-faint">
-            Missing any element weakens the case — intent is almost never admitted, so it is shown through conduct: repetition, concealment, benefit and failure to correct.
-          </p>
+            </div>
+          ))}
         </div>
-        <div className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-          {text}
+      </div>
+    );
+  } else if (kind === "kyc-flow") {
+    visual = (
+      <div>
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          The customer lifecycle — controls at every stage
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {KYC_FLOW.map((s, idx) => (
+            <div key={s.name} className="relative rounded-lg border border-line bg-background/60 p-2.5">
+              <p className="font-mono text-[9px] font-semibold uppercase tracking-widest text-emerald-400">
+                {String(idx + 1).padStart(2, "0")}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink">{s.name}</p>
+              <p className="mt-0.5 text-[10px] leading-4 text-muted">{s.what}</p>
+              {idx < KYC_FLOW.length - 1 && (
+                <span className="absolute -right-1.5 top-1/2 hidden -translate-y-1/2 text-faint sm:block" aria-hidden>→</span>
+              )}
+            </div>
+          ))}
         </div>
+        <p className="mt-3 text-[11px] leading-4 text-faint">
+          Risk rating decides the depth of CDD vs EDD — and the loop repeats: monitoring feeds back into the rating.
+        </p>
+      </div>
+    );
+  } else if (kind === "sanctions-decision-tree") {
+    visual = (
+      <div>
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          Match resolution — the decision path
+        </p>
+        <div className="mt-3 space-y-1.5">
+          {SANCTIONS_TREE.map((n, idx) => (
+            <div key={idx} className="flex items-start gap-2">
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[9px] font-semibold ${
+                  n.branch
+                    ? "bg-amber-400/15 text-amber-300"
+                    : "bg-emerald-400/10 text-emerald-300"
+                }`}
+              >
+                {idx + 1}
+              </span>
+              <div className="min-w-0">
+                <p className={`text-[11px] leading-4 ${n.branch ? "font-medium text-ink" : "text-body"}`}>
+                  {n.step}
+                </p>
+                {n.branch && (
+                  <p className="text-[10px] leading-4 text-muted">↳ {n.branch}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] leading-4 text-faint">
+          Every branch needs a documented rationale — the audit trail is the control.
+        </p>
       </div>
     );
   }
 
-  // generic split figure — visual slot + text
   return (
     <div className="grid gap-5 rounded-xl border border-line bg-surface/40 p-5 lg:grid-cols-2">
-      <div className="flex items-center justify-center rounded-lg border border-dashed border-line bg-background/40 p-6 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-faint">
-          Figure — {kind}
-        </p>
+      {visual ?? (
+        <div className="flex items-center justify-center rounded-lg border border-dashed border-line bg-background/40 p-6 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-faint">
+            Figure — {kind}
+          </p>
+        </div>
+      )}
+      <div className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+        {text}
       </div>
-      <div>{text}</div>
     </div>
   );
 }
