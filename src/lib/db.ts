@@ -777,6 +777,8 @@ export interface PaymentRecord {
   plan: string;
   status: "created" | "paid" | "failed";
   source: "checkout" | "webhook";
+  /** e.g. "milestone-50" when a coverage discount was applied */
+  discount?: string;
   ts: string;
   paidAt?: string;
 }

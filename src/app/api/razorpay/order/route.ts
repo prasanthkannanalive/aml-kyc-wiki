@@ -6,6 +6,11 @@ import {
   razorpayEnabled,
 } from "@/lib/razorpay";
 import { getStoredPlanId, storePlanId, upsertPayment } from "@/lib/db";
+import { getCoveragePct } from "@/lib/coverage";
+
+/** Coverage % at which the milestone discount unlocks. */
+const DISCOUNT_THRESHOLD_PCT = 10;
+const DISCOUNT_MULTIPLIER = 0.5;
 
 const PLANS: Record<
   string,
@@ -32,16 +37,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
   try {
-    // Reuse the cached Razorpay plan for this billing period.
-    let planId = await getStoredPlanId(p.period);
+    // 50% milestone discount once the learner has covered 10%+ of the curriculum.
+    const pct = await getCoveragePct(user.id);
+    const discounted = pct >= DISCOUNT_THRESHOLD_PCT;
+    const amountInr = discounted ? p.inr * DISCOUNT_MULTIPLIER : p.inr;
+    const planKey = discounted ? `${p.period}-d50` : p.period;
+
+    // Reuse the cached Razorpay plan for this billing period + discount tier.
+    let planId = await getStoredPlanId(planKey);
     if (!planId) {
       const created = await createPlan({
         period: p.period,
-        name: `AML/KYC Wiki Pro ${p.period}`,
-        amountInr: p.inr,
+        name: `AML/KYC Wiki Pro ${p.period}${discounted ? " (milestone 50% off)" : ""}`,
+        amountInr,
       });
       planId = created.id;
-      await storePlanId(p.period, planId);
+      await storePlanId(planKey, planId);
     }
 
     const sub = await createSubscription({
@@ -56,10 +67,11 @@ export async function POST(req: Request) {
       kind: "subscription",
       userId: user.id,
       email: user.email,
-      amountInr: p.inr,
+      amountInr,
       plan,
       status: "created",
       source: "checkout",
+      discount: discounted ? "milestone-50" : undefined,
       ts: new Date().toISOString(),
     });
 
@@ -67,7 +79,9 @@ export async function POST(req: Request) {
       subscriptionId: sub.id,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       plan,
-      amountInr: p.inr,
+      amountInr,
+      discountPct: discounted ? 50 : 0,
+      coveragePct: pct,
     });
   } catch (e) {
     return NextResponse.json(

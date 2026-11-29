@@ -167,8 +167,9 @@ export default async function ProfilePage() {
                 : ""}
             </p>
             <p className="mt-0.5 text-xs text-muted">
-              Pro unlocks the full library without limits — ₹999/mo or ₹7,999/yr,
-              cancel anytime.
+              {pct >= 10
+                ? "Milestone unlocked — you get 50% off Pro: ₹499.50/mo or ₹3,999.50/yr, applied automatically at checkout."
+                : "Pro unlocks the full library without limits — ₹999/mo or ₹7,999/yr, and 50% off kicks in automatically once you cover 10%."}
             </p>
           </div>
           <Link

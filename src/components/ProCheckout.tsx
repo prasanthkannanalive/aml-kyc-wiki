@@ -37,7 +37,16 @@ function loadCheckout(): Promise<void> {
   });
 }
 
-export default function ProCheckout() {
+const DISCOUNTED_MONTHLY = "₹499.50";
+const DISCOUNTED_YEARLY = "₹3,999.50";
+
+export default function ProCheckout({
+  discountEligible = false,
+  coveragePct = 0,
+}: {
+  discountEligible?: boolean;
+  coveragePct?: number;
+}) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [state, setState] = useState<
@@ -142,6 +151,14 @@ export default function ProCheckout() {
         billed as an auto-renewing subscription — cancel anytime. Pay securely by
         card, UPI, netbanking or wallet via Razorpay — Pro activates instantly on
         payment.
+        {discountEligible && (
+          <span className="mt-2 block rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-emerald-200">
+            🎉 Milestone unlocked — you&apos;ve covered {coveragePct}% of the
+            curriculum, so you get <span className="font-semibold">50% off</span>:{" "}
+            {DISCOUNTED_MONTHLY}/month or {DISCOUNTED_YEARLY}/year, applied
+            automatically at checkout.
+          </span>
+        )}
       </p>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -150,14 +167,22 @@ export default function ProCheckout() {
           disabled={!!payBusy}
           className="inline-flex items-center justify-center rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-50"
         >
-          {payBusy === "monthly" ? "Opening checkout…" : "Pay ₹999 monthly →"}
+          {payBusy === "monthly"
+            ? "Opening checkout…"
+            : discountEligible
+              ? `Pay ${DISCOUNTED_MONTHLY} monthly →`
+              : "Pay ₹999 monthly →"}
         </button>
         <button
           onClick={() => pay("yearly")}
           disabled={!!payBusy}
           className="inline-flex items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20 disabled:opacity-50"
         >
-          {payBusy === "yearly" ? "Opening checkout…" : "Pay ₹7,999 yearly →"}
+          {payBusy === "yearly"
+            ? "Opening checkout…"
+            : discountEligible
+              ? `Pay ${DISCOUNTED_YEARLY} yearly →`
+              : "Pay ₹7,999 yearly →"}
         </button>
       </div>
       {payMsg && (

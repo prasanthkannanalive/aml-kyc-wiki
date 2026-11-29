@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ViewTracker from "@/components/ViewTracker";
 import ProCheckout from "@/components/ProCheckout";
+import { getSessionUser } from "@/lib/auth";
+import { getCoveragePct } from "@/lib/coverage";
 
 export const metadata: Metadata = {
   title: "Pricing — AML/KYC Wiki",
@@ -83,7 +85,10 @@ const FAQ = [
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const user = await getSessionUser();
+  const coveragePct = user ? await getCoveragePct(user.id) : 0;
+  const discountEligible = coveragePct >= 10;
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
       <div className="text-center">
@@ -143,7 +148,7 @@ export default function PricingPage() {
         ))}
       </div>
 
-      <ProCheckout />
+      <ProCheckout discountEligible={discountEligible} coveragePct={coveragePct} />
 
       <p className="mt-6 text-center text-xs text-faint">
         Payments via Razorpay (UPI, cards, netbanking, wallets) · cancel anytime · prices in INR · see{" "}

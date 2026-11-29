@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import {
   getOrder,
+  getPlan,
   getSubscription,
   verifyPaymentSignature,
   verifySubscriptionSignature,
@@ -50,6 +51,9 @@ export async function POST(req: Request) {
     }
     await setUserPlan(user.id, "pro");
     const planKey = sub?.notes?.plan ?? "monthly";
+    // Record the actual charged amount (may be milestone-discounted).
+    const plan = sub?.plan_id ? await getPlan(sub.plan_id) : null;
+    const chargedInr = plan?.item?.amount ? plan.item.amount / 100 : (PLAN_INR[planKey] ?? 999);
     await upsertPayment({
       orderId: razorpay_subscription_id,
       paymentId: razorpay_payment_id,
@@ -57,10 +61,11 @@ export async function POST(req: Request) {
       kind: "subscription",
       userId: user.id,
       email: user.email,
-      amountInr: PLAN_INR[planKey] ?? 999,
+      amountInr: chargedInr,
       plan: planKey,
       status: "paid",
       source: "checkout",
+      discount: chargedInr < (PLAN_INR[planKey] ?? 999) ? "milestone-50" : undefined,
       ts: now,
       paidAt: now,
     });
