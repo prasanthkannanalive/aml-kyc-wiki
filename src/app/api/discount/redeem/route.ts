@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { redeemDiscountCode } from "@/lib/db";
+import { hitRateLimit, redeemDiscountCode } from "@/lib/db";
 
 // POST { code } — attach a percentage discount to the signed-in account.
 export async function POST(req: NextRequest) {
@@ -10,6 +10,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "Sign in to redeem a code." },
         { status: 401 }
+      );
+    }
+    const rl = await hitRateLimit(`discount:${user.id}`, 10, 600);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many attempts — try again later." },
+        { status: 429 }
       );
     }
     const { code } = await req.json();

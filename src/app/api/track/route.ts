@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       if (type === "chapter") await recordProgress(user.id, `chapter:${id}`);
       if (type === "complete") await recordProgress(user.id, `done:${id}`);
       if (type === "quizpass") await recordProgress(user.id, `quizpass:${id}`);
+      if (type === "exam") await recordProgress(user.id, `passed:${id}`);
     }
 
     return NextResponse.json({ ok: true, count });

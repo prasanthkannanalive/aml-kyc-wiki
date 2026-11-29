@@ -292,6 +292,8 @@ export interface CertRecord {
   courseSlug: string;
   courseTitle: string;
   code: string;
+  userId?: string;
+  email?: string;
   issuedAt: string;
 }
 

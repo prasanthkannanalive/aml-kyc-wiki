@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { consumeProCode, recordRedemption, setUserPlan } from "@/lib/db";
+import { consumeProCode, hitRateLimit, recordRedemption, setUserPlan } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 // POST { code } — redeem a one-time Pro code onto the signed-in account.
@@ -10,6 +10,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "Sign in to redeem a code." },
         { status: 401 }
+      );
+    }
+    const rl = await hitRateLimit(`redeem:${user.id}`, 10, 600);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many attempts — try again later." },
+        { status: 429 }
       );
     }
     const { code } = await req.json();

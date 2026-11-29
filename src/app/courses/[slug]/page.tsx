@@ -12,6 +12,7 @@ import { getCourseReads, getCourseCompletions, getProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { courseReadStats } from "@/lib/coverage";
 import { isChapterLocked } from "@/lib/chapter-quizzes";
+import ProGate from "@/components/ProGate";
 
 export const dynamic = "force-dynamic";
 
@@ -388,13 +389,18 @@ export default async function CoursePage({
             </section>
           )}
 
-          {/* Final exam */}
+          {/* Final exam — Pro feature (pricing lists exams & badges under Pro) */}
           {FINAL_EXAM[course.slug] && (
-            <FinalExam
-              courseSlug={course.slug}
-              courseTitle={course.title}
-              questions={FINAL_EXAM[course.slug]}
-            />
+            <ProGate
+              tool="Final assessment & certificate"
+              blurb="Timed final exam for this course — pass at 70%+ to earn a verifiable certificate you can share with employers."
+            >
+              <FinalExam
+                courseSlug={course.slug}
+                courseTitle={course.title}
+                questions={FINAL_EXAM[course.slug]}
+              />
+            </ProGate>
           )}
         </div>
 
