@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false }, { status: 429 });
     }
 
-    const { key, answers } = await req.json();
+    const { key, answers, rounds } = await req.json();
     if (typeof key !== "string") {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
@@ -39,15 +39,36 @@ export async function POST(req: NextRequest) {
     if (!quiz) {
       return NextResponse.json({ ok: false }, { status: 404 });
     }
+
+    const { questions, passKey } = quiz;
+    const scoreOf = (a: unknown) =>
+      Array.isArray(a)
+        ? questions.reduce((n, q, i) => n + (a[i] === q.answer ? 1 : 0), 0)
+        : 0;
+
+    // Gauntlet mode: `rounds` holds one answer set per round — every round
+    // must be a perfect score for the pass to count.
+    if (Array.isArray(rounds) && rounds.length > 0) {
+      const allPerfect = rounds.every(
+        (r) => scoreOf(r) === questions.length
+      );
+      if (allPerfect) {
+        const user = await getSessionUser();
+        if (user) await recordProgress(user.id, passKey);
+      }
+      return NextResponse.json({
+        ok: true,
+        score: scoreOf(rounds[rounds.length - 1]),
+        total: questions.length,
+        needed: questions.length,
+        passed: allPerfect,
+      });
+    }
+
     if (!Array.isArray(answers)) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
-
-    const { questions, passKey } = quiz;
-    const score = questions.reduce(
-      (n, q, i) => n + (answers[i] === q.answer ? 1 : 0),
-      0
-    );
+    const score = scoreOf(answers);
     const needed = Math.ceil(questions.length * CHAPTER_QUIZ_PASS_RATIO);
     const passed = score >= needed;
 

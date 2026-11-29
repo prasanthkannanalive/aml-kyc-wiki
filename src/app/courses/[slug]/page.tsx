@@ -388,7 +388,7 @@ export default async function CoursePage({
                     <details className="mt-4 rounded-lg border border-emerald-400/30">
                       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200 [&::-webkit-details-marker]:hidden">
                         <span>{mPassed ? "✅" : "📝"}</span>
-                        Module {m.num} check — {quizQuestions.length} questions
+                        Module {m.num} check — 3 rounds · perfect to clear
                         {mPassed && (
                           <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
                             passed
@@ -403,6 +403,7 @@ export default async function CoursePage({
                           trackId={`${course.slug}/m${m.num}`}
                           nextHref={nextHref}
                           nextLabel={nextLabel}
+                          gauntlet
                         />
                       </div>
                     </details>
