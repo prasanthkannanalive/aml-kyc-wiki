@@ -17,7 +17,7 @@ const TRACKS: Record<string, string> = {
 export default function CoursesBrowser({
   items,
 }: {
-  items: { course: Course; liveReads?: number }[];
+  items: { course: Course; liveReads?: number; progressPct?: number }[];
 }) {
   const [q, setQ] = useState("");
   const [track, setTrack] = useState("All");
@@ -139,8 +139,8 @@ export default function CoursesBrowser({
         </div>
       ) : (
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {results.map(({ course, liveReads }) => (
-            <CourseCard key={course.slug} course={course} liveReads={liveReads} />
+          {results.map(({ course, liveReads, progressPct }) => (
+            <CourseCard key={course.slug} course={course} liveReads={liveReads} progressPct={progressPct} />
           ))}
         </div>
       )}

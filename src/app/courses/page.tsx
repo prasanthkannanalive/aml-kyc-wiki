@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { courses, totalChapters } from "@/lib/content";
 import CoursesBrowser from "@/components/CoursesBrowser";
-import { getCourseReads, getSiteFlags } from "@/lib/db";
+import { getCourseReads, getProgress, getSiteFlags } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
+import { courseReadStats } from "@/lib/coverage";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,9 @@ export const metadata: Metadata = {
 
 export default async function CoursesPage() {
   const flags = await getSiteFlags();
+  const user = await getSessionUser();
+  const prog = user ? await getProgress(user.id) : {};
+  const pctFor = (slug: string) => (user ? courseReadStats(prog, slug).pct : undefined);
   const visible = courses.filter((c) => !flags.hiddenCourses.includes(c.slug));
   const total = visible.reduce((s, c) => s + totalChapters(c), 0);
   const readCounts = Object.fromEntries(
@@ -27,7 +32,7 @@ export default async function CoursesPage() {
         base.
       </p>
       <CoursesBrowser
-        items={visible.map((c) => ({ course: c, liveReads: readCounts[c.slug] }))}
+        items={visible.map((c) => ({ course: c, liveReads: readCounts[c.slug], progressPct: pctFor(c.slug) }))}
       />
     </div>
   );

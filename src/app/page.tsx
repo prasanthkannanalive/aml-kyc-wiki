@@ -10,6 +10,7 @@ import Explainers from "@/components/Explainers";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress, getCourseReads } from "@/lib/db";
+import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
 import { disciplines } from "@/lib/disciplines";
 
@@ -32,9 +33,11 @@ export default async function Home() {
 
   // resume banner — most recently viewed chapter across all courses
   const user = await getSessionUser();
+  const prog = user ? await getProgress(user.id) : {};
+  const progressPct: Record<string, number> = {};
   let resume: { slug: string; title: string } | null = null;
   if (user) {
-    const prog = await getProgress(user.id);
+    for (const c of courses) progressPct[c.slug] = courseReadStats(prog, c.slug).pct;
     let bestKey = "";
     let bestTs = "";
     for (const [k, v] of Object.entries(prog)) {
@@ -268,7 +271,7 @@ export default async function Home() {
           </p>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {courseOrder.map((c) => (
-              <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} />
+              <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
             ))}
           </div>
         </ScrollReveal>

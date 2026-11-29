@@ -20,3 +20,19 @@ export async function getCoveragePct(userId: string): Promise<number> {
   }
   return total ? Math.round((read / total) * 100) : 0;
 }
+
+/** Chapters-read stats for one course from a user's progress map. */
+export function courseReadStats(
+  progress: Record<string, string>,
+  slug: string
+): { read: number; total: number; pct: number } {
+  const nums = new Set(listChapters(slug).map((ch) => ch.num));
+  const read = Object.keys(progress).filter((k) => {
+    const [type, rest] = k.split(":");
+    if (type !== "chapter") return false;
+    const [s, n] = rest.split("/");
+    return s === slug && nums.has(n);
+  }).length;
+  const total = nums.size || 1;
+  return { read, total: nums.size, pct: Math.round((read / total) * 100) };
+}

@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { totalChapters, type Course } from "@/lib/content";
 
-export default function CourseCard({ course, liveReads }: { course: Course; liveReads?: number }) {
+export default function CourseCard({
+  course,
+  liveReads,
+  progressPct,
+}: {
+  course: Course;
+  liveReads?: number;
+  progressPct?: number;
+}) {
   const chapters = totalChapters(course);
   return (
     <Link
@@ -26,6 +34,20 @@ export default function CourseCard({ course, liveReads }: { course: Course; live
       <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted">
         {course.description}
       </p>
+      {progressPct !== undefined && progressPct > 0 && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-[10px] text-muted">
+            <span>Your progress</span>
+            <span className="font-mono font-semibold text-emerald-300">{progressPct}%</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      )}
       <div className="mt-auto flex items-center gap-4 pt-5 text-xs text-muted">
         <span>{course.modules.length} modules</span>
         <span>{chapters} chapters</span>

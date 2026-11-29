@@ -8,7 +8,9 @@ import ModuleQuiz from "@/components/ModuleQuiz";
 import ModuleExplorer from "@/components/ModuleExplorer";
 import FinalExam from "@/components/FinalExam";
 import { MODULE_QUIZZES, FINAL_EXAM } from "@/lib/module-quizzes";
-import { getCourseReads, getCourseCompletions } from "@/lib/db";
+import { getCourseReads, getCourseCompletions, getProgress } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
+import { courseReadStats } from "@/lib/coverage";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +49,10 @@ export default async function CoursePage({
   const liveReads = await getCourseReads(course.slug);
   const liveCompletions = await getCourseCompletions(course.slug);
   const readable = new Set(listChapters(course.slug).map((c) => c.num));
+  const user = await getSessionUser();
+  const myStats = user
+    ? courseReadStats(await getProgress(user.id), course.slug)
+    : null;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Course",
@@ -129,6 +135,31 @@ export default async function CoursePage({
           </>
         )}
       </div>
+
+      {myStats && myStats.read > 0 && (
+        <div className="mt-5 max-w-md">
+          <div className="flex items-center justify-between text-xs text-muted">
+            <span>Your progress in this course</span>
+            <span className="font-mono font-semibold text-emerald-300">
+              {myStats.read}/{myStats.total} chapters · {myStats.pct}%
+            </span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all"
+              style={{ width: `${myStats.pct}%` }}
+            />
+          </div>
+          {myStats.pct === 100 && (
+            <Link
+              href={`/courses/${course.slug}/chapters/0.0`}
+              className="mt-2 inline-block text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+            >
+              Course complete — review from the start →
+            </Link>
+          )}
+        </div>
+      )}
 
       {(course.lastReviewed || course.jurisdictions) && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-faint">
