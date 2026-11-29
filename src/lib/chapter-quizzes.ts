@@ -1,4 +1,5 @@
-import type { ModuleQuizQuestion } from "./module-quizzes";
+import { MODULE_QUIZZES, type ModuleQuizQuestion } from "./module-quizzes";
+import { getCourse } from "./content";
 
 /**
  * Per-chapter knowledge checks.
@@ -1909,3 +1910,59 @@ export const CHAPTER_QUIZZES: Record<string, ModuleQuizQuestion[]> = {
     },
   ],
 };
+
+/* ------------------------------------------------------------------ */
+/* Module-check sequencing — a module's chapters stay locked until    */
+/* every earlier module check has been passed, in order.              */
+/* ------------------------------------------------------------------ */
+
+export function moduleQuizPassed(
+  progress: Record<string, string> | null | undefined,
+  slug: string,
+  moduleNum: number
+): boolean {
+  return !!progress?.[`mquizpass:${slug}/${moduleNum}`];
+}
+
+function hasModuleQuiz(slug: string, moduleNum: number): boolean {
+  return (MODULE_QUIZZES[slug]?.[moduleNum]?.length ?? 0) > 0;
+}
+
+/**
+ * Have all quiz-bearing modules before `moduleNum` been passed?
+ * Guests (no progress) are never gated.
+ */
+export function earlierModuleQuizzesPassed(
+  progress: Record<string, string> | null | undefined,
+  slug: string,
+  moduleNum: number | undefined
+): boolean {
+  if (!progress || moduleNum == null) return true;
+  const course = getCourse(slug);
+  if (!course) return true;
+  const idx = course.modules.findIndex((m) => m.num === moduleNum);
+  if (idx <= 0) return true;
+  for (let i = 0; i < idx; i++) {
+    const mn = course.modules[i].num;
+    if (hasModuleQuiz(slug, mn) && !moduleQuizPassed(progress, slug, mn)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Is this chapter locked because an earlier module check wasn't passed?
+ * Same grandfathering rule as chapter locks: chapters already opened stay open.
+ */
+export function isModuleGateLocked(
+  progress: Record<string, string> | null | undefined,
+  slug: string,
+  moduleNum: number | undefined,
+  currentNum?: string
+): boolean {
+  if (!CHAPTER_QUIZ_GATE || !progress || moduleNum == null) return false;
+  if (earlierModuleQuizzesPassed(progress, slug, moduleNum)) return false;
+  if (currentNum && progress[`chapter:${slug}/${currentNum}`]) return false;
+  return true;
+}

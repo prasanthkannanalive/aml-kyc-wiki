@@ -32,6 +32,12 @@ export default function ModuleQuiz({
     if (!allAnswered || submitted) return;
     setSubmitted(true);
     if (trackId) {
+      // Server scores the answers and records the module-check pass.
+      fetch("/api/quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: trackId, answers: picked }),
+      }).catch(() => {});
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

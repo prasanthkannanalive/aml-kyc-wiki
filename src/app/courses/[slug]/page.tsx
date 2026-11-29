@@ -11,7 +11,12 @@ import { MODULE_QUIZZES, FINAL_EXAM } from "@/lib/module-quizzes";
 import { getCourseReads, getCourseCompletions, getProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { courseReadStats } from "@/lib/coverage";
-import { isChapterLocked } from "@/lib/chapter-quizzes";
+import {
+  earlierModuleQuizzesPassed,
+  isChapterLocked,
+  isModuleGateLocked,
+  moduleQuizPassed,
+} from "@/lib/chapter-quizzes";
 import ProGate from "@/components/ProGate";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
@@ -63,7 +68,10 @@ export default async function CoursePage({
   if (progress) {
     chList.forEach((c, i) => {
       const prevNum = i > 0 ? chList[i - 1].num : null;
-      if (isChapterLocked(progress, course.slug, prevNum, c.num)) {
+      if (
+        isChapterLocked(progress, course.slug, prevNum, c.num) ||
+        isModuleGateLocked(progress, course.slug, c.moduleNum, c.num)
+      ) {
         lockedChapters.add(c.num);
       }
     });
@@ -298,8 +306,15 @@ export default async function CoursePage({
                 const moduleNums = m.chapters
                   .filter((c) => readable.has(c.num))
                   .map((c) => c.num);
-                const moduleDone =
+                const chaptersRead =
                   !progress || moduleNums.every((n) => readNums.has(n));
+                const earlierPassed = earlierModuleQuizzesPassed(
+                  progress,
+                  course.slug,
+                  m.num
+                );
+                const moduleDone = chaptersRead && earlierPassed;
+                const mPassed = moduleQuizPassed(progress, course.slug, m.num);
                 const nextMod = course.modules[mi + 1];
                 const nextFirst =
                   nextMod?.chapters.find((c) => readable.has(c.num)) ??
@@ -370,8 +385,13 @@ export default async function CoursePage({
                     (moduleDone ? (
                     <details className="mt-4 rounded-lg border border-emerald-400/30">
                       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200 [&::-webkit-details-marker]:hidden">
-                        <span>📝</span>
+                        <span>{mPassed ? "✅" : "📝"}</span>
                         Module {m.num} check — {quizQuestions.length} questions
+                        {mPassed && (
+                          <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                            passed
+                          </span>
+                        )}
                         <span className="ml-auto text-faint">▸</span>
                       </summary>
                       <div className="border-t border-line/60 p-4">
@@ -389,7 +409,9 @@ export default async function CoursePage({
                       <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
                         🔒
                       </span>
-                      Finish all {moduleNums.length} chapters in this module to unlock the check.
+                      {!chaptersRead
+                        ? `Finish all ${moduleNums.length} chapters in this module to unlock the check.`
+                        : "Pass the previous module's check first — modules unlock in order."}
                     </div>
                     ))}
                   </ModuleExplorer>

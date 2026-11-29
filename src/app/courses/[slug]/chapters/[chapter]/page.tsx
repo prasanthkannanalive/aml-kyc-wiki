@@ -19,6 +19,7 @@ import {
   CHAPTER_QUIZ_GATE,
   getChapterQuiz,
   isChapterLocked,
+  isModuleGateLocked,
   quizPassed,
 } from "@/lib/chapter-quizzes";
 import ReaderMode from "@/components/ReaderMode";
@@ -73,7 +74,19 @@ export default async function ChapterPage({
   const progress = user ? await getProgress(user.id) : null;
   const quiz = getChapterQuiz(slug, meta.num);
   const passed = quizPassed(progress, slug, meta.num);
-  const locked = isChapterLocked(progress, slug, prev?.num ?? null, meta.num);
+  const chapterLocked = isChapterLocked(
+    progress,
+    slug,
+    prev?.num ?? null,
+    meta.num
+  );
+  const moduleLocked = isModuleGateLocked(
+    progress,
+    slug,
+    meta.moduleNum,
+    meta.num
+  );
+  const locked = chapterLocked || moduleLocked;
   const quizLocksNext =
     CHAPTER_QUIZ_GATE && !!quiz && !!next;
 
@@ -219,14 +232,28 @@ export default async function ChapterPage({
               Chapter locked
             </p>
             <p className="mt-3 text-sm leading-6 text-muted">
-              This chapter opens after you clear the knowledge check at the
-              end of{" "}
-              <span className="font-medium text-ink">
-                {prev?.num} {prev?.title}
-              </span>
-              . Jump back, pass the check, and this chapter unlocks.
+              {moduleLocked && !chapterLocked ? (
+                <>
+                  This chapter opens after you pass the module check at the
+                  end of the previous module — modules unlock in order. Head
+                  back to the{" "}
+                  <Link href={`/courses/${slug}`} className="font-medium text-emerald-400 hover:underline">
+                    course page
+                  </Link>{" "}
+                  to clear it.
+                </>
+              ) : (
+                <>
+                  This chapter opens after you clear the knowledge check at the
+                  end of{" "}
+                  <span className="font-medium text-ink">
+                    {prev?.num} {prev?.title}
+                  </span>
+                  . Jump back, pass the check, and this chapter unlocks.
+                </>
+              )}
             </p>
-            {prev && (
+            {prev && !moduleLocked && (
               <Link
                 href={`/courses/${slug}/chapters/${prev.num}`}
                 className="mt-4 inline-block rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
