@@ -1,18 +1,38 @@
 import { glossary } from "@/lib/content";
+import { EXTRA_TERMS, type ExtraTerm } from "@/lib/extra-terms";
 
-// inline markdown: **bold**, `code`, *italic* + glossary term popovers
+// inline markdown: **bold**, `code`, *italic* + term popovers
+// (glossary terms, acronyms and tough vocabulary — hover for explanation)
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+type TermKind = "glossary" | "acronym" | "term";
+type TermEntry = { term: string; def: string; kind: TermKind };
+
+const ALL_TERMS: TermEntry[] = [
+  ...glossary.map((g) => ({ term: g.term, def: g.definition, kind: "glossary" as const })),
+  ...EXTRA_TERMS.map((t: ExtraTerm) => ({ term: t.term, def: t.def, kind: t.kind })),
+];
+
 const TERM_RE = new RegExp(
-  glossary
-    .map((g) => escapeRe(g.term).replace(/ /g, "\\s+"))
-    .sort((a, b) => b.length - a.length)
-    .join("|"),
+  ALL_TERMS.map((t) => escapeRe(t.term).replace(/ /g, "\\s+")).sort((a, b) => b.length - a.length).join("|"),
   "gi"
 );
-const DEF = new Map(glossary.map((g) => [g.term.toLowerCase(), g.definition]));
+const TERM_MAP = new Map(
+  ALL_TERMS.map((t) => [t.term.toLowerCase().replace(/\s+/g, " ").trim(), t])
+);
 const BOUND = /[A-Za-z0-9_]/;
+
+const TERM_STYLES: Record<TermKind, string> = {
+  glossary: "border-emerald-400/60 text-emerald-300 hover:text-emerald-200",
+  acronym: "border-amber-400/60 text-amber-300 hover:text-amber-200",
+  term: "border-sky-400/60 text-sky-300 hover:text-sky-200",
+};
+const TERM_LABELS: Record<TermKind, string> = {
+  glossary: "Tap glossary for more →",
+  acronym: "Acronym",
+  term: "Key term",
+};
 
 function termNodes(text: string, keyBase: number): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
@@ -26,20 +46,25 @@ function termNodes(text: string, keyBase: number): React.ReactNode[] {
     const before = start > 0 ? text[start - 1] : "";
     const after = end < text.length ? text[end] : "";
     if (BOUND.test(before) || BOUND.test(after)) continue;
-    const def = DEF.get(m[0].toLowerCase().replace(/\s+/g, " "));
-    if (!def) continue;
+    const entry = TERM_MAP.get(m[0].toLowerCase().replace(/\s+/g, " ").trim());
+    if (!entry) continue;
     if (start > last) nodes.push(text.slice(last, start));
     nodes.push(
       <span key={k++} className="group relative inline">
         <button
           type="button"
-          className="cursor-help border-b border-dotted border-emerald-400/60 font-medium text-emerald-300 underline-offset-2 hover:text-emerald-200"
+          className={`cursor-help border-b border-dotted font-medium underline-offset-2 ${TERM_STYLES[entry.kind]}`}
         >
           {m[0]}
         </button>
         <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden w-64 -translate-x-1/2 rounded-xl border border-line bg-surface-2 p-3 text-left text-xs font-normal normal-case leading-5 text-body shadow-xl group-hover:block group-focus-within:block">
-          {def}
-          <span className="mt-1.5 block text-[10px] text-muted">Tap glossary for more →</span>
+          <span className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-widest text-faint">
+            {TERM_LABELS[entry.kind]}
+          </span>
+          {entry.def}
+          {entry.kind === "glossary" && (
+            <span className="mt-1.5 block text-[10px] text-muted">Tap glossary for more →</span>
+          )}
         </span>
       </span>
     );

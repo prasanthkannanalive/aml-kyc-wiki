@@ -26,6 +26,7 @@ import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
 import NotesBox from "@/components/NotesBox";
+import ReadingProgress from "@/components/ReadingProgress";
 import { getLang } from "@/lib/i18n";
 
 const siteUrl =
@@ -150,6 +151,7 @@ export default async function ChapterPage({
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6">
       <ReaderMode />
+      <ReadingProgress />
       <ReaderBar
         courseTitle={`${course.code} — ${course.title}`}
         courseHref={`/courses/${slug}`}
