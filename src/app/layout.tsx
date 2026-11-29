@@ -107,14 +107,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               "try{var t=localStorage.getItem('theme');document.documentElement.classList.toggle('dark',t?t==='dark':true)}catch(e){}",
           }}
         />
-        <Header />
-        <AnnouncementBar />
+        <div data-chrome="top">
+          <Header />
+          <AnnouncementBar />
+        </div>
         <ProExpiryBanner />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <div data-chrome="bottom">
+          <Footer />
+          <AuthNudge />
+          <FeedbackWidget />
+        </div>
         <ServiceWorkerRegister />
-        <AuthNudge />
-        <FeedbackWidget />
       </body>
     </html>
   );

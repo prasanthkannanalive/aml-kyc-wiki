@@ -13,6 +13,9 @@ import { getSessionUser } from "@/lib/auth";
 import { courseReadStats } from "@/lib/coverage";
 import { isChapterLocked } from "@/lib/chapter-quizzes";
 import ProGate from "@/components/ProGate";
+import ReaderMode from "@/components/ReaderMode";
+import ReaderBar from "@/components/ReaderBar";
+import { getLang } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +68,25 @@ export default async function CoursePage({
       }
     });
   }
+  // Reader chrome + resume target (first unread chapter)
+  const lang = await getLang();
+  const readNums = new Set(
+    progress
+      ? Object.keys(progress)
+          .filter((k) => k.startsWith(`chapter:${course.slug}/`))
+          .map((k) => k.slice(`chapter:${course.slug}/`.length))
+      : []
+  );
+  const startChapter =
+    chList.find((c) => !readNums.has(c.num))?.num ?? chList[0]?.num ?? "0.0";
+  const ctaLabel =
+    user && myStats && myStats.read > 0 ? "Resume learning" : "Start learning";
+  const readerChapters = chList.map((c) => ({
+    num: c.num,
+    title: c.title,
+    href: `/courses/${course.slug}/chapters/${c.num}`,
+  }));
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Course",
@@ -78,7 +100,16 @@ export default async function CoursePage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6">
+      <ReaderMode />
+      <ReaderBar
+        courseTitle={`${course.code} — ${course.title}`}
+        courseHref={`/courses/${course.slug}`}
+        chapters={readerChapters}
+        read={myStats?.read ?? 0}
+        total={chList.length}
+        lang={lang}
+      />
       <ViewTracker type="course" id={course.slug} />
       <script
         type="application/ld+json"
@@ -146,6 +177,22 @@ export default async function CoursePage({
             <span><strong className="text-ink">{liveCompletions.toLocaleString()}</strong> completions</span>
           </>
         )}
+      </div>
+
+      {/* Primary CTA — start or resume */}
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Link
+          href={`/courses/${course.slug}/chapters/${startChapter}`}
+          className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+        >
+          {ctaLabel} →
+        </Link>
+        <a
+          href="#syllabus"
+          className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald-400/40"
+        >
+          Browse syllabus
+        </a>
       </div>
 
       {myStats && myStats.read > 0 && (
@@ -218,7 +265,7 @@ export default async function CoursePage({
           </section>
 
           {/* Table of contents */}
-          <section className="mt-12">
+          <section id="syllabus" className="mt-12 scroll-mt-20">
             <h2 className="text-xl font-semibold">Table of Contents</h2>
             <p className="mt-1 text-sm text-muted">
               {course.modules.length} modules · {chapters} chapters
@@ -243,30 +290,29 @@ export default async function CoursePage({
                   </ul>
                 </div>
               )}
-              {course.modules.map((m) => (
+              {course.modules.map((m, mi) => {
+                const quizQuestions =
+                  m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num];
+                const modChapters = m.chapters.map((ch) => ({
+                  num: ch.num,
+                  title: ch.title,
+                  href: `/courses/${course.slug}/chapters/${ch.num}`,
+                }));
+                return (
                 <div
                   key={m.num}
                   className="overflow-hidden rounded-2xl border border-line bg-surface/40"
                 >
-                  <div className="border-b border-line bg-surface/80 px-5 py-3.5">
-                    <span className="mr-2 text-xs font-bold text-emerald-400">
-                      MODULE {m.num}
-                    </span>
-                    <span className="font-medium text-ink">{m.title}</span>
-                    <span className="ml-2 text-xs text-muted">
-                      {m.chapters.length} chapters
-                    </span>
-                  </div>
-                  <div className="border-b border-line/60 px-4 py-3">
-                    <ModuleExplorer
-                      slug={course.slug}
-                      moduleNum={m.num}
-                      moduleTitle={m.title}
-                      chapters={[]}
-                      hideChapters
-                    />
-                  </div>
-                  <ul className="divide-y divide-line/60">
+                  <ModuleExplorer
+                    slug={course.slug}
+                    moduleNum={m.num}
+                    moduleTitle={m.title}
+                    chapters={modChapters}
+                    hideChapters
+                    bare
+                    defaultOpen={mi === 0}
+                  >
+                  <ul className="mt-4 divide-y divide-line/60 rounded-lg border border-line/60">
                     {m.chapters.map((ch) => (
                       <li key={ch.num}>
                         {readable.has(ch.num) && lockedChapters.has(ch.num) ? (
@@ -303,18 +349,26 @@ export default async function CoursePage({
                       </li>
                     ))}
                   </ul>
-                  {(m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num]) &&
-                    (m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num])!.length > 0 && (
-                    <div className="border-t border-line/60 px-5 py-4">
-                      <ModuleQuiz
-                        moduleTitle={m.title}
-                        questions={(m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num])!}
-                        trackId={`${course.slug}/m${m.num}`}
-                      />
-                    </div>
+                  {quizQuestions && quizQuestions.length > 0 && (
+                    <details className="mt-4 rounded-lg border border-line/60">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                        <span>📝</span>
+                        Module {m.num} check — {quizQuestions.length} questions
+                        <span className="ml-auto text-faint">▸</span>
+                      </summary>
+                      <div className="border-t border-line/60 p-4">
+                        <ModuleQuiz
+                          moduleTitle={m.title}
+                          questions={quizQuestions}
+                          trackId={`${course.slug}/m${m.num}`}
+                        />
+                      </div>
+                    </details>
                   )}
+                  </ModuleExplorer>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 

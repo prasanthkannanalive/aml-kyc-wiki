@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { pickVariant, ACCENT, DIAGRAMS } from "@/components/ChapterScenario";
@@ -25,6 +25,8 @@ export default function ModuleExplorer({
   chapters,
   defaultOpen = false,
   hideChapters = false,
+  bare = false,
+  children,
 }: {
   slug: string;
   moduleNum: number;
@@ -32,6 +34,8 @@ export default function ModuleExplorer({
   chapters: ModuleChapter[];
   defaultOpen?: boolean;
   hideChapters?: boolean;
+  bare?: boolean;
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const ov = MODULE_OVERVIEWS[`${slug}/${moduleNum}`];
@@ -40,7 +44,7 @@ export default function ModuleExplorer({
   const Diagram = DIAGRAMS[variant];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface/40">
+    <div className={bare ? "" : "overflow-hidden rounded-xl border border-line bg-surface/40"}>
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60"
@@ -116,6 +120,7 @@ export default function ModuleExplorer({
                 </div>
               </div>
               )}
+              {children}
             </div>
           </motion.div>
         )}

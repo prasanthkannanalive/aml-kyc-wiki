@@ -21,6 +21,10 @@ import {
   isChapterLocked,
   quizPassed,
 } from "@/lib/chapter-quizzes";
+import ReaderMode from "@/components/ReaderMode";
+import ReaderBar from "@/components/ReaderBar";
+import ChapterNavBar from "@/components/ChapterNavBar";
+import { getLang } from "@/lib/i18n";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
@@ -73,6 +77,18 @@ export default async function ChapterPage({
   const quizLocksNext =
     CHAPTER_QUIZ_GATE && !!quiz && !!next;
 
+  // Reader chrome — slim top bar + distraction-free mode
+  const lang = await getLang();
+  const readerChapters = all.map((c) => ({
+    num: c.num,
+    title: c.title,
+    href: `/courses/${slug}/chapters/${c.num}`,
+  }));
+  const chaptersRead = progress
+    ? Object.keys(progress).filter((k) => k.startsWith(`chapter:${slug}/`)).length
+    : 0;
+  const isDone = !!progress?.[`done:${slug}/${chapter}`];
+
   // glossary terms that actually appear in this chapter — powers the "terms" strip
   const lower = body.toLowerCase();
   const hasTerm = (t: string) =>
@@ -118,7 +134,18 @@ export default async function ChapterPage({
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6">
+      <ReaderMode />
+      <ReaderBar
+        courseTitle={`${course.code} — ${course.title}`}
+        courseHref={`/courses/${slug}`}
+        chapters={readerChapters}
+        currentNum={meta.num}
+        read={chaptersRead}
+        total={all.length}
+        lang={lang}
+      />
+      <div className="mt-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -271,35 +298,13 @@ export default async function ChapterPage({
           </>
         )}
 
-        {/* Prev / next */}
-        <div className="mt-12 grid gap-3 sm:grid-cols-2">
-          {prev ? (
-            <Link
-              href={`/courses/${slug}/chapters/${prev.num}`}
-              className="rounded-xl border border-line bg-surface/50 p-4 transition-colors hover:border-emerald-400/40"
-            >
-              <div className="text-xs text-muted">← Previous</div>
-              <div className="mt-1 text-sm font-medium text-ink">
-                {prev.num} {prev.title}
-              </div>
-            </Link>
-          ) : (
-            <div />
-          )}
-          {next ? (
-            <Link
-              href={`/courses/${slug}/chapters/${next.num}`}
-              className="rounded-xl border border-line bg-surface/50 p-4 text-right transition-colors hover:border-emerald-400/40"
-            >
-              <div className="text-xs text-muted">Next →</div>
-              <div className="mt-1 text-sm font-medium text-ink">
-                {next.num} {next.title}
-              </div>
-            </Link>
-          ) : (
-            <div />
-          )}
-        </div>
+        {/* Sticky bottom nav — prev / complete / next */}
+        <ChapterNavBar
+          prev={prev ? { num: prev.num, title: prev.title, href: `/courses/${slug}/chapters/${prev.num}` } : null}
+          next={next ? { num: next.num, title: next.title, href: `/courses/${slug}/chapters/${next.num}` } : null}
+          trackId={`${slug}/${chapter}`}
+          initiallyDone={isDone}
+        />
 
         <div className="mt-8 rounded-xl border border-line bg-surface/40 p-5 text-sm text-muted">
           Educational material from the {course.code} study guide — principles
@@ -314,6 +319,7 @@ export default async function ChapterPage({
             </span>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
