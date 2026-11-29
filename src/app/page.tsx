@@ -19,6 +19,11 @@ export default async function Home() {
   const featured = courses.filter(
     (c) => c.featured || flags.featuredCourses.includes(c.slug)
   );
+  const orderedReads = [...featuredReads].sort((a, b) => {
+    const pa = flags.pinnedReads.includes(a.courseSlug) ? 0 : 1;
+    const pb = flags.pinnedReads.includes(b.courseSlug) ? 0 : 1;
+    return pa - pb;
+  });
   const readCounts = Object.fromEntries(
     await Promise.all(courses.map(async (c) => [c.slug, await getCourseReads(c.slug)]))
   );
@@ -403,7 +408,7 @@ export default async function Home() {
           <div className="lg:col-span-2">
             <h2 className="text-2xl font-bold tracking-tight">{t(lang, "home.featured")}</h2>
             <div className="mt-6 space-y-4">
-              {featuredReads.map((r) => (
+              {orderedReads.map((r) => (
                 <Link
                   key={r.title}
                   href={`/courses/${r.courseSlug}`}

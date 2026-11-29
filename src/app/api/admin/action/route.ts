@@ -33,6 +33,10 @@ export async function POST(req: Request) {
     status?: string;
     path?: string;
     course?: string;
+    courseSlug?: string;
+    text?: string;
+    href?: string;
+    active?: boolean;
   };
 
   switch (body.action) {
@@ -83,6 +87,53 @@ export async function POST(req: Request) {
         : [...flags.featuredCourses, body.course];
       await setSiteFlags({ ...flags, featuredCourses: featured });
       return NextResponse.json({ ok: true, featuredCourses: featured });
+    }
+
+    case "toggleCourseHidden": {
+      if (!body.course) {
+        return NextResponse.json({ error: "course required" }, { status: 400 });
+      }
+      const flags = await getSiteFlags();
+      const hiddenCourses = flags.hiddenCourses.includes(body.course)
+        ? flags.hiddenCourses.filter((c) => c !== body.course)
+        : [...flags.hiddenCourses, body.course];
+      await setSiteFlags({ ...flags, hiddenCourses });
+      return NextResponse.json({ ok: true, hiddenCourses });
+    }
+
+    case "togglePinnedRead": {
+      if (!body.courseSlug) {
+        return NextResponse.json({ error: "courseSlug required" }, { status: 400 });
+      }
+      const flags = await getSiteFlags();
+      const pinnedReads = flags.pinnedReads.includes(body.courseSlug)
+        ? flags.pinnedReads.filter((c) => c !== body.courseSlug)
+        : [...flags.pinnedReads, body.courseSlug];
+      await setSiteFlags({ ...flags, pinnedReads });
+      return NextResponse.json({ ok: true, pinnedReads });
+    }
+
+    case "setAnnouncement": {
+      const text = (body.text ?? "").trim().slice(0, 200);
+      if (!text) {
+        return NextResponse.json({ error: "text required" }, { status: 400 });
+      }
+      const flags = await getSiteFlags();
+      await setSiteFlags({
+        ...flags,
+        announcement: {
+          text,
+          href: body.href?.trim().slice(0, 200) || undefined,
+          active: body.active !== false,
+        },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    case "clearAnnouncement": {
+      const flags = await getSiteFlags();
+      await setSiteFlags({ ...flags, announcement: null });
+      return NextResponse.json({ ok: true });
     }
 
     default:

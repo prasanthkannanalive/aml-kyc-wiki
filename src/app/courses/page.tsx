@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { courses, totalChapters } from "@/lib/content";
 import CoursesBrowser from "@/components/CoursesBrowser";
-import { getCourseReads } from "@/lib/db";
+import { getCourseReads, getSiteFlags } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -12,20 +12,22 @@ export const metadata: Metadata = {
 };
 
 export default async function CoursesPage() {
-  const total = courses.reduce((s, c) => s + totalChapters(c), 0);
+  const flags = await getSiteFlags();
+  const visible = courses.filter((c) => !flags.hiddenCourses.includes(c.slug));
+  const total = visible.reduce((s, c) => s + totalChapters(c), 0);
   const readCounts = Object.fromEntries(
-    await Promise.all(courses.map(async (c) => [c.slug, await getCourseReads(c.slug)]))
+    await Promise.all(visible.map(async (c) => [c.slug, await getCourseReads(c.slug)]))
   );
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Certification Courses</h1>
       <p className="mt-3 max-w-2xl text-muted">
-        {courses.length} courses · {total} chapters — the complete curriculum
+        {visible.length} courses · {total} chapters — the complete curriculum
         for financial-crime operations, organised as a browsable knowledge
         base.
       </p>
       <CoursesBrowser
-        items={courses.map((c) => ({ course: c, liveReads: readCounts[c.slug] }))}
+        items={visible.map((c) => ({ course: c, liveReads: readCounts[c.slug] }))}
       />
     </div>
   );

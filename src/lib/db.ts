@@ -671,9 +671,21 @@ export interface SiteFlags {
   hiddenPaths: string[];
   /** course slugs force-featured on the homepage */
   featuredCourses: string[];
+  /** course slugs hidden from the /courses catalog */
+  hiddenCourses: string[];
+  /** courseSlugs pinned to the top of homepage featured reads */
+  pinnedReads: string[];
+  /** site-wide announcement banner */
+  announcement?: { text: string; href?: string; active: boolean } | null;
 }
 
-const EMPTY_FLAGS: SiteFlags = { hiddenPaths: [], featuredCourses: [] };
+const EMPTY_FLAGS: SiteFlags = {
+  hiddenPaths: [],
+  featuredCourses: [],
+  hiddenCourses: [],
+  pinnedReads: [],
+  announcement: null,
+};
 
 export async function getSiteFlags(): Promise<SiteFlags> {
   let f: SiteFlags = { ...EMPTY_FLAGS };
@@ -690,6 +702,9 @@ export async function getSiteFlags(): Promise<SiteFlags> {
   return {
     hiddenPaths: f.hiddenPaths ?? [],
     featuredCourses: f.featuredCourses ?? [],
+    hiddenCourses: f.hiddenCourses ?? [],
+    pinnedReads: f.pinnedReads ?? [],
+    announcement: f.announcement ?? null,
   };
 }
 

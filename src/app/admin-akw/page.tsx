@@ -16,13 +16,16 @@ import {
   getUsers,
 } from "@/lib/db";
 import {
+  AnnouncementEditor,
+  CourseHideToggles,
   FeedbackButtons,
   FeaturedToggles,
   GenCodes,
   NavToggles,
+  PinnedReadToggles,
   PlanControl,
 } from "@/components/AdminControls";
-import { courses } from "@/lib/content";
+import { courses, featuredReads } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 
 export const metadata: Metadata = {
@@ -436,6 +439,36 @@ export default async function AdminPage() {
           <FeaturedToggles
             courses={courses.map((c) => ({ slug: c.slug, title: c.title }))}
             featured={flags.featuredCourses}
+          />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Announcement banner {flags.announcement?.active ? "(live)" : ""}
+        </h3>
+        <div className="mt-2">
+          <AnnouncementEditor current={flags.announcement} />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Hidden courses ({flags.hiddenCourses.length})
+        </h3>
+        <p className="mt-1 text-[11px] text-faint">
+          Hidden courses disappear from the /courses catalog — direct links still work.
+        </p>
+        <div className="mt-2">
+          <CourseHideToggles
+            courses={courses.map((c) => ({ slug: c.slug, title: c.title }))}
+            hidden={flags.hiddenCourses}
+          />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Pin reads to featured ({flags.pinnedReads.length})
+        </h3>
+        <p className="mt-1 text-[11px] text-faint">
+          Pinned course reads float to the top of the homepage featured section.
+        </p>
+        <div className="mt-2">
+          <PinnedReadToggles
+            slugs={[...new Map(featuredReads.map((r) => [r.courseSlug, { slug: r.courseSlug, label: r.course }])).values()]}
+            pinned={flags.pinnedReads}
           />
         </div>
       </section>
