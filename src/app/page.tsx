@@ -436,6 +436,177 @@ export default async function Home() {
         </div>
         </ScrollReveal>
       </section>
+
+      {/* About the curriculum — credibility */}
+      <section className="border-t border-line/60 bg-surface/30">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <div className="max-w-3xl">
+            <h2 className="text-2xl font-bold tracking-tight">About the curriculum</h2>
+            <p className="mt-3 text-sm leading-7 text-muted">
+              Built by practitioners with hands-on experience in AML/KYC operations,
+              transaction monitoring, sanctions screening and on-chain crypto
+              compliance. Content is aligned with{" "}
+              <span className="text-ink">FATF Recommendations</span>,{" "}
+              <span className="text-ink">FIU-IND</span> reporting guidance,{" "}
+              <span className="text-ink">FinCEN</span> SAR practice and{" "}
+              <span className="text-ink">Wolfsberg</span> group principles — then
+              pressure-tested in scored simulations, not just read.
+            </p>
+            <p className="mt-3 text-sm leading-7 text-muted">
+              Unlike static PDF courses, every chapter ships with animated
+              explainers, and the platform scores live analyst decision-making
+              through the Job Simulation, Alert Sandbox and Cert Mocks.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing strip */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <h2 className="text-2xl font-bold tracking-tight">Simple pricing</h2>
+        <p className="mt-2 text-sm text-muted">
+          Every course is free to read. Pay only when you want the scored tools.
+        </p>
+        <div className="mt-6 grid gap-5 md:grid-cols-3">
+          {[
+            {
+              name: "Free",
+              price: "₹0",
+              period: "forever",
+              points: [
+                "All 7 certification courses · 756 pages",
+                "Daily Challenge & public glossary",
+                "1 sample Alert Sandbox scenario",
+                "Leaderboard & community tools",
+              ],
+              cta: { label: "Start free", href: "/signup" },
+              highlight: false,
+            },
+            {
+              name: "Pro Analyst",
+              price: "₹999",
+              period: "/month · ₹7,999/year",
+              points: [
+                "Unlimited Alert Sandbox & Job Simulations",
+                "All Cert Mocks & course badges",
+                "86 interview-prep Q&As with explanations",
+                "50% off automatically at 10% coverage",
+              ],
+              cta: { label: "Get Pro", href: "/pricing" },
+              highlight: true,
+            },
+            {
+              name: "Team / Fintech",
+              price: "Custom",
+              period: "cohort licensing",
+              points: [
+                "Seat management & cohort tracking",
+                "Custom SOP alert scenarios",
+                "Team leaderboard & progress reports",
+                "Priority onboarding call",
+              ],
+              cta: { label: "Request a demo", href: "/contact" },
+              highlight: false,
+            },
+          ].map((t) => (
+            <div
+              key={t.name}
+              className={`flex flex-col rounded-2xl border p-6 ${
+                t.highlight
+                  ? "border-emerald-400/50 bg-emerald-400/5"
+                  : "border-line bg-surface/50"
+              }`}
+            >
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-ink">{t.name}</h3>
+              <p className="mt-2 text-2xl font-bold text-ink">
+                {t.price}
+                <span className="ml-1 text-xs font-normal text-muted">{t.period}</span>
+              </p>
+              <ul className="mt-4 flex-1 space-y-2 text-sm text-muted">
+                {t.points.map((pt) => (
+                  <li key={pt} className="flex gap-2">
+                    <span className="text-emerald-400">✓</span>
+                    {pt}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={t.cta.href}
+                className={`mt-6 block rounded-xl py-2.5 text-center text-sm font-semibold transition-colors ${
+                  t.highlight
+                    ? "bg-emerald-400 text-zinc-950 hover:bg-emerald-300"
+                    : "border border-line text-ink hover:border-emerald-400/40"
+                }`}
+              >
+                {t.cta.label}
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* B2B — teams & fintechs */}
+      <section className="border-t border-line/60 bg-gradient-to-b from-emerald-400/5 to-transparent">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">
+                For compliance teams &amp; fintechs
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted">
+                Train analysts on real alert scenarios before they touch your
+                queue. AML/KYC Wiki works as a turnkey onboarding assessment and
+                continuous upskilling platform for banks, KPOs, consultancies and
+                VASPs — cohort tracking, shared leaderboards and custom SOP-based
+                alert scenarios included.
+              </p>
+              <ul className="mt-4 space-y-2 text-sm text-muted">
+                {[
+                  "Cohort progress dashboards & team leaderboard",
+                  "Custom alert scenarios mapped to your SOPs",
+                  "Seat licensing with volume pricing",
+                  "Verified completion certificates per analyst",
+                ].map((pt) => (
+                  <li key={pt} className="flex gap-2">
+                    <span className="text-emerald-400">✓</span>
+                    {pt}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/contact"
+                  className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+                >
+                  Request a team demo →
+                </Link>
+                <Link
+                  href="/teams"
+                  className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald-400/40"
+                >
+                  How teams work
+                </Link>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-line bg-surface/60 p-6">
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
+                Why teams pick us
+              </p>
+              <p className="mt-3 text-sm leading-7 text-muted">
+                Most AML training is a PDF and a quiz. Here, every analyst works
+                scored shifts against realistic alerts — you see exactly who can
+                disposition a case and who needs coaching, per typology, per
+                week.
+              </p>
+              <p className="mt-3 text-sm leading-7 text-muted">
+                Built for fintechs onboarding lean compliance teams and
+                consultancies placing analysts — one platform, measurable
+                outcomes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

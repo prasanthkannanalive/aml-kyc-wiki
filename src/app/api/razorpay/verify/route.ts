@@ -65,7 +65,10 @@ export async function POST(req: Request) {
       plan: planKey,
       status: "paid",
       source: "checkout",
-      discount: chargedInr < (PLAN_INR[planKey] ?? 999) ? "milestone-50" : undefined,
+      discount:
+        chargedInr < (PLAN_INR[planKey] ?? 999)
+          ? `discount-${Math.round((1 - chargedInr / (PLAN_INR[planKey] ?? 999)) * 100)}`
+          : undefined,
       ts: now,
       paidAt: now,
     });

@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import {
+  addDiscountCodes,
   addProCodes,
   clearUserPlan,
+  deleteDiscountCode,
   getSiteFlags,
   setFeedbackStatus,
   setSiteFlags,
@@ -37,6 +39,12 @@ export async function POST(req: Request) {
     text?: string;
     href?: string;
     active?: boolean;
+    pct?: number;
+    prefix?: string;
+    maxUses?: number;
+    expiresAt?: string;
+    note?: string;
+    code?: string;
   };
 
   switch (body.action) {
@@ -134,6 +142,27 @@ export async function POST(req: Request) {
       const flags = await getSiteFlags();
       await setSiteFlags({ ...flags, announcement: null });
       return NextResponse.json({ ok: true });
+    }
+
+    case "addDiscountCodes": {
+      const count = Math.min(Math.max(body.count ?? 5, 1), 100);
+      const codes = await addDiscountCodes({
+        count,
+        pct: body.pct ?? 50,
+        prefix: body.prefix,
+        maxUses: body.maxUses,
+        expiresAt: body.expiresAt,
+        note: body.note,
+      });
+      return NextResponse.json({ ok: true, codes: codes.map((c) => c.code) });
+    }
+
+    case "deleteDiscountCode": {
+      if (!body.code) {
+        return NextResponse.json({ error: "code required" }, { status: 400 });
+      }
+      const ok = await deleteDiscountCode(body.code);
+      return NextResponse.json({ ok });
     }
 
     default:

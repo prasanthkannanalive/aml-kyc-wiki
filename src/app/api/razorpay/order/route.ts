@@ -10,7 +10,6 @@ import { getCoveragePct } from "@/lib/coverage";
 
 /** Coverage % at which the milestone discount unlocks. */
 const DISCOUNT_THRESHOLD_PCT = 10;
-const DISCOUNT_MULTIPLIER = 0.5;
 
 const PLANS: Record<
   string,
@@ -37,18 +36,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
   try {
-    // 50% milestone discount once the learner has covered 10%+ of the curriculum.
+    // Best available discount: 50% milestone vs. account promo code.
     const pct = await getCoveragePct(user.id);
-    const discounted = pct >= DISCOUNT_THRESHOLD_PCT;
-    const amountInr = discounted ? p.inr * DISCOUNT_MULTIPLIER : p.inr;
-    const planKey = discounted ? `${p.period}-d50` : p.period;
+    const milestone = pct >= DISCOUNT_THRESHOLD_PCT ? 50 : 0;
+    const discountPct = Math.max(milestone, user.discountPct ?? 0);
+    const discounted = discountPct > 0;
+    const amountInr = discounted ? p.inr * (1 - discountPct / 100) : p.inr;
+    const planKey = discounted ? `${p.period}-d${discountPct}` : p.period;
 
     // Reuse the cached Razorpay plan for this billing period + discount tier.
     let planId = await getStoredPlanId(planKey);
     if (!planId) {
       const created = await createPlan({
         period: p.period,
-        name: `AML/KYC Wiki Pro ${p.period}${discounted ? " (milestone 50% off)" : ""}`,
+        name: `AML/KYC Wiki Pro ${p.period}${discounted ? ` (${discountPct}% off)` : ""}`,
         amountInr,
       });
       planId = created.id;
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       plan,
       status: "created",
       source: "checkout",
-      discount: discounted ? "milestone-50" : undefined,
+      discount: discounted ? (user.discountCode ?? `milestone-${discountPct}`) : undefined,
       ts: new Date().toISOString(),
     });
 
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       plan,
       amountInr,
-      discountPct: discounted ? 50 : 0,
+      discountPct,
       coveragePct: pct,
     });
   } catch (e) {

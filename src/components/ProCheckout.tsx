@@ -37,15 +37,18 @@ function loadCheckout(): Promise<void> {
   });
 }
 
-const DISCOUNTED_MONTHLY = "₹499.50";
-const DISCOUNTED_YEARLY = "₹3,999.50";
+function inr(n: number): string {
+  return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
 
 export default function ProCheckout({
   discountEligible = false,
   coveragePct = 0,
+  accountDiscountPct = 0,
 }: {
   discountEligible?: boolean;
   coveragePct?: number;
+  accountDiscountPct?: number;
 }) {
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -55,6 +58,42 @@ export default function ProCheckout({
   const [msg, setMsg] = useState("");
   const [payBusy, setPayBusy] = useState<string | null>(null);
   const [payMsg, setPayMsg] = useState("");
+  const [dcode, setDcode] = useState("");
+  const [dState, setDState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [dMsg, setDMsg] = useState("");
+
+  const effPct = Math.max(discountEligible ? 50 : 0, accountDiscountPct);
+  const price = (base: number) => inr(base * (1 - effPct / 100));
+
+  const redeemDiscount = async () => {
+    if (!dcode.trim() || dState === "busy") return;
+    setDState("busy");
+    setDMsg("");
+    try {
+      const res = await fetch("/api/discount/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: dcode }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setDState("error");
+        setDMsg("Sign in first to apply a discount code.");
+        return;
+      }
+      if (!j?.ok) {
+        setDState("error");
+        setDMsg(j?.error ?? "Invalid or expired code.");
+        return;
+      }
+      setDState("done");
+      setDMsg(`${j.pct}% discount applied — prices updated below.`);
+      router.refresh();
+    } catch {
+      setDState("error");
+      setDMsg("Network error — try again.");
+    }
+  };
 
   const redeem = async () => {
     if (!code.trim() || state === "busy") return;
@@ -155,7 +194,7 @@ export default function ProCheckout({
           <span className="mt-2 block rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-emerald-200">
             🎉 Milestone unlocked — you&apos;ve covered {coveragePct}% of the
             curriculum, so you get <span className="font-semibold">50% off</span>:{" "}
-            {DISCOUNTED_MONTHLY}/month or {DISCOUNTED_YEARLY}/year, applied
+            {price(999)}/month or {price(7999)}/year, applied
             automatically at checkout.
           </span>
         )}
@@ -169,8 +208,8 @@ export default function ProCheckout({
         >
           {payBusy === "monthly"
             ? "Opening checkout…"
-            : discountEligible
-              ? `Pay ${DISCOUNTED_MONTHLY} monthly →`
+            : effPct > 0
+              ? `Pay ${price(999)} monthly →`
               : "Pay ₹999 monthly →"}
         </button>
         <button
@@ -180,8 +219,8 @@ export default function ProCheckout({
         >
           {payBusy === "yearly"
             ? "Opening checkout…"
-            : discountEligible
-              ? `Pay ${DISCOUNTED_YEARLY} yearly →`
+            : effPct > 0
+              ? `Pay ${price(7999)} yearly →`
               : "Pay ₹7,999 yearly →"}
         </button>
       </div>
@@ -190,6 +229,27 @@ export default function ProCheckout({
           {payMsg}
         </p>
       )}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <input
+          value={dcode}
+          onChange={(e) => setDcode(e.target.value.toUpperCase())}
+          placeholder="Discount code (e.g. SAVE-XXXX-XXXX)"
+          maxLength={20}
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs tracking-wider text-ink placeholder:text-faint focus:border-emerald-400/60 focus:outline-none sm:max-w-xs"
+        />
+        <button
+          onClick={redeemDiscount}
+          disabled={dState === "busy" || !dcode.trim()}
+          className="rounded-lg border border-emerald-400/40 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10 disabled:opacity-40"
+        >
+          {dState === "busy" ? "Applying…" : "Apply code"}
+        </button>
+        {dMsg && (
+          <span className={`text-xs ${dState === "done" ? "text-emerald-300" : "text-red-400"}`}>
+            {dMsg}
+          </span>
+        )}
+      </div>
       <p className="mt-2 text-[11px] text-faint">
         Secured by Razorpay · UPI, cards, netbanking &amp; wallets accepted ·
         subscriptions auto-renew until cancelled

@@ -371,3 +371,177 @@ export function PinnedReadToggles({
     </div>
   );
 }
+
+/* ---- percentage discount codes (checkout promos) ---- */
+export function DiscountCodeGen() {
+  const [pct, setPct] = useState(50);
+  const [count, setCount] = useState(5);
+  const [prefix, setPrefix] = useState("SAVE");
+  const [maxUses, setMaxUses] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState<string[]>([]);
+  const [msg, setMsg] = useState("");
+
+  const gen = async () => {
+    setBusy(true);
+    setMsg("");
+    setCodes([]);
+    const j = await post({
+      action: "addDiscountCodes",
+      pct,
+      count,
+      prefix,
+      maxUses: maxUses ? Number(maxUses) : undefined,
+      expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+    });
+    setBusy(false);
+    if (j?.ok) {
+      setCodes(j.codes ?? []);
+      setMsg(`${j.codes?.length ?? 0} codes generated.`);
+    } else {
+      setMsg(j?.error ?? "Generation failed.");
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-line bg-surface/60 p-4">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-[10px] uppercase tracking-wide text-faint">
+          Discount %
+          <select
+            value={pct}
+            onChange={(e) => setPct(Number(e.target.value))}
+            className="mt-1 block rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+          >
+            {[10, 20, 25, 30, 40, 50, 60].map((v) => (
+              <option key={v} value={v}>{v}%</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-[10px] uppercase tracking-wide text-faint">
+          Count
+          <input
+            type="number"
+            min={1}
+            max={100}
+            value={count}
+            onChange={(e) => setCount(Number(e.target.value))}
+            className="mt-1 block w-16 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+          />
+        </label>
+        <label className="text-[10px] uppercase tracking-wide text-faint">
+          Prefix
+          <input
+            value={prefix}
+            onChange={(e) => setPrefix(e.target.value.toUpperCase())}
+            maxLength={10}
+            className="mt-1 block w-24 rounded-lg border border-line bg-surface px-2 py-1.5 font-mono text-xs text-ink"
+          />
+        </label>
+        <label className="text-[10px] uppercase tracking-wide text-faint">
+          Max uses/code
+          <input
+            type="number"
+            min={1}
+            value={maxUses}
+            onChange={(e) => setMaxUses(e.target.value)}
+            placeholder="∞"
+            className="mt-1 block w-16 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+          />
+        </label>
+        <label className="text-[10px] uppercase tracking-wide text-faint">
+          Expires
+          <input
+            type="date"
+            value={expiresAt}
+            onChange={(e) => setExpiresAt(e.target.value)}
+            className="mt-1 block rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+          />
+        </label>
+        <button
+          onClick={gen}
+          disabled={busy}
+          className="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300 disabled:opacity-40"
+        >
+          {busy ? "…" : "Generate"}
+        </button>
+      </div>
+      {msg && <p className="mt-2 text-[11px] text-muted">{msg}</p>}
+      {codes.length > 0 && (
+        <p className="mt-2 break-all rounded-lg border border-emerald-400/30 bg-emerald-400/5 px-3 py-2 font-mono text-[11px] text-emerald-200">
+          {codes.join("  ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function DiscountCodeTable({
+  codes,
+}: {
+  codes: {
+    code: string;
+    pct: number;
+    uses: number;
+    maxUses?: number;
+    expiresAt?: string;
+    note?: string;
+  }[];
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const revoke = async (code: string) => {
+    setBusy(code);
+    await post({ action: "deleteDiscountCode", code });
+    setBusy(null);
+    router.refresh();
+  };
+  if (codes.length === 0) {
+    return <p className="text-xs text-faint">No discount codes yet.</p>;
+  }
+  return (
+    <div className="max-h-56 overflow-y-auto rounded-xl border border-line">
+      <table className="w-full text-left text-xs">
+        <thead className="sticky top-0 bg-surface text-[10px] uppercase tracking-wide text-faint">
+          <tr>
+            <th className="px-3 py-2">Code</th>
+            <th className="px-3 py-2">Off</th>
+            <th className="px-3 py-2">Uses</th>
+            <th className="px-3 py-2">Expires</th>
+            <th className="px-3 py-2"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {codes.map((d) => {
+            const expired = d.expiresAt && new Date(d.expiresAt).getTime() < Date.now();
+            const exhausted = d.maxUses !== undefined && d.uses >= d.maxUses;
+            return (
+              <tr key={d.code} className="border-t border-line/60">
+                <td className="px-3 py-1.5 font-mono text-ink">{d.code}</td>
+                <td className="px-3 py-1.5 text-emerald-300">{d.pct}%</td>
+                <td className="px-3 py-1.5 text-muted">
+                  {d.uses}/{d.maxUses ?? "∞"}
+                </td>
+                <td className="px-3 py-1.5 text-muted">
+                  {d.expiresAt ? new Date(d.expiresAt).toLocaleDateString("en-IN") : "—"}
+                  {expired && <span className="ml-1 text-red-400">expired</span>}
+                  {exhausted && !expired && <span className="ml-1 text-amber-300">used up</span>}
+                </td>
+                <td className="px-3 py-1.5 text-right">
+                  <button
+                    onClick={() => revoke(d.code)}
+                    disabled={busy === d.code}
+                    className="text-[10px] text-red-300/70 hover:text-red-300 disabled:opacity-40"
+                  >
+                    revoke
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

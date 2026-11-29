@@ -148,7 +148,11 @@ export default async function PricingPage() {
         ))}
       </div>
 
-      <ProCheckout discountEligible={discountEligible} coveragePct={coveragePct} />
+      <ProCheckout
+        discountEligible={discountEligible}
+        coveragePct={coveragePct}
+        accountDiscountPct={user?.discountPct ?? 0}
+      />
 
       <p className="mt-6 text-center text-xs text-faint">
         Payments via Razorpay (UPI, cards, netbanking, wallets) · cancel anytime · prices in INR · see{" "}

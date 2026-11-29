@@ -144,6 +144,9 @@ export interface User {
   hash: string;
   createdAt: string;
   plan?: "pro" | "team";
+  /** promo discount % attached to this account (e.g. FOUNDER50 → 50) */
+  discountPct?: number;
+  discountCode?: string;
   lastLoginAt?: string;
   loginCount?: number;
   /** newest first, capped at 10 */
@@ -843,4 +846,130 @@ export async function getCourseCompletions(slug: string): Promise<number> {
   return Object.values(progress).filter((p) =>
     Object.keys(p).some((k) => k.startsWith(prefix))
   ).length;
+}
+
+/* ---------------------- discount codes ---------------------------- */
+
+export interface DiscountCode {
+  code: string;
+  /** percent off subscription checkout, e.g. 50 */
+  pct: number;
+  maxUses?: number;
+  uses: number;
+  expiresAt?: string;
+  note?: string;
+  createdAt: string;
+}
+
+const K_DISCOUNTS = "aml:discounts"; // JSON doc: DiscountCode[]
+
+async function getAllDiscounts(): Promise<DiscountCode[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K_DISCOUNTS);
+    try {
+      return raw ? (JSON.parse(raw) as DiscountCode[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<DiscountCode[]>("discounts.json", []);
+}
+
+async function writeDiscounts(list: DiscountCode[]): Promise<void> {
+  if (kvEnabled()) {
+    await kvPost(["SET", K_DISCOUNTS], JSON.stringify(list.slice(0, 500)));
+  } else {
+    writeJson("discounts.json", list.slice(0, 500));
+  }
+}
+
+export async function getDiscountCodes(): Promise<DiscountCode[]> {
+  return getAllDiscounts();
+}
+
+function genDiscountCode(prefix: string): string {
+  const seg = () =>
+    Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
+  return `${prefix}-${seg()}-${seg()}`;
+}
+
+export async function addDiscountCodes(opts: {
+  count: number;
+  pct: number;
+  prefix?: string;
+  maxUses?: number;
+  expiresAt?: string;
+  note?: string;
+}): Promise<DiscountCode[]> {
+  const pct = Math.min(90, Math.max(1, Math.round(opts.pct)));
+  const prefix = (opts.prefix || "SAVE").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || "SAVE";
+  const existing = await getAllDiscounts();
+  const have = new Set(existing.map((d) => d.code));
+  const now = new Date().toISOString();
+  const fresh: DiscountCode[] = [];
+  for (let i = 0; i < Math.min(opts.count, 100); i++) {
+    let code = genDiscountCode(prefix);
+    while (have.has(code)) code = genDiscountCode(prefix);
+    have.add(code);
+    fresh.push({
+      code,
+      pct,
+      maxUses: opts.maxUses,
+      uses: 0,
+      expiresAt: opts.expiresAt,
+      note: opts.note,
+      createdAt: now,
+    });
+  }
+  await writeDiscounts([...fresh, ...existing]);
+  return fresh;
+}
+
+/** Validate a code and attach the discount to the user's account. */
+export async function redeemDiscountCode(
+  userId: string,
+  rawCode: string
+): Promise<{ ok: boolean; pct?: number; error?: string }> {
+  const code = rawCode.trim().toUpperCase();
+  const list = await getAllDiscounts();
+  const i = list.findIndex((d) => d.code === code);
+  if (i < 0) return { ok: false, error: "Unknown discount code." };
+  const d = list[i];
+  if (d.expiresAt && new Date(d.expiresAt).getTime() < Date.now()) {
+    return { ok: false, error: "This code has expired." };
+  }
+  if (d.maxUses !== undefined && d.uses >= d.maxUses) {
+    return { ok: false, error: "This code has reached its usage limit." };
+  }
+  list[i] = { ...d, uses: d.uses + 1 };
+  await writeDiscounts(list);
+
+  const user = await getUserById(userId);
+  if (user) {
+    const updated: User = {
+      ...user,
+      discountPct: d.pct,
+      discountCode: d.code,
+    };
+    if (kvEnabled()) {
+      await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    } else {
+      const users = await getUsers();
+      const ui = users.findIndex((u) => u.id === userId);
+      if (ui >= 0) {
+        users[ui] = updated;
+        writeJson("users.json", users);
+      }
+    }
+  }
+  return { ok: true, pct: d.pct };
+}
+
+/** Remove a discount code (revokes unredeemed uses; attached users keep theirs). */
+export async function deleteDiscountCode(code: string): Promise<boolean> {
+  const list = await getAllDiscounts();
+  const next = list.filter((d) => d.code !== code.trim().toUpperCase());
+  if (next.length === list.length) return false;
+  await writeDiscounts(next);
+  return true;
 }

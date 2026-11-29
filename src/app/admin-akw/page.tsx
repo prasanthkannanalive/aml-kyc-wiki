@@ -8,6 +8,7 @@ import {
   getAllProgress,
   getAllStats,
   getChallengeBoard,
+  getDiscountCodes,
   getFeedback,
   getProCodes,
   getRedemptions,
@@ -20,6 +21,8 @@ import {
   CourseHideToggles,
   FeedbackButtons,
   FeaturedToggles,
+  DiscountCodeGen,
+  DiscountCodeTable,
   GenCodes,
   NavToggles,
   PinnedReadToggles,
@@ -85,7 +88,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -96,6 +99,7 @@ export default async function AdminPage() {
       getTeams(),
       getSiteFlags(),
       getProCodes(),
+      getDiscountCodes(),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -254,6 +258,22 @@ export default async function AdminPage() {
           </h3>
           <div className="mt-2">
             <GenCodes existing={proCodes} />
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+            Discount codes ({discountCodes.length}) — % off at checkout
+          </h3>
+          <p className="mt-1 text-[11px] text-faint">
+            Customers redeem these on /pricing — the discount applies automatically
+            to their next subscription checkout. Supports usage caps &amp; expiry.
+          </p>
+          <div className="mt-2">
+            <DiscountCodeGen />
+          </div>
+          <div className="mt-3">
+            <DiscountCodeTable codes={discountCodes} />
           </div>
         </div>
 
