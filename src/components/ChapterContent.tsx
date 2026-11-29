@@ -146,6 +146,73 @@ function Callout({ text }: { text: string }) {
 
 const RECAP_RE = /takeaways|what to take/i;
 
+// :::figure <kind> ... ::: — side-by-side visual + text for interactive learning
+const FRAUD_ELEMENTS = [
+  { name: "Deception", q: "What was false, hidden or abused?", ex: "Fake employer on an application" },
+  { name: "Dishonesty / intent", q: "What shows they knew and meant it?", ex: "Same false details reused across files" },
+  { name: "Loss / risk of loss", q: "Who is, or could be, worse off?", ex: "Unrepaid loan; customer pays a fraudster" },
+  { name: "Benefit", q: "Who gained, or was meant to gain?", ex: "Funds land in an account they control" },
+];
+
+function FigureBlock({ kind, caption, k0 }: { kind: string; caption: string; k0: number }) {
+  const text = (
+    <div className="text-sm leading-7 text-body">
+      {caption.split("\n").filter(Boolean).map((l, j) => (
+        <p key={j} className={j > 0 ? "mt-2" : ""}>
+          {inline(l, k0 + j * 50)}
+        </p>
+      ))}
+    </div>
+  );
+
+  if (kind === "fraud-elements") {
+    return (
+      <div className="grid gap-5 rounded-xl border border-line bg-surface/40 p-5 lg:grid-cols-2">
+        <div>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            The fraud equation — all four must be present
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {FRAUD_ELEMENTS.map((el, idx) => (
+              <div
+                key={el.name}
+                className="group rounded-lg border border-line bg-background/60 p-3 transition-colors hover:border-emerald-400/50"
+              >
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <span className="font-mono text-[10px] text-emerald-400">{idx + 1}</span>
+                  {el.name}
+                </p>
+                <p className="mt-1 text-[11px] leading-4 text-muted">{el.q}</p>
+                <p className="mt-1.5 hidden text-[11px] italic leading-4 text-emerald-300/80 group-hover:block">
+                  e.g. {el.ex}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] leading-4 text-faint">
+            Missing any element weakens the case — intent is almost never admitted, so it is shown through conduct: repetition, concealment, benefit and failure to correct.
+          </p>
+        </div>
+        <div className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+          {text}
+        </div>
+      </div>
+    );
+  }
+
+  // generic split figure — visual slot + text
+  return (
+    <div className="grid gap-5 rounded-xl border border-line bg-surface/40 p-5 lg:grid-cols-2">
+      <div className="flex items-center justify-center rounded-lg border border-dashed border-line bg-background/40 p-6 text-center">
+        <p className="font-mono text-[10px] uppercase tracking-widest text-faint">
+          Figure — {kind}
+        </p>
+      </div>
+      <div>{text}</div>
+    </div>
+  );
+}
+
 export default function ChapterContent({ markdown }: { markdown: string }) {
   // strip a leading "# Title" — the page already renders the chapter title
   const body = markdown.replace(/^#\s+[^\n]+\n+/, "");
@@ -157,6 +224,15 @@ export default function ChapterContent({ markdown }: { markdown: string }) {
 
   while (i < raw.length) {
     const text = raw[i];
+    if (text.startsWith(":::figure")) {
+      const nl = text.indexOf("\n");
+      const kind = (nl > 0 ? text.slice(9, nl) : "").trim().split(/\s+/)[0] || "generic";
+      const end = text.lastIndexOf("\n:::");
+      const caption = end > nl ? text.slice(nl + 1, end).trim() : "";
+      blocks.push(<FigureBlock key={key++} kind={kind} caption={caption} k0={key * 100} />);
+      i++;
+      continue;
+    }
     if (text.startsWith("> ")) {
       blocks.push(<Callout key={key++} text={text} />);
       i++;
