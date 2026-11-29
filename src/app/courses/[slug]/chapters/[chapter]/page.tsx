@@ -20,6 +20,7 @@ import {
   getChapterQuiz,
   isChapterLocked,
   isModuleGateLocked,
+  moduleQuizPassed,
   quizPassed,
 } from "@/lib/chapter-quizzes";
 import ReaderMode from "@/components/ReaderMode";
@@ -28,6 +29,7 @@ import ChapterNavBar from "@/components/ChapterNavBar";
 import NotesBox from "@/components/NotesBox";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadingModes from "@/components/ReadingModes";
+import type { TocModule } from "@/components/ReaderBar";
 import { getLang } from "@/lib/i18n";
 
 const siteUrl =
@@ -105,6 +107,46 @@ export default async function ChapterPage({
     : 0;
   const isDone = !!progress?.[`done:${slug}/${chapter}`];
 
+  // Table of contents — chapters grouped by module with read/lock/check status
+  const tocModules: TocModule[] = [];
+  {
+    const byMod = new Map<number, TocModule>();
+    all.forEach((c, i) => {
+      const mn = c.moduleNum ?? 0;
+      let mod = byMod.get(mn);
+      if (!mod) {
+        mod = {
+          num: mn,
+          title: mn === 0 ? "Introduction" : (c.moduleTitle ?? `Module ${mn}`),
+          chapters: [],
+          read: 0,
+          total: 0,
+          checkPassed: mn > 0 && moduleQuizPassed(progress, slug, mn),
+        };
+        byMod.set(mn, mod);
+        tocModules.push(mod);
+      }
+      const prevNum = i > 0 ? all[i - 1].num : null;
+      const read = !!progress?.[`chapter:${slug}/${c.num}`];
+      const locked =
+        isChapterLocked(progress, slug, prevNum, c.num) ||
+        isModuleGateLocked(progress, slug, c.moduleNum, c.num);
+      mod.chapters.push({
+        num: c.num,
+        title: c.title,
+        href: `/courses/${slug}/chapters/${c.num}`,
+        read,
+        locked,
+      });
+      mod.total++;
+      if (read) mod.read++;
+    });
+  }
+  const tocModulesDone = tocModules.filter(
+    (m) => m.num > 0 && m.checkPassed
+  ).length;
+  const tocModulesTotal = tocModules.filter((m) => m.num > 0).length;
+
   // glossary terms that actually appear in this chapter — powers the "terms" strip
   const lower = body.toLowerCase();
   const hasTerm = (t: string) =>
@@ -161,6 +203,13 @@ export default async function ChapterPage({
         read={chaptersRead}
         total={all.length}
         lang={lang}
+        toc={{
+          modules: tocModules,
+          modulesDone: tocModulesDone,
+          modulesTotal: tocModulesTotal,
+          chaptersRead,
+          chaptersTotal: all.length,
+        }}
       />
       <div className="mt-8">
       <script
