@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ViewTracker from "@/components/ViewTracker";
 import ProCheckout from "@/components/ProCheckout";
+import TeamQuote from "@/components/TeamQuote";
 import { getSessionUser } from "@/lib/auth";
 import { getCoveragePct } from "@/lib/coverage";
 
@@ -147,6 +148,8 @@ export default async function PricingPage() {
           </div>
         ))}
       </div>
+
+      <TeamQuote />
 
       <p className="mt-4 text-center text-xs text-faint">
         USD prices shown for reference — checkout is in INR via Razorpay

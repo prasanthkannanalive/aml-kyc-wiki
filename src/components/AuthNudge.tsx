@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Confetti from "@/components/Confetti";
 
-const NUDGE_DELAY_MS = 45_000; // show signup prompt after 45s of browsing
+const NUDGE_DELAY_MS = 45_000; // fallback: show signup prompt after 45s of browsing
+const ENGAGED_DELAY_MS = 6_000; // show sooner after a meaningful interaction
+/** /api/track types that mean the visitor actually *did* something, not just browsed. */
+const DEEP_TYPES = new Set(["sandbox", "quiz", "exam", "sim", "arcade", "challenge"]);
 const SKIP_PATHS = ["/login", "/signup", "/profile"];
 
 export default function AuthNudge() {
@@ -14,6 +17,7 @@ export default function AuthNudge() {
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [checked, setChecked] = useState(false);
   const [showNudge, setShowNudge] = useState(false);
+  const [engaged, setEngaged] = useState(0);
   const [welcome, setWelcome] = useState<string | null>(null);
   const [confetti, setConfetti] = useState(0);
 
@@ -54,7 +58,29 @@ export default function AuthNudge() {
     }
   }, [checked, user, pathname]);
 
-  // signup nudge for anonymous visitors
+  // count deep engagement: intercept /api/track calls carrying sandbox/quiz/
+  // exam/sim/arcade/challenge payloads so the nudge fires soon after real use
+  useEffect(() => {
+    const orig = window.fetch;
+    window.fetch = async (...args: Parameters<typeof fetch>) => {
+      try {
+        const url = typeof args[0] === "string" ? args[0] : (args[0] as Request)?.url;
+        if (url?.includes("/api/track")) {
+          const body = (args[1] as RequestInit | undefined)?.body;
+          const parsed = typeof body === "string" ? JSON.parse(body) : null;
+          if (parsed && DEEP_TYPES.has(parsed.type)) {
+            setEngaged((c) => c + 1);
+          }
+        }
+      } catch {}
+      return orig(...args);
+    };
+    return () => {
+      window.fetch = orig;
+    };
+  }, []);
+
+  // signup nudge for anonymous visitors — early after engagement, else 45s
   useEffect(() => {
     if (!checked || user) return;
     if (SKIP_PATHS.some((p) => pathname?.startsWith(p))) return;
@@ -63,9 +89,10 @@ export default function AuthNudge() {
       dismissed = sessionStorage.getItem("aml-nudge") === "1";
     } catch {}
     if (dismissed) return;
-    const t = setTimeout(() => setShowNudge(true), NUDGE_DELAY_MS);
+    const delay = engaged > 0 ? ENGAGED_DELAY_MS : NUDGE_DELAY_MS;
+    const t = setTimeout(() => setShowNudge(true), delay);
     return () => clearTimeout(t);
-  }, [checked, user, pathname]);
+  }, [checked, user, pathname, engaged]);
 
   const dismiss = () => {
     setShowNudge(false);

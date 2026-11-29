@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const CONTACT_EMAIL = "prasanthkannanlive@gmail.com";
@@ -8,6 +8,21 @@ const CONTACT_EMAIL = "prasanthkannanlive@gmail.com";
 export default function ContactForm() {
   const [form, setForm] = useState({ name: "", email: "", topic: "General", message: "" });
   const [sent, setSent] = useState(false);
+
+  // prefill from ?topic=&seats= links (e.g. team quote calculator)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const topic = q.get("topic");
+    const seats = q.get("seats");
+    setForm((f) => ({
+      ...f,
+      topic: topic === "team-demo" ? "Team / enterprise enquiry" : f.topic,
+      message:
+        seats && !f.message
+          ? `Interested in a team plan for ${seats} seats. Please share pricing, onboarding steps and a pilot timeline.`
+          : f.message,
+    }));
+  }, []);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

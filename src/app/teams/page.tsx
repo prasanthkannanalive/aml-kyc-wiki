@@ -61,6 +61,13 @@ export default async function TeamsPage() {
         <>
           <div className="mt-8">
             <TeamManager />
+            <p className="mt-3 text-xs text-muted">
+              Need alert scenarios mapped to your team&apos;s SOPs or a cohort
+              dashboard for compliance managers?{" "}
+              <Link href="/contact?topic=team-demo" className="text-emerald-400 hover:underline">
+                Request a custom team setup →
+              </Link>
+            </p>
           </div>
 
           {teamCards.length === 0 ? (
