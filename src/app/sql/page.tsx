@@ -3,6 +3,7 @@ import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlPlayground from "@/components/SqlPlayground";
 import ChainTmLab from "@/components/ChainTmLab";
+import ProGate from "@/components/ProGate";
 import { SQL_SECTIONS, SQL_FINAL, SQL_TRACK_INTRO } from "@/lib/sql-track";
 
 export const metadata: Metadata = {
@@ -74,11 +75,16 @@ export default function SqlTrackPage() {
         </section>
       ))}
 
-      <div className="mt-12">
-        <SqlPlayground />
-      </div>
+      <ProGate
+        tool="SQL playground & on-chain TM lab"
+        blurb="Guided query lessons with live checking, investigation scenarios on bank and on-chain data, and the live blockchain feed where you flag suspicious transactions like a monitoring analyst."
+      >
+        <div className="mt-12">
+          <SqlPlayground />
+        </div>
 
-      <ChainTmLab />
+        <ChainTmLab />
+      </ProGate>
 
       <section className="mt-14 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
         <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">

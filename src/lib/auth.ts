@@ -61,7 +61,7 @@ export async function getSessionUser(): Promise<User | null> {
   if (!user) return null;
   // subscription access expired — revoke lazily on next request
   if (
-    user.plan === "pro" &&
+    (user.plan === "pro" || user.plan === "team") &&
     user.proUntil &&
     Date.parse(user.proUntil) < Date.now()
   ) {

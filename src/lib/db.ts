@@ -149,6 +149,8 @@ export interface User {
   discountCode?: string;
   /** subscription access end — Pro auto-expires here for billing subs */
   proUntil?: string;
+  /** seats purchased on a Team plan checkout */
+  teamSeats?: number;
   /** true once the user has set a real password (email signup or change) */
   passwordSet?: boolean;
   /** discount code -> redemption count on this account */
@@ -334,6 +336,49 @@ export async function setUserPlan(
   return true;
 }
 
+/** Activate a paid Team plan: plan + purchased seat count + 1-year access. */
+export async function setTeamPurchase(
+  userId: string,
+  seats: number
+): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const until = new Date(Date.now() + 365 * 864e5).toISOString();
+  const updated: User = {
+    ...user,
+    plan: "team",
+    teamSeats: Math.max(1, Math.floor(seats)),
+    proUntil: until,
+  };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
+}
+
+/** Strip an account's promo discount (used when a first-cycle-only sub ends). */
+export async function clearUserDiscount(userId: string): Promise<void> {
+  const user = await getUserById(userId);
+  if (!user || (user.discountPct === undefined && !user.discountCode)) return;
+  const updated: User = { ...user, discountPct: undefined, discountCode: undefined };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i >= 0) {
+    users[i] = updated;
+    writeJson("users.json", users);
+  }
+}
+
 /** Record a sign-in: bumps counters and keeps the last 10 login timestamps. */
 export async function touchLogin(userId: string): Promise<void> {
   const user = await getUserById(userId);
@@ -391,6 +436,28 @@ export async function clearUserPlan(userId: string): Promise<boolean> {
   if (i < 0) return false;
   users[i] = updated;
   writeJson("users.json", users);
+  return true;
+}
+
+/** Permanently delete a user and their progress (admin action). */
+export async function deleteUser(userId: string): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  if (kvEnabled()) {
+    await kvPost(["DEL", K.user(userId)]);
+    await kvPost(["DEL", K.progress(userId)]);
+    await kvPost(["DEL", K.emailIdx(user.email)]);
+    await kvPost(["SREM", K.users, userId]);
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users.splice(i, 1);
+  writeJson("users.json", users);
+  const all = readJson<ProgressStore>("progress.json", {});
+  delete all[userId];
+  writeJson("progress.json", all);
   return true;
 }
 
@@ -886,6 +953,8 @@ export interface DiscountCode {
   uses: number;
   /** max redemptions per user account (default 1) */
   perUserMax?: number;
+  /** discount applies to the first billing cycle only, then clears */
+  firstCycleOnly?: boolean;
   expiresAt?: string;
   note?: string;
   createdAt: string;
@@ -917,6 +986,11 @@ export async function getDiscountCodes(): Promise<DiscountCode[]> {
   return getAllDiscounts();
 }
 
+export async function getDiscountByCode(code: string): Promise<DiscountCode | null> {
+  const c = code.trim().toUpperCase();
+  return (await getAllDiscounts()).find((d) => d.code === c) ?? null;
+}
+
 function genDiscountCode(prefix: string): string {
   const seg = () =>
     Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
@@ -929,6 +1003,7 @@ export async function addDiscountCodes(opts: {
   prefix?: string;
   maxUses?: number;
   perUserMax?: number;
+  firstCycleOnly?: boolean;
   expiresAt?: string;
   note?: string;
 }): Promise<DiscountCode[]> {
@@ -947,6 +1022,7 @@ export async function addDiscountCodes(opts: {
       pct,
       maxUses: opts.maxUses,
       perUserMax: opts.perUserMax,
+      firstCycleOnly: opts.firstCycleOnly || undefined,
       uses: 0,
       expiresAt: opts.expiresAt,
       note: opts.note,

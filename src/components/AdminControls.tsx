@@ -48,6 +48,28 @@ export function PlanControl({
   );
 }
 
+/* ---- per-user delete ---- */
+export function DeleteUser({ userId, email }: { userId: string; email: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const del = async () => {
+    if (!window.confirm(`Delete ${email}? This removes the account and its progress permanently.`)) return;
+    setBusy(true);
+    await post({ action: "deleteUser", userId });
+    setBusy(false);
+    router.refresh();
+  };
+  return (
+    <button
+      onClick={del}
+      disabled={busy}
+      className="ml-2 text-[10px] text-red-300/70 hover:text-red-300 disabled:opacity-40"
+    >
+      {busy ? "…" : "delete"}
+    </button>
+  );
+}
+
 /* ---- promo code generator ---- */
 export function GenCodes({ existing }: { existing: string[] }) {
   const [codes, setCodes] = useState<string[]>([]);
@@ -379,6 +401,7 @@ export function DiscountCodeGen() {
   const [prefix, setPrefix] = useState("SAVE");
   const [maxUses, setMaxUses] = useState("");
   const [perUser, setPerUser] = useState("");
+  const [firstCycle, setFirstCycle] = useState(false);
   const [expiresAt, setExpiresAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
@@ -395,6 +418,7 @@ export function DiscountCodeGen() {
       prefix,
       maxUses: maxUses ? Number(maxUses) : undefined,
       perUserMax: perUser ? Number(perUser) : undefined,
+      firstCycleOnly: firstCycle || undefined,
       expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
     });
     setBusy(false);
@@ -463,6 +487,15 @@ export function DiscountCodeGen() {
             className="mt-1 block w-14 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
           />
         </label>
+        <label className="flex items-end gap-1.5 pb-1 text-[10px] uppercase tracking-wide text-faint">
+          <input
+            type="checkbox"
+            checked={firstCycle}
+            onChange={(e) => setFirstCycle(e.target.checked)}
+            className="h-3.5 w-3.5 accent-emerald-400"
+          />
+          First cycle only
+        </label>
         <label className="text-[10px] uppercase tracking-wide text-faint">
           Expires
           <input
@@ -499,6 +532,7 @@ export function DiscountCodeTable({
     uses: number;
     maxUses?: number;
     perUserMax?: number;
+    firstCycleOnly?: boolean;
     expiresAt?: string;
     note?: string;
   }[];
@@ -533,7 +567,14 @@ export function DiscountCodeTable({
             return (
               <tr key={d.code} className="border-t border-line/60">
                 <td className="px-3 py-1.5 font-mono text-ink">{d.code}</td>
-                <td className="px-3 py-1.5 text-emerald-300">{d.pct}%</td>
+                <td className="px-3 py-1.5 text-emerald-300">
+                  {d.pct}%
+                  {d.firstCycleOnly && (
+                    <span className="ml-1 rounded bg-sky-400/10 px-1 py-0.5 text-[9px] font-semibold text-sky-300">
+                      1st cycle
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-1.5 text-muted">
                   {d.uses}/{d.maxUses ?? "∞"}
                   <span className="block text-[9px] text-faint">≤{d.perUserMax ?? 1}/user</span>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ScenarioRunner from "@/components/ScenarioRunner";
 import CaseSimulator from "@/components/CaseSimulator";
+import ProGate from "@/components/ProGate";
 import { PLAYGROUND_SCENARIOS, SCENARIO_CATS } from "@/lib/playground";
 import { CASE_SIMS } from "@/lib/case-sims";
 import ViewTracker from "@/components/ViewTracker";
@@ -155,7 +156,12 @@ export default async function PlaygroundPage({
           ))}
         </div>
         <div className="mt-5 rounded-2xl border border-line bg-surface/40 p-5 sm:p-6">
-          <ScenarioRunner key={activeCat} initialCat={activeCat} />
+          <ProGate
+            tool="100 hard scenarios"
+            blurb="Timed judgment calls across every AML typology — structuring, TBML, sanctions evasion, mule networks — scored with analyst-grade reasoning."
+          >
+            <ScenarioRunner key={activeCat} initialCat={activeCat} />
+          </ProGate>
         </div>
       </section>
 
@@ -168,7 +174,12 @@ export default async function PlaygroundPage({
           see the filing and rationale the case produces.
         </p>
         <div className="mt-5">
-          <CaseSimulator initialCourse={initialCourse} />
+          <ProGate
+            tool="Case file simulator"
+            blurb="Work a case the way a real analyst does — evidence lands step by step, you follow the money trail, make the call at each decision point, then see the filing and rationale."
+          >
+            <CaseSimulator initialCourse={initialCourse} />
+          </ProGate>
         </div>
       </section>
 

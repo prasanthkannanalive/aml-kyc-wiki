@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import AuthNudge from "@/components/AuthNudge";
 import FeedbackWidget from "@/components/FeedbackWidget";
+import ProExpiryBanner from "@/components/ProExpiryBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <Header />
         <AnnouncementBar />
+        <ProExpiryBanner />
         <main className="flex-1">{children}</main>
         <Footer />
         <ServiceWorkerRegister />

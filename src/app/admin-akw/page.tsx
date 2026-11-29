@@ -28,6 +28,7 @@ import {
   NavToggles,
   PinnedReadToggles,
   PlanControl,
+  DeleteUser,
   TeamSeatControl,
 } from "@/components/AdminControls";
 import { courses, featuredReads } from "@/lib/content";
@@ -639,6 +640,7 @@ export default async function AdminPage() {
                     </td>
                     <td className="py-2">
                       <PlanControl userId={u.id} plan={u.plan} />
+                      <DeleteUser userId={u.id} email={u.email} />
                     </td>
                   </tr>
                 ))}

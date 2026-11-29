@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import AlertSandbox, { type SandboxScenario } from "@/components/AlertSandbox";
+import { ProWall, isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -296,21 +298,36 @@ const SCENARIOS: SandboxScenario[] = [
   },
 ];
 
-export default function SandboxPage() {
+export default async function SandboxPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
+  // Free users get the first scenario as a taste; Pro unlocks the full set.
+  const scenarios = pro ? SCENARIOS : SCENARIOS.slice(0, 1);
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Alert Sandbox</h1>
       <p className="mt-3 text-muted">
-        Eight mock scenarios across the KYC analyst lifecycle — onboarding, UBO
-        unwrapping, alert triage and SAR writing. Read the facts, choose your
-        action, and see why.{" "}
+        {pro
+          ? `${SCENARIOS.length} mock scenarios`
+          : `First scenario free — ${SCENARIOS.length} mock scenarios`}{" "}
+        across the KYC analyst lifecycle — onboarding, UBO unwrapping, alert
+        triage and SAR writing. Read the facts, choose your action, and see
+        why.{" "}
         <Link href="/resources" className="text-emerald-400 hover:text-emerald-300">
           Need the disposition framework? →
         </Link>
       </p>
       <div className="mt-8">
-        <AlertSandbox scenarios={SCENARIOS} />
+        <AlertSandbox scenarios={scenarios} />
       </div>
+      {!pro && (
+        <div className="mt-8">
+          <ProWall
+            tool={`All ${SCENARIOS.length} sandbox scenarios`}
+            blurb="Onboarding refreshes, UBO unwrapping, alert triage and SAR writing — every disposition scored with the reasoning a senior analyst would give."
+          />
+        </div>
+      )}
       <p className="mt-8 text-sm text-faint">
         Simulated scenarios for training only — no real customer data.
       </p>

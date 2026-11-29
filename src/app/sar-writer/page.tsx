@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SarWriter from "@/components/SarWriter";
+import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -22,7 +23,12 @@ export default function SarWriterPage() {
         coverage against the model answer.
       </p>
       <div className="mt-8">
-        <SarWriter />
+        <ProGate
+          tool="SAR narrative writing"
+          blurb="Draft suspicious-activity narratives from real case briefs and get fact-coverage scoring against a model FIU-quality answer — the most-judged skill in AML work."
+        >
+          <SarWriter />
+        </ProGate>
       </div>
       <p className="mt-6 text-xs leading-5 text-faint">
         Scoring checks factual coverage (who/what/when/where/why) — it can&apos;t

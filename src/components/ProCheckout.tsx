@@ -61,6 +61,7 @@ export default function ProCheckout({
   const [dcode, setDcode] = useState("");
   const [dState, setDState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [dMsg, setDMsg] = useState("");
+  const [paidOk, setPaidOk] = useState(false);
 
   const effPct = Math.max(discountEligible ? 50 : 0, accountDiscountPct);
   const price = (base: number) => inr(base * (1 - effPct / 100));
@@ -163,6 +164,7 @@ export default function ProCheckout({
           });
           const vj = await v.json().catch(() => ({}));
           if (v.ok && vj?.ok) {
+            setPaidOk(true);
             setPayMsg("Payment successful — Pro activated!");
             router.refresh();
           } else {
@@ -283,6 +285,31 @@ export default function ProCheckout({
             >
               Pay ₹{UPI_YEARLY_INR.toLocaleString("en-IN")} yearly
             </a>
+          </div>
+        </div>
+      )}
+
+      {paidOk && (
+        <div className="mt-5 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4">
+          <p className="text-sm font-bold text-emerald-300">
+            You&apos;re in — here&apos;s where to start
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {[
+              ["Alert Sandbox", "/sandbox", "Work mock alerts and SAR decisions"],
+              ["Job Simulation", "/job-simulation", "A full scored analyst shift"],
+              ["SAR Writer", "/sar-writer", "Draft FIU-quality narratives"],
+              ["Mock Exams", "/exams", "Timed papers with module breakdowns"],
+            ].map(([label, href, desc]) => (
+              <Link
+                key={href}
+                href={href}
+                className="rounded-lg border border-emerald-400/25 bg-background/50 p-3 transition-colors hover:border-emerald-400/60"
+              >
+                <p className="text-xs font-bold text-ink">{label} →</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-muted">{desc}</p>
+              </Link>
+            ))}
           </div>
         </div>
       )}

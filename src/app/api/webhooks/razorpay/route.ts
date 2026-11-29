@@ -5,10 +5,12 @@ import {
   verifyWebhookSignature,
 } from "@/lib/razorpay";
 import {
+  clearUserDiscount,
   clearUserPlan,
   getUserByEmail,
   getUserById,
   setProUntil,
+  setTeamPurchase,
   setUserPlan,
   upsertPayment,
 } from "@/lib/db";
@@ -50,23 +52,26 @@ async function resolveEmailAndPlan(opts: {
   orderId?: string;
   subscriptionId?: string;
   notes?: Record<string, string>;
-}): Promise<{ email?: string; plan?: string; userId?: string }> {
+}): Promise<{ email?: string; plan?: string; userId?: string; seats?: string }> {
   let email = opts.notes?.email;
   let plan = opts.notes?.plan;
   let userId = opts.notes?.userId;
+  let seats = opts.notes?.seats;
   if ((!email || !plan) && opts.subscriptionId) {
     const sub = await getSubscription(opts.subscriptionId);
     email = email ?? sub?.notes?.email;
     plan = plan ?? sub?.notes?.plan;
     userId = userId ?? sub?.notes?.userId;
+    seats = seats ?? sub?.notes?.seats;
   }
   if (!email && opts.orderId) {
     const order = await getOrder(opts.orderId);
     email = email ?? order?.notes?.email;
     plan = plan ?? order?.notes?.plan;
     userId = userId ?? order?.notes?.userId;
+    seats = seats ?? order?.notes?.seats;
   }
-  return { email, plan, userId };
+  return { email, plan, userId, seats };
 }
 
 export async function POST(req: Request) {
@@ -158,6 +163,11 @@ export async function POST(req: Request) {
           (email ? await getUserByEmail(email) : undefined);
         if (target) {
           await setProUntil(target.id, subPeriodEnd(subEnt, plan ?? "monthly"));
+          // First-cycle-only discount codes end with the subscription —
+          // clear the account discount so the next sub is full price.
+          if (subEnt?.notes?.discountCode) {
+            await clearUserDiscount(target.id);
+          }
         }
       }
       return NextResponse.json({ ok: true });
@@ -167,7 +177,7 @@ export async function POST(req: Request) {
     if (event.event === "payment.captured" || event.event === "order.paid") {
       const orderId = pay?.order_id ?? orderEnt?.id;
       const subId = pay?.subscription_id;
-      const { email, plan, userId } = await resolveEmailAndPlan({
+      const { email, plan, userId, seats } = await resolveEmailAndPlan({
         orderId,
         subscriptionId: subId,
         notes: pay?.notes ?? orderEnt?.notes,
@@ -176,7 +186,14 @@ export async function POST(req: Request) {
         (userId ? await getUserById(userId) : null) ??
         (email ? await getUserByEmail(email) : undefined);
       if (target) {
-        await setUserPlan(target.id, "pro");
+        if (plan === "team") {
+          await setTeamPurchase(
+            target.id,
+            Math.max(1, Math.floor(Number(seats) || 5))
+          );
+        } else {
+          await setUserPlan(target.id, "pro");
+        }
         const planKey = plan ?? "pro";
         await upsertPayment({
           orderId: orderId ?? subId ?? `wh-${Date.now()}`,

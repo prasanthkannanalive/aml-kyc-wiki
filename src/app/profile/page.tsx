@@ -258,8 +258,12 @@ export default async function ProfilePage() {
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-line bg-surface-2/50 p-3">
             <div className="text-[10px] uppercase tracking-wide text-faint">Plan</div>
-            <div className={`mt-1 text-sm font-bold ${user.plan === "pro" ? "text-emerald-300" : "text-ink"}`}>
-              {user.plan === "pro" ? "Pro ✓" : "Free"}
+            <div className={`mt-1 text-sm font-bold ${user.plan ? "text-emerald-300" : "text-ink"}`}>
+              {user.plan === "team"
+                ? `Team${user.teamSeats ? ` · ${user.teamSeats} seats` : ""} ✓`
+                : user.plan === "pro"
+                  ? "Pro ✓"
+                  : "Free"}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-surface-2/50 p-3">

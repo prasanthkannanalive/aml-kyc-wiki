@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { createOrder, createPlan, createSubscription, razorpayEnabled } from "@/lib/razorpay";
 import {
-  createPlan,
-  createSubscription,
-  razorpayEnabled,
-} from "@/lib/razorpay";
-import { getStoredPlanId, storePlanId, upsertPayment } from "@/lib/db";
+  getDiscountByCode,
+  getStoredPlanId,
+  storePlanId,
+  upsertPayment,
+} from "@/lib/db";
 import { getCoveragePct } from "@/lib/coverage";
 
 /** Coverage % at which the milestone discount unlocks. */
@@ -19,6 +20,10 @@ const PLANS: Record<
   yearly: { inr: 7999, label: "Pro yearly", period: "yearly", totalCount: 10 },
 };
 
+const TEAM_SEAT_INR = 4999;
+const TEAM_MIN_SEATS = 5;
+const TEAM_MAX_SEATS = 500;
+
 export async function POST(req: Request) {
   if (!razorpayEnabled()) {
     return NextResponse.json(
@@ -30,7 +35,55 @@ export async function POST(req: Request) {
   if (!user) {
     return NextResponse.json({ error: "Sign in to subscribe." }, { status: 401 });
   }
-  const { plan } = (await req.json().catch(() => ({}))) as { plan?: string };
+  const { plan, seats } = (await req.json().catch(() => ({}))) as {
+    plan?: string;
+    seats?: number;
+  };
+
+  /* ---- Team checkout: one-time annual order, per-seat pricing ---- */
+  if (plan === "team") {
+    const n = Math.min(
+      TEAM_MAX_SEATS,
+      Math.max(TEAM_MIN_SEATS, Math.floor(seats ?? TEAM_MIN_SEATS))
+    );
+    const amountInr = TEAM_SEAT_INR * n;
+    try {
+      const order = await createOrder({
+        amountInr,
+        receipt: `team-${user.id.slice(0, 8)}-${Date.now()}`,
+        notes: {
+          email: user.email,
+          plan: "team",
+          seats: String(n),
+          userId: user.id,
+        },
+      });
+      await upsertPayment({
+        orderId: order.id,
+        kind: "one_time",
+        userId: user.id,
+        email: user.email,
+        amountInr,
+        plan: `team-${n}seats`,
+        status: "created",
+        source: "checkout",
+        ts: new Date().toISOString(),
+      });
+      return NextResponse.json({
+        orderId: order.id,
+        keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        plan: "team",
+        seats: n,
+        amountInr,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : "Order failed." },
+        { status: 502 }
+      );
+    }
+  }
+
   const p = plan ? PLANS[plan] : undefined;
   if (!plan || !p) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
@@ -43,6 +96,15 @@ export async function POST(req: Request) {
     const discounted = discountPct > 0;
     const amountInr = discounted ? p.inr * (1 - discountPct / 100) : p.inr;
     const planKey = discounted ? `${p.period}-d${discountPct}` : p.period;
+
+    // First-cycle-only codes: single-charge subscription that completes
+    // after one period; the discount is cleared when it completes.
+    const codeRec = user.discountCode
+      ? await getDiscountByCode(user.discountCode)
+      : null;
+    const codeWins = !!codeRec && (user.discountPct ?? 0) > milestone;
+    const firstCycleOnly = !!(codeWins && codeRec?.firstCycleOnly);
+    const totalCount = firstCycleOnly ? 1 : p.totalCount;
 
     // Reuse the cached Razorpay plan for this billing period + discount tier.
     let planId = await getStoredPlanId(planKey);
@@ -58,8 +120,13 @@ export async function POST(req: Request) {
 
     const sub = await createSubscription({
       planId,
-      totalCount: p.totalCount,
-      notes: { email: user.email, plan, userId: user.id },
+      totalCount,
+      notes: {
+        email: user.email,
+        plan,
+        userId: user.id,
+        ...(firstCycleOnly ? { discountCode: user.discountCode ?? "" } : {}),
+      },
     });
 
     await upsertPayment({

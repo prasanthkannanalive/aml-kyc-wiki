@@ -3,6 +3,7 @@ import Link from "next/link";
 import { courses } from "@/lib/content";
 import { MODULE_QUIZZES, FINAL_EXAM } from "@/lib/module-quizzes";
 import ExamSimulator, { type BankCourse } from "@/components/ExamSimulator";
+import ProGate from "@/components/ProGate";
 
 export const metadata: Metadata = {
   title: "Mock Exams — AML/KYC Wiki",
@@ -47,10 +48,15 @@ export default async function ExamsPage({
       </p>
 
       <div className="mt-8">
-        <ExamSimulator
-          courses={bank}
-          initialSlug={course && bank.some((b) => b.slug === course) ? course : ""}
-        />
+        <ProGate
+          tool="Mock exam simulator"
+          blurb="Timed, randomized papers across every course — 20 questions, 15-minute timer, 70% pass mark, per-module score breakdowns so you know exactly where to revise."
+        >
+          <ExamSimulator
+            courses={bank}
+            initialSlug={course && bank.some((b) => b.slug === course) ? course : ""}
+          />
+        </ProGate>
       </div>
 
       <p className="mt-8 text-xs leading-5 text-muted">

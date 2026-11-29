@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JobSimulation from "@/components/JobSimulation";
+import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -23,7 +24,12 @@ export default function JobSimulationPage() {
       </p>
       <ViewTracker type="search" id="job-simulation" />
       <div className="mt-10">
-        <JobSimulation />
+        <ProGate
+          tool="Job Simulation"
+          blurb="A scored analyst shift — alert triage, CDD/EDD refreshes, escalation calls and SAR filing decisions with senior-analyst feedback on every call."
+        >
+          <JobSimulation />
+        </ProGate>
       </div>
       <p className="mt-10 text-sm text-muted">
         Want to test the platform knowledge employers ask about? Try the{" "}

@@ -6,6 +6,7 @@ import {
   addProCodes,
   clearUserPlan,
   deleteDiscountCode,
+  deleteUser,
   getSiteFlags,
   setFeedbackStatus,
   setSiteFlags,
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
     prefix?: string;
     maxUses?: number;
     perUserMax?: number;
+    firstCycleOnly?: boolean;
     expiresAt?: string;
     note?: string;
     code?: string;
@@ -61,6 +63,15 @@ export async function POST(req: Request) {
         await clearUserPlan(body.userId);
       }
       return NextResponse.json({ ok: true });
+    }
+
+    case "deleteUser": {
+      if (!body.userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
+      if (body.userId === user.id) {
+        return NextResponse.json({ error: "You can't delete your own account." }, { status: 400 });
+      }
+      const ok = await deleteUser(body.userId);
+      return NextResponse.json({ ok });
     }
 
     case "genCodes": {
@@ -157,6 +168,7 @@ export async function POST(req: Request) {
         prefix: body.prefix,
         maxUses: body.maxUses,
         perUserMax: body.perUserMax,
+        firstCycleOnly: body.firstCycleOnly,
         expiresAt: body.expiresAt,
         note: body.note,
       });

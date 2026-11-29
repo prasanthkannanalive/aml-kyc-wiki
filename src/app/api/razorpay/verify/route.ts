@@ -7,7 +7,7 @@ import {
   verifyPaymentSignature,
   verifySubscriptionSignature,
 } from "@/lib/razorpay";
-import { setProUntil, setUserPlan, upsertPayment } from "@/lib/db";
+import { setProUntil, setTeamPurchase, setUserPlan, upsertPayment } from "@/lib/db";
 
 const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
 
@@ -97,14 +97,20 @@ export async function POST(req: Request) {
   if (order?.notes?.email && order.notes.email.toLowerCase() !== user.email.toLowerCase()) {
     return NextResponse.json({ error: "Order mismatch." }, { status: 403 });
   }
-  await setUserPlan(user.id, "pro");
+  const orderPlan = order?.notes?.plan ?? "pro";
+  if (orderPlan === "team") {
+    const seats = Math.max(1, Math.floor(Number(order?.notes?.seats) || 5));
+    await setTeamPurchase(user.id, seats);
+  } else {
+    await setUserPlan(user.id, "pro");
+  }
   await upsertPayment({
     orderId: razorpay_order_id,
     paymentId: razorpay_payment_id,
     userId: user.id,
     email: user.email,
     amountInr: order?.amount ? order.amount / 100 : 0,
-    plan: order?.notes?.plan ?? "pro",
+    plan: orderPlan === "team" ? `team-${order?.notes?.seats ?? "?"}seats` : orderPlan,
     kind: "one_time",
     status: "paid",
     source: "checkout",
