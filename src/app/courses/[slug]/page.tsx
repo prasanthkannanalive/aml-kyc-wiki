@@ -307,13 +307,15 @@ export default async function CoursePage({
                   .filter((c) => readable.has(c.num))
                   .map((c) => c.num);
                 const chaptersRead =
-                  !progress || moduleNums.every((n) => readNums.has(n));
+                  !!progress && moduleNums.every((n) => readNums.has(n));
                 const earlierPassed = earlierModuleQuizzesPassed(
                   progress,
                   course.slug,
                   m.num
                 );
-                const moduleDone = chaptersRead && earlierPassed;
+                // Module checks are never rendered for guests or readers who
+                // haven't finished the module — questions/answers stay server-side.
+                const moduleDone = !!progress && chaptersRead && earlierPassed;
                 const mPassed = moduleQuizPassed(progress, course.slug, m.num);
                 const nextMod = course.modules[mi + 1];
                 const nextFirst =
@@ -409,9 +411,19 @@ export default async function CoursePage({
                       <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
                         🔒
                       </span>
-                      {!chaptersRead
-                        ? `Finish all ${moduleNums.length} chapters in this module to unlock the check.`
-                        : "Pass the previous module's check first — modules unlock in order."}
+                      {!progress ? (
+                        <>
+                          Sign in and read all {moduleNums.length} chapters to
+                          unlock the module check.{" "}
+                          <Link href="/login" className="font-medium text-emerald-400 hover:underline">
+                            Sign in →
+                          </Link>
+                        </>
+                      ) : !chaptersRead ? (
+                        `Finish all ${moduleNums.length} chapters in this module to unlock the check.`
+                      ) : (
+                        "Pass the previous module's check first — modules unlock in order."
+                      )}
                     </div>
                     ))}
                   </ModuleExplorer>
