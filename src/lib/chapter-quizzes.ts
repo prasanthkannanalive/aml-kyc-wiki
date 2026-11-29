@@ -1358,4 +1358,554 @@ export const CHAPTER_QUIZZES: Record<string, ModuleQuizQuestion[]> = {
       ],
     },
   ],
+  "fraud-prevention/2.6": [
+    {
+      q: "Organisational liability for fraud typically arises when the institution:",
+      options: [
+        "Has strong internal controls",
+        "Failed to maintain reasonable security, oversight or response measures that enabled the fraud",
+        "Is the victim of the fraud",
+        "Reported the fraud to police",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — strong controls are the defence, not the liability.",
+        "Correct — liability attaches to unreasonable security practices, weak oversight, or ignoring known warnings — not to being defrauded.",
+        "Wrong — victimhood alone doesn't create liability.",
+        "Wrong — reporting is a mitigation step.",
+      ],
+    },
+    {
+      q: "The 'reasonable security' standard in fraud liability means courts look at:",
+      options: [
+        "Whether the bank guaranteed zero fraud",
+        "Whether the institution's controls were proportionate to the foreseeable risks",
+        "Whether the customer read the terms",
+        "Whether fraud was technically possible",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — no standard requires impossibility of fraud.",
+        "Correct — liability hinges on whether controls matched the foreseeable risk, not perfection.",
+        "Wrong — terms don't excuse unreasonable security.",
+        "Wrong — possibility isn't the test; reasonableness is.",
+      ],
+    },
+    {
+      q: "A bank's biggest liability exposure in fraud cases usually comes from:",
+      options: [
+        "The fraudster's sentence length",
+        "Regulatory enforcement, customer restitution and litigation over control failures",
+        "The cost of the fraudster's defence lawyer",
+        "Media coverage alone",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — criminal sentencing isn't the bank's liability.",
+        "Correct — the bank's exposure is restitution, regulatory penalties and class litigation driven by control failures.",
+        "Wrong — that's the fraudster's cost, not the institution's.",
+        "Wrong — media amplifies but doesn't create liability.",
+      ],
+    },
+  ],
+  "fraud-prevention/3.7": [
+    {
+      q: "Cheque fraud schemes like 'fake cheque overpayment' work by:",
+      options: [
+        "Stealing the cheque book",
+        "Convincing the victim to deposit a fraudulent cheque and wire back the 'excess' before it bounces",
+        "Counterfeiting bank logos only",
+        "Pushing victims to withdraw cash",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — the scheme exploits the clearing float, not physical theft.",
+        "Correct — funds appear then vanish when the cheque bounces; the victim has already wired real money.",
+        "Wrong — logo counterfeiting is one method, but the mechanism is the overpayment timing.",
+        "Wrong — the scheme ends with an outbound wire, not a withdrawal.",
+      ],
+    },
+    {
+      q: "Deposit fraud (e.g., mobile deposit capture) is dangerous because:",
+      options: [
+        "Deposits are always instant",
+        "The same physical cheque can be deposited multiple times before the first clears",
+        "Banks never verify deposits",
+        "It only works on business accounts",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — availability ≠ finality; float is the exploit window.",
+        "Correct — double-presentment during the clearing window lets fraudsters extract value repeatedly.",
+        "Wrong — banks verify, but verification can't see parallel presentments in real time.",
+        "Wrong — consumer accounts are the main target.",
+      ],
+    },
+    {
+      q: "The common thread across payment fraud types is that they exploit:",
+      options: [
+        "Strong customer authentication",
+        "Asymmetries in timing, information or trust between parties",
+        "Bank insolvency",
+        "Currency exchange rates",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — strong auth defeats most of these schemes.",
+        "Correct — every scheme exploits a gap: clearing float, verification lag, or misplaced trust.",
+        "Wrong — fraud doesn't require bank failure.",
+        "Wrong — FX is unrelated to these mechanisms.",
+      ],
+    },
+  ],
+  "fraud-prevention/4.5": [
+    {
+      q: "An effective fraud hotline's key design feature is:",
+      options: [
+        "Publishing the whistleblower's name",
+        "Anonymous or confidential reporting with clear anti-retaliation protections",
+        "Routing all reports to the CEO",
+        "Requiring written complaints only",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — anonymity protects the reporter; naming them deters reporting.",
+        "Correct — confidentiality plus anti-retaliation is what makes people actually report.",
+        "Wrong — routing to the top isn't the key; protection is.",
+        "Wrong — many reports start as tips; requiring writing suppresses them.",
+      ],
+    },
+    {
+      q: "Whistleblower protections matter for fraud programmes because:",
+      options: [
+        "They increase executive bonuses",
+        "Fear of retaliation is the main reason employees don't report suspected fraud",
+        "They reduce the need for audits",
+        "They only apply to government employees",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — compensation is unrelated.",
+        "Correct — without protection, the people closest to the fraud stay silent; that's why legal safeguards exist.",
+        "Wrong — audits complement, not replace, reporting channels.",
+        "Wrong — private-sector whistleblower protections exist in most jurisdictions.",
+      ],
+    },
+    {
+      q: "A 'tip' in fraud investigation is best treated as:",
+      options: [
+        "Proof of fraud",
+        "A lead requiring corroboration — tips are unverified allegations, not evidence",
+        " grounds for immediate termination",
+        "Something to ignore",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — tips are allegations, not proof.",
+        "Correct — investigate and corroborate; acting on unverified tips creates legal and HR risk.",
+        "Wrong — premature action on a tip is a classic wrongful-termination claim.",
+        "Wrong — ignoring credible tips misses early warning signals.",
+      ],
+    },
+  ],
+  "fraud-prevention/5.6": [
+    {
+      q: "Model risk in fraud detection arises when:",
+      options: [
+        "The fraud model is too accurate",
+        "Detection models are deployed without validation, drift unnoticed, or their limitations undocumented",
+        "Analysts use too many rules",
+        "The institution has no fraud",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — accuracy isn't the risk; unvalidated assumptions are.",
+        "Correct — models decay as fraud evolves; governance requires validation, monitoring and documented limits.",
+        "Wrong — rule count isn't model risk; validation is.",
+        "Wrong — zero fraud is implausible and not a governance state.",
+      ],
+    },
+    {
+      q: "Data quality's role in fraud detection is that poor data:",
+      options: [
+        "Makes detection easier",
+        "Creates false negatives (missed fraud) and false positives (wasted reviews) simultaneously",
+        "Only affects marketing",
+        "Has no impact on controls",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — dirty data degrades detection, not improves it.",
+        "Correct — missing fields cause misses; inconsistent formats cause false hits — data governance is a control.",
+        "Wrong — data quality directly affects control effectiveness.",
+        "Wrong — it's foundational, not incidental.",
+      ],
+    },
+    {
+      q: "Fraud programme governance requires which structure?",
+      options: [
+        "Fraud team reporting to marketing",
+        "Board/audit-committee oversight, defined risk appetite, independent validation and MI reporting",
+        "No oversight — fraud is an operational detail",
+        "Only IT involvement",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — marketing has no fraud oversight role.",
+        "Correct — governance = senior ownership, risk appetite, independent challenge and regular MI to the board.",
+        "Wrong — fraud is an enterprise risk requiring board-level attention.",
+        "Wrong — IT implements; governance spans business, risk and audit.",
+      ],
+    },
+  ],
+  "fraud-prevention/6.6": [
+    {
+      q: "'Learning from cases' in fraud programmes means:",
+      options: [
+        "Punishing the analysts involved",
+        "Systematically extracting lessons — control gaps, detection misses, process failures — into programme improvements",
+        "Archiving cases and forgetting them",
+        "Only reporting losses to insurance",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — blame culture suppresses reporting; learning requires psychological safety.",
+        "Correct — each case is data: what failed, what worked, what to change — fed back into controls.",
+        "Wrong — archived cases teach nothing.",
+        "Wrong — insurers want data too, but organisational learning is broader.",
+      ],
+    },
+    {
+      q: "Fraud loss data should be analysed by:",
+      options: [
+        "Total amount only",
+        "Typology, vector, detection stage, time-to-detect and control failure point",
+        "Customer age only",
+        "Whether the fraudster was caught",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — totals hide patterns.",
+        "Correct — multidimensional analysis reveals which vectors and control gaps actually cost money.",
+        "Wrong — demographics are context, not the analytical frame.",
+        "Wrong — apprehension isn't the programme metric; loss prevention is.",
+      ],
+    },
+    {
+      q: "A fraud case review that finds 'controls worked as designed' should still ask:",
+      options: [
+        "Nothing — move on",
+        "Whether the design itself is adequate — working controls can still be the wrong controls",
+        "Only who to blame",
+        "Whether to fire the fraudster",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — 'worked as designed' can mean the design is flawed.",
+        "Correct — effectiveness review questions the design itself, not just execution.",
+        "Wrong — blame isn't the review's purpose.",
+        "Wrong — prosecution is separate from control improvement.",
+      ],
+    },
+  ],
+  "fraud-prevention/7.7": [
+    {
+      q: "A mature fraud programme integrates which functions?",
+      options: [
+        "Only the fraud team",
+        "Prevention, detection, investigation, response, learning and governance across all business lines",
+        "Only customer service",
+        "Only law enforcement liaison",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — fraud is enterprise-wide, not a silo.",
+        "Correct — mature programmes span the full lifecycle: prevent → detect → investigate → respond → learn → govern.",
+        "Wrong — CS is one touchpoint among many.",
+        "Wrong — LE liaison is one component, not the programme.",
+      ],
+    },
+    {
+      q: "The 'three lines of defence' model for fraud assigns:",
+      options: [
+        "All fraud work to auditors",
+        "Business ownership of risk, risk/compliance oversight, and independent audit assurance",
+        "Fraud only to the fraud team",
+        "Detection only to IT",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — audit is the third line, not the whole model.",
+        "Correct — 1st line owns the risk, 2nd line oversees, 3rd line assures — shared accountability.",
+        "Wrong — fraud isn't one team's job.",
+        "Wrong — detection spans business rules, data science and operations.",
+      ],
+    },
+    {
+      q: "A fraud programme's ultimate success metric is:",
+      options: [
+        "Number of fraud cases opened",
+        "Net fraud loss reduction and customer trust — balanced against control costs and friction",
+        "Alerts generated per month",
+        "Staff hired in the fraud team",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — case volume can rise with better detection, not less fraud.",
+        "Correct — the goal is net loss reduction weighed against control cost and customer friction — a balanced scorecard.",
+        "Wrong — alert volume measures activity, not outcomes.",
+        "Wrong — headcount is input, not outcome.",
+      ],
+    },
+  ],
+  "sanctions-screening/2.6": [
+    {
+      q: "Conflicts of law in sanctions arise when:",
+      options: [
+        "Two countries ban the same thing",
+        "One jurisdiction mandates a transaction while another prohibits it — e.g., US sanctions vs EU rules",
+        "A customer holds two passports",
+        "Banks operate in only one country",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — identical bans don't conflict.",
+        "Correct — extraterritorial regimes (US secondary sanctions) can prohibit what another jurisdiction requires — a real compliance dilemma.",
+        "Wrong — passport count doesn't create legal conflict.",
+        "Wrong — multi-jurisdiction banks face this daily.",
+      ],
+    },
+    {
+      q: "When sanctions regimes conflict, institutions typically resolve by:",
+      options: [
+        "Ignoring all sanctions",
+        "Legal analysis, jurisdictional priority rules and sometimes regulator guidance or blocking statutes",
+        "Always following the strictest rule regardless of legality",
+        "Flipping a coin",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — ignoring sanctions is a violation.",
+        "Correct — conflicts require legal analysis, applicable-law determination and sometimes government licences or blocking-statute protections.",
+        "Wrong — 'strictest' isn't always lawful where you operate.",
+        "Wrong — decisions need documented legal reasoning, not chance.",
+      ],
+    },
+    {
+      q: "Blocking statutes (e.g., EU/Iran blocking regulation) exist to:",
+      options: [
+        "Help sanctioned entities evade detection",
+        "Prohibit compliance with certain foreign sanctions, protecting EU operators from extraterritorial measures",
+        "Ban all US banks from Europe",
+        "Replace national sanctions law",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — they protect legitimate operators, not evasion.",
+        "Correct — blocking statutes nullify specified foreign sanctions within the bloc, creating direct conflict with US measures.",
+        "Wrong — they don't ban anyone; they regulate compliance behaviour.",
+        "Wrong — they coexist with, not replace, domestic regimes.",
+      ],
+    },
+  ],
+  "sanctions-screening/3.6": [
+    {
+      q: "In correspondent banking, sanctions risk concentrates because:",
+      options: [
+        "Correspondents only serve domestic clients",
+        "The correspondent processes another bank's customers with limited visibility into underlying parties",
+        "SWIFT messages contain no names",
+        "Correspondent relationships are unregulated",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — correspondents serve foreign banks' clients, not just domestic.",
+        "Correct — nested exposure: you may clear transactions for parties several banks removed, relying on downstream controls.",
+        "Wrong — messages carry names/identifiers; the issue is limited context.",
+        "Wrong — correspondents are heavily regulated, often with enhanced obligations.",
+      ],
+    },
+    {
+      q: "Financial messaging systems (SWIFT etc.) matter for sanctions because:",
+      options: [
+        "They are untraceable",
+        "They carry payment data that screening must intercept — disconnection is itself a sanctions tool",
+        "They only handle cash",
+        "They are exempt from all regulation",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — messages are logged and auditable.",
+        "Correct — payment instructions flow through messaging networks; screening at the messaging/payment layer is a key control, and disconnection is an enforcement lever.",
+        "Wrong — they transmit electronic payment data.",
+        "Wrong — messaging providers face their own obligations.",
+      ],
+    },
+    {
+      q: "Nested correspondent chains increase sanctions risk primarily through:",
+      options: [
+        "Faster payment speeds",
+        "Opacity — each intermediary sees less of the underlying customer and transaction purpose",
+        "Lower fees",
+        "Better documentation",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — speed is irrelevant to the risk mechanism.",
+        "Correct — each hop strips context; by the time a payment reaches you, the beneficial parties may be invisible.",
+        "Wrong — cost isn't the risk factor.",
+        "Wrong — chains typically degrade, not improve, documentation.",
+      ],
+    },
+  ],
+  "sanctions-screening/4.7": [
+    {
+      q: "What screening CANNOT see is best described as:",
+      options: [
+        "Names on sanctions lists",
+        "Sanctioned parties using unlisted aliases, front companies, intermediaries or non-obvious ownership structures",
+        "Exact date of birth matches",
+        "Country of incorporation",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — listed names are exactly what screening catches.",
+        "Correct — screening matches data against lists; it cannot detect actors who deliberately hide behind unlisted entities.",
+        "Wrong — DOB is a standard matching attribute.",
+        "Wrong — jurisdiction is visible data.",
+      ],
+    },
+    {
+      q: "The 'denominator problem' in sanctions screening refers to:",
+      options: [
+        "Too few names on lists",
+        "The vast number of false positives generated when fuzzy matching a large customer base against lists",
+        "Missing birth dates",
+        "Slow screening software",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — lists aren't the problem; match volume is.",
+        "Correct — fuzzy name matching at scale produces overwhelming false-positive volumes that bury real hits.",
+        "Wrong — missing attributes reduce matches, not create them.",
+        "Wrong — speed isn't the conceptual issue.",
+      ],
+    },
+    {
+      q: "Screening's blind spot around ownership means institutions must supplement with:",
+      options: [
+        "Nothing — lists cover everything",
+        "Beneficial ownership data, adverse media, PEP screening and ongoing monitoring",
+        "Only credit checks",
+        "Customer questionnaires alone",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — lists alone miss structured evasion.",
+        "Correct — ownership resolution plus media/PEP monitoring catches what name-matching can't.",
+        "Wrong — creditworthiness says nothing about sanctions exposure.",
+        "Wrong — self-declared questionnaires are weak evidence for sanctioned ownership.",
+      ],
+    },
+  ],
+  "sanctions-screening/5.6": [
+    {
+      q: "The most common reason screening misses real sanctions exposure is:",
+      options: [
+        "Sanctioned parties always use their real names",
+        "Data quality gaps — missing identifiers, transliteration variants, incomplete customer records",
+        "Screening runs too frequently",
+        "Lists are updated too often",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — sanctioned actors routinely obscure identifiers.",
+        "Correct — misses usually come from poor input data: name variants, missing DOB/nationality, stale records.",
+        "Wrong — frequency isn't the issue; data quality is.",
+        "Wrong — frequent updates help; they don't cause misses.",
+      ],
+    },
+    {
+      q: "Payment-screening misses happen most often at:",
+      options: [
+        "The onboarding stage only",
+        "The transaction stage — where counterparty details are incomplete or payments route through intermediaries",
+        "The marketing stage",
+        "Annual audit time",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — onboarding screening is just the start.",
+        "Correct — real-time payment screening faces incomplete counterparty data and intermediary opacity — the hardest point to catch.",
+        "Wrong — marketing is irrelevant.",
+        "Wrong — audits review controls, not intercept payments.",
+      ],
+    },
+    {
+      q: "Reducing screening misses requires investment in:",
+      options: [
+        "More customer-facing staff",
+        "Data quality, list coverage (all relevant regimes), fuzzy-match tuning and retrospective screening",
+        "Longer customer forms",
+        "Fewer alerts",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — headcount doesn't fix data gaps.",
+        "Correct — misses shrink via better data, comprehensive lists, calibrated matching and retroactive re-screening.",
+        "Wrong — form length isn't the lever.",
+        "Wrong — fewer alerts usually means more misses, not fewer.",
+      ],
+    },
+  ],
+  "sanctions-screening/6.6": [
+    {
+      q: "When a sanctions match is confirmed as real, the required response is:",
+      options: [
+        "Continue the relationship normally",
+        "Freeze/block per the applicable regime, prohibit dealings and report to the authority",
+        "Ask the customer to explain themselves",
+        "Wait for a court order before acting",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — confirmed matches require immediate restrictive action.",
+        "Correct — freeze/block, cease dealings, and report within the regime's timelines — strict liability applies.",
+        "Wrong — customer explanation doesn't cure a true match.",
+        "Wrong — blocking obligations are immediate; court orders follow investigation.",
+      ],
+    },
+    {
+      q: "A 'true positive' sanctions match must be distinguished from a false positive by:",
+      options: [
+        "Guessing based on the name",
+        "Documented due diligence — verifying identity against authoritative data before deciding",
+        "Asking the counterparty politely",
+        "Ignoring minor differences",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — name similarity alone doesn't confirm identity.",
+        "Correct — true/false determination requires documented verification: DOB, nationality, addresses, corporate structure.",
+        "Wrong — self-reporting isn't verification.",
+        "Wrong — 'minor differences' is exactly where false positives hide.",
+      ],
+    },
+    {
+      q: "The escalation path for a confirmed match typically ends with:",
+      options: [
+        "A warning letter to the customer",
+        "Blocking, reporting to the FIU/OFAC-equivalent, and potentially law-enforcement referral",
+        "Closing the file quietly",
+        "Transferring to another bank",
+      ],
+      answer: 1,
+      explain: [
+        "Wrong — warnings don't satisfy blocking/reporting duties.",
+        "Correct — confirmed matches trigger freeze, mandatory reporting and possible LE involvement.",
+        "Wrong — quiet closure violates reporting obligations.",
+        "Wrong — transferring exposure isn't a compliance response.",
+      ],
+    },
+  ],
 };

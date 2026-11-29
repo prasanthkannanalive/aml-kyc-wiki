@@ -17,9 +17,11 @@ function memberStats(uid: string, progress: Record<string, Record<string, string
   const p = progress[uid] ?? {};
   const chapters = Object.keys(p).filter((k) => k.startsWith("chapter:")).length;
   const done = Object.keys(p).filter((k) => k.startsWith("done:")).length;
+  const checks = Object.keys(p).filter((k) => k.startsWith("quizpass:")).length;
+  const exams = Object.keys(p).filter((k) => k.startsWith("passed:")).length;
   const times = Object.values(p).filter((v) => typeof v === "string").map(Date.parse);
   const last = times.length ? new Date(Math.max(...times)).toISOString().slice(0, 10) : "—";
-  return { name: nameFor.get(uid) ?? `Reader ${uid.slice(0, 6)}`, chapters, done, last };
+  return { name: nameFor.get(uid) ?? `Reader ${uid.slice(0, 6)}`, chapters, done, checks, exams, last };
 }
 
 export default async function TeamsPage() {
@@ -101,7 +103,8 @@ export default async function TeamsPage() {
                       <tr className="border-b border-line/60 text-left text-[10px] uppercase tracking-wide text-muted">
                         <th className="px-5 py-2.5 font-medium">Member</th>
                         <th className="px-5 py-2.5 text-right font-medium">Chapters read</th>
-                        <th className="px-5 py-2.5 text-right font-medium">Lessons done</th>
+                        <th className="px-5 py-2.5 text-right font-medium">Checks cleared</th>
+                        <th className="px-5 py-2.5 text-right font-medium">Exams passed</th>
                         <th className="px-5 py-2.5 text-right font-medium">Last active</th>
                       </tr>
                     </thead>
@@ -110,7 +113,11 @@ export default async function TeamsPage() {
                         <tr key={i} className="hover:bg-surface-2/40">
                           <td className="px-5 py-3 font-medium text-ink">{m.name}</td>
                           <td className="px-5 py-3 text-right font-mono text-body">{m.chapters}</td>
-                          <td className="px-5 py-3 text-right font-mono text-muted">{m.done}</td>
+                          <td className="px-5 py-3 text-right font-mono text-muted">
+                            {m.checks}
+                            {m.done > 0 && <span className="text-faint"> · {m.done} lessons</span>}
+                          </td>
+                          <td className="px-5 py-3 text-right font-mono text-muted">{m.exams || "—"}</td>
                           <td className="px-5 py-3 text-right font-mono text-xs text-muted">{m.last}</td>
                         </tr>
                       ))}

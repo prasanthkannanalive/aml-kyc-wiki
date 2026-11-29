@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bumpStat, recordProgress } from "@/lib/db";
+import { bumpStat, hitRateLimit, recordProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge"]);
 
 export async function POST(req: NextRequest) {
   try {
+    // Loose per-IP cap — page views are chatty, but scripted stat inflation isn't.
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const rl = await hitRateLimit(`track:${ip}`, 300, 60);
+    if (!rl.allowed) {
+      return NextResponse.json({ ok: false }, { status: 429 });
+    }
     const { type, id } = await req.json();
     if (typeof type !== "string" || !ALLOWED.has(type) || typeof id !== "string") {
       return NextResponse.json({ ok: false }, { status: 400 });
