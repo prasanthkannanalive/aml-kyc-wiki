@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-const SKIP_PATHS = ["/login", "/signup", "/admin"];
+const SKIP_PATHS = ["/login", "/signup", "/admin-akw"];
 
 export default function FeedbackWidget() {
   const pathname = usePathname();

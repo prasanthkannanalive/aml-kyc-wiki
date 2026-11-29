@@ -355,7 +355,7 @@ export default async function ProfilePage() {
       {isAdminEmail(user.email) && (
         <p className="mt-8 text-center">
           <Link
-            href="/admin"
+            href="/admin-akw"
             className="text-xs font-medium text-amber-300 hover:underline"
           >
             ⚙ Admin dashboard →

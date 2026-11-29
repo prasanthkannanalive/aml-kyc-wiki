@@ -1,6 +1,9 @@
 // Admin access — emails listed in ADMIN_EMAILS (comma-separated) plus the
 // site owner's contact address by default.
-const DEFAULT_ADMINS = ["prasanthkannanlive@gmail.com"];
+const DEFAULT_ADMINS = [
+  "admin@aml-kyc-wiki",
+  "prasanthkannanlive@gmail.com",
+];
 
 export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;

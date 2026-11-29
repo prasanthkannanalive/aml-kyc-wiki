@@ -77,7 +77,7 @@ export default function AuthLayout({
         Your progress syncs to your account across devices.
       </p>
       <p className="mt-2 text-center text-[11px] text-faint/60">
-        <Link href="/admin" className="underline-offset-2 hover:text-muted hover:underline">
+        <Link href="/admin-akw" className="underline-offset-2 hover:text-muted hover:underline">
           Admin dashboard
         </Link>
       </p>
