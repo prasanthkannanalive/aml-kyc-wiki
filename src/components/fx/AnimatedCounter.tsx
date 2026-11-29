@@ -15,6 +15,7 @@ export default function AnimatedCounter({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [val, setVal] = useState(0);
+  const [go, setGo] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -24,6 +25,7 @@ export default function AnimatedCounter({
 
     let raf = 0;
     const run = () => {
+      setGo(true);
       const start = performance.now();
       const tick = (now: number) => {
         const p = Math.min((now - start) / DURATION, 1);
@@ -53,9 +55,11 @@ export default function AnimatedCounter({
     };
   }, [to]);
 
+  // SSR and pre-animation render the real value — never a misleading 0.
+  const shown = go ? val : to;
   return (
     <span ref={ref}>
-      {format === "locale" ? val.toLocaleString() : val}
+      {format === "locale" ? shown.toLocaleString() : shown}
     </span>
   );
 }
