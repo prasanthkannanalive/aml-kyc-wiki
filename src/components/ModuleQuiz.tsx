@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import QuizDebrief from "@/components/QuizDebrief";
 import { quizKey } from "@/lib/quiz-key";
@@ -13,10 +14,14 @@ export default function ModuleQuiz({
   moduleTitle,
   questions,
   trackId,
+  nextHref,
+  nextLabel = "Move on",
 }: {
   moduleTitle: string;
   questions: QuizQuestion[];
   trackId?: string;
+  nextHref?: string;
+  nextLabel?: string;
 }) {
   const [picked, setPicked] = useState<(number | null)[]>(
     () => questions.map(() => null)
@@ -161,6 +166,14 @@ export default function ModuleQuiz({
                   : " — revisit the chapters before continuing"}
             </motion.span>
           </AnimatePresence>
+        )}
+        {submitted && score >= questions.length * 0.6 && nextHref && (
+          <Link
+            href={nextHref}
+            className="ml-auto rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            {nextLabel} →
+          </Link>
         )}
         {submitted && (
           <button

@@ -293,6 +293,23 @@ export default async function CoursePage({
               {course.modules.map((m, mi) => {
                 const quizQuestions =
                   m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num];
+                // Module check unlocks once every readable chapter is read
+                // (guests can't be tracked, so the check stays open for them).
+                const moduleNums = m.chapters
+                  .filter((c) => readable.has(c.num))
+                  .map((c) => c.num);
+                const moduleDone =
+                  !progress || moduleNums.every((n) => readNums.has(n));
+                const nextMod = course.modules[mi + 1];
+                const nextFirst =
+                  nextMod?.chapters.find((c) => readable.has(c.num)) ??
+                  nextMod?.chapters[0];
+                const nextHref = nextFirst
+                  ? `/courses/${course.slug}/chapters/${nextFirst.num}`
+                  : "/courses";
+                const nextLabel = nextMod
+                  ? `Move to Module ${nextMod.num}`
+                  : "Course complete — browse more";
                 const modChapters = m.chapters.map((ch) => ({
                   num: ch.num,
                   title: ch.title,
@@ -349,9 +366,10 @@ export default async function CoursePage({
                       </li>
                     ))}
                   </ul>
-                  {quizQuestions && quizQuestions.length > 0 && (
-                    <details className="mt-4 rounded-lg border border-line/60">
-                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                  {quizQuestions && quizQuestions.length > 0 &&
+                    (moduleDone ? (
+                    <details className="mt-4 rounded-lg border border-emerald-400/30">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200 [&::-webkit-details-marker]:hidden">
                         <span>📝</span>
                         Module {m.num} check — {quizQuestions.length} questions
                         <span className="ml-auto text-faint">▸</span>
@@ -361,10 +379,19 @@ export default async function CoursePage({
                           moduleTitle={m.title}
                           questions={quizQuestions}
                           trackId={`${course.slug}/m${m.num}`}
+                          nextHref={nextHref}
+                          nextLabel={nextLabel}
                         />
                       </div>
                     </details>
-                  )}
+                    ) : (
+                    <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-line/60 px-4 py-3 text-xs text-muted">
+                      <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
+                        🔒
+                      </span>
+                      Finish all {moduleNums.length} chapters in this module to unlock the check.
+                    </div>
+                    ))}
                   </ModuleExplorer>
                 </div>
                 );
