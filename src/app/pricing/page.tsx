@@ -148,6 +148,12 @@ export default async function PricingPage() {
         ))}
       </div>
 
+      <p className="mt-4 text-center text-xs text-faint">
+        USD prices shown for reference — checkout is in INR via Razorpay
+        (₹999/mo ≈ $12, ₹7,999/yr ≈ $96). International cards are accepted and
+        your bank converts at its own rate.
+      </p>
+
       <ProCheckout
         discountEligible={discountEligible}
         coveragePct={coveragePct}

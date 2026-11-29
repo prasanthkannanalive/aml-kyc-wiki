@@ -7,6 +7,7 @@ export default function TeamManager() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [seats, setSeats] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -21,7 +22,13 @@ export default function TeamManager() {
       });
       const d = await r.json();
       if (!d.ok) {
-        setErr(d.error === "not-found" ? "No team with that code." : "Something went wrong.");
+        setErr(
+          d.error === "not-found"
+            ? "No team with that code."
+            : d.error === "full"
+              ? "That team is full — ask the admin for another seat."
+              : "Something went wrong."
+        );
         return;
       }
       router.refresh();
@@ -42,9 +49,16 @@ export default function TeamManager() {
           maxLength={60}
           className="mt-3 w-full rounded-lg border border-line bg-background/60 px-3 py-2 text-sm text-ink placeholder:text-faint"
         />
+        <input
+          value={seats}
+          onChange={(e) => setSeats(e.target.value.replace(/\D/g, ""))}
+          placeholder="Seat limit (optional)"
+          inputMode="numeric"
+          className="mt-2 w-full rounded-lg border border-line bg-background/60 px-3 py-2 text-sm text-ink placeholder:text-faint"
+        />
         <button
           disabled={busy}
-          onClick={() => post({ action: "create", name })}
+          onClick={() => post({ action: "create", name, seatLimit: seats })}
           className="mt-3 w-full rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300 disabled:opacity-40"
         >
           Create team

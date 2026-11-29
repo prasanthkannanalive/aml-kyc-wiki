@@ -201,7 +201,8 @@ export default async function Home() {
         <ScrollReveal>
         <h2 className="text-2xl font-bold tracking-tight">Learn by doing</h2>
         <p className="mt-2 text-sm text-muted">
-          Interactive tools, simulations, vendor landscape and daily games — not just reading.
+          Interactive tools, simulations, vendor landscape and daily games — not just reading.{" "}
+          <span className="text-emerald-400">No account needed — try them right now.</span>
         </p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {[

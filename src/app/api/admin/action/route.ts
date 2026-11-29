@@ -9,6 +9,8 @@ import {
   getSiteFlags,
   setFeedbackStatus,
   setSiteFlags,
+  getTeams,
+  saveTeams,
   setUserPlan,
 } from "@/lib/db";
 
@@ -45,6 +47,8 @@ export async function POST(req: Request) {
     expiresAt?: string;
     note?: string;
     code?: string;
+    teamId?: string;
+    seatLimit?: number;
   };
 
   switch (body.action) {
@@ -163,6 +167,21 @@ export async function POST(req: Request) {
       }
       const ok = await deleteDiscountCode(body.code);
       return NextResponse.json({ ok });
+    }
+
+    case "setTeamSeats": {
+      if (!body.teamId) {
+        return NextResponse.json({ error: "teamId required" }, { status: 400 });
+      }
+      const teams = await getTeams();
+      const t = teams.find((x) => x.id === body.teamId);
+      if (!t) return NextResponse.json({ error: "Team not found." }, { status: 404 });
+      t.seatLimit =
+        typeof body.seatLimit === "number" && body.seatLimit >= 1
+          ? Math.min(Math.floor(body.seatLimit), 500)
+          : undefined;
+      await saveTeams(teams);
+      return NextResponse.json({ ok: true, seatLimit: t.seatLimit ?? null });
     }
 
     default:

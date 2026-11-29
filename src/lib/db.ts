@@ -454,6 +454,8 @@ export interface TeamRecord {
   createdBy: string;
   createdAt: string;
   members: string[]; // user ids
+  /** max members; undefined = unlimited */
+  seatLimit?: number;
 }
 
 const TEAM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

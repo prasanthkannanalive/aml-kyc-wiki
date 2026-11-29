@@ -76,7 +76,9 @@ export default async function TeamsPage() {
                     <div>
                       <h2 className="font-semibold text-ink">{team.name}</h2>
                       <p className="mt-0.5 text-xs text-muted">
-                        {members.length} member{members.length === 1 ? "" : "s"} · {totalChapters} chapters read collectively
+                        {members.length}
+                        {team.seatLimit ? `/${team.seatLimit}` : ""} member
+                        {members.length === 1 ? "" : "s"} · {totalChapters} chapters read collectively
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

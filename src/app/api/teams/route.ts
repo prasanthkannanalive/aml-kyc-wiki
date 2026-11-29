@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ ok: false, error: "auth" }, { status: 401 });
 
-    const { action, name, code } = await req.json();
+    const { action, name, code, seatLimit } = await req.json();
     const teams = await getTeams();
 
     if (action === "create") {
@@ -21,6 +21,10 @@ export async function POST(req: NextRequest) {
         createdBy: user.id,
         createdAt: new Date().toISOString(),
         members: [user.id],
+        seatLimit:
+          Number(seatLimit) >= 1
+            ? Math.min(Math.floor(Number(seatLimit)), 500)
+            : undefined,
       };
       teams.push(team);
       await saveTeams(teams);
@@ -31,6 +35,9 @@ export async function POST(req: NextRequest) {
       const c = typeof code === "string" ? code.trim().toUpperCase() : "";
       const team = teams.find((t) => t.code === c);
       if (!team) return NextResponse.json({ ok: false, error: "not-found" }, { status: 404 });
+      if (team.seatLimit && team.members.length >= team.seatLimit) {
+        return NextResponse.json({ ok: false, error: "full" }, { status: 409 });
+      }
       if (!team.members.includes(user.id)) {
         team.members.push(user.id);
         await saveTeams(teams);

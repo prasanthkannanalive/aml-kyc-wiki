@@ -27,6 +27,7 @@ import {
   NavToggles,
   PinnedReadToggles,
   PlanControl,
+  TeamSeatControl,
 } from "@/components/AdminControls";
 import { courses, featuredReads } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
@@ -176,6 +177,47 @@ export default async function AdminPage() {
         {stat("Quiz submits", quizAttempts)}
         {stat("New feedback", newFeedback, `${feedback.length} total`)}
       </div>
+
+      {/* conversion funnel */}
+      {(() => {
+        const readerIds = Object.keys(progress).length;
+        const engagedEvents = Object.entries(stats)
+          .filter(([k]) => /^(sandbox|sim|arcade|quiz|exam|challenge):/.test(k))
+          .reduce((s, [, v]) => s + v, 0);
+        const stages = [
+          { label: "Signups", value: users.length, note: "accounts created" },
+          { label: "Readers", value: readerIds, note: "≥1 chapter tracked" },
+          { label: "Active 7d", value: activeUsers7d, note: "signed in this week" },
+          { label: "Interactive events", value: engagedEvents, note: "sandbox/sim/quiz/arcade/challenge" },
+          { label: "Pro / Team", value: proUsers.length, note: "paid or comped plans" },
+          { label: "Paid", value: paidPayments.length, note: `₹${collectedInr.toLocaleString("en-IN")} collected` },
+        ];
+        const max = Math.max(...stages.map((s) => s.value), 1);
+        return (
+          <section className="mt-6 rounded-2xl border border-line bg-surface/50 p-5">
+            <h2 className="text-base font-bold text-ink">Conversion funnel</h2>
+            <p className="mt-1 text-[11px] text-faint">
+              Signups → reading → weekly actives → interactive engagement → paid plans → completed payments.
+            </p>
+            <div className="mt-4 space-y-2.5">
+              {stages.map((s) => (
+                <div key={s.label} className="flex items-center gap-3">
+                  <span className="w-36 shrink-0 text-xs text-muted">{s.label}</span>
+                  <div className="h-5 flex-1 overflow-hidden rounded-md bg-surface">
+                    <div
+                      className="flex h-full items-center rounded-md bg-gradient-to-r from-emerald-500/70 to-emerald-400/50 px-2"
+                      style={{ width: `${Math.max(2, (s.value / max) * 100)}%` }}
+                    >
+                      <span className="font-mono text-[10px] font-bold text-zinc-950">{s.value.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <span className="w-40 shrink-0 text-right text-[10px] text-faint">{s.note}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* revenue */}
       <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
@@ -400,7 +442,11 @@ export default async function AdminPage() {
               >
                 <span className="font-medium text-ink">{t.name}</span>
                 <span className="font-mono text-emerald-300">{t.code}</span>
-                <span className="text-muted">{t.members.length} members</span>
+                <span className="text-muted">
+                  {t.members.length}
+                  {t.seatLimit ? `/${t.seatLimit}` : ""} members
+                </span>
+                <TeamSeatControl teamId={t.id} seatLimit={t.seatLimit} />
                 <span className="font-mono text-[10px] text-faint">
                   {new Date(t.createdAt).toLocaleDateString()}
                 </span>

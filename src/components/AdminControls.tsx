@@ -545,3 +545,41 @@ export function DiscountCodeTable({
     </div>
   );
 }
+
+/* ---- team seat limits ---- */
+export function TeamSeatControl({
+  teamId,
+  seatLimit,
+}: {
+  teamId: string;
+  seatLimit?: number;
+}) {
+  const router = useRouter();
+  const [val, setVal] = useState(seatLimit?.toString() ?? "");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const n = val.trim() === "" ? 0 : Number(val);
+    await post({ action: "setTeamSeats", teamId, seatLimit: n > 0 ? n : undefined });
+    setBusy(false);
+    router.refresh();
+  };
+  return (
+    <span className="inline-flex items-center gap-1">
+      <input
+        value={val}
+        onChange={(e) => setVal(e.target.value.replace(/\D/g, ""))}
+        placeholder="∞"
+        inputMode="numeric"
+        className="w-12 rounded border border-line bg-surface px-1.5 py-0.5 text-center font-mono text-[10px] text-ink"
+      />
+      <button
+        onClick={save}
+        disabled={busy}
+        className="rounded border border-line px-1.5 py-0.5 text-[10px] text-muted hover:text-ink disabled:opacity-40"
+      >
+        set
+      </button>
+    </span>
+  );
+}
