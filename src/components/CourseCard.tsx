@@ -12,7 +12,12 @@ export default function CourseCard({ course, liveReads }: { course: Course; live
         <span className="rounded-md bg-emerald-400/10 px-2 py-0.5 text-xs font-medium text-emerald-300">
           {course.code}
         </span>
-        <span className="text-xs text-muted">{course.level}</span>
+        <span className="flex items-center gap-2">
+          <span className="rounded-md border border-line px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
+            Free to read
+          </span>
+          <span className="text-xs text-muted">{course.level}</span>
+        </span>
       </div>
       <h3 className="mt-4 text-lg font-semibold leading-snug text-ink group-hover:text-emerald-300">
         {course.title}

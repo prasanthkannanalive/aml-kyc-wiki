@@ -1548,31 +1548,31 @@ export const interviewSections: InterviewSection[] = [
 
 export const featuredReads = [
   {
-    title: "Why TF Is Not Money Laundering",
-    course: "Counter-Terrorist Financing",
-    courseSlug: "counter-terrorist-financing",
-    mins: 13,
-    tag: "Most read this week",
-    blurb:
-      "TF runs in the opposite direction, moves sums too small to trip a threshold, and frequently uses money that was never criminal in the first place.",
-  },
-  {
-    title: "The Fifty Percent Rule",
-    course: "Sanctions Screening",
-    courseSlug: "sanctions-screening",
-    mins: 11,
-    tag: "Essential reading",
-    blurb:
-      "Entities owned 50% or more by designated persons are treated as designated — even though they appear on no list.",
-  },
-  {
-    title: "Hawala and Informal Value Transfer",
+    title: "The Scale Problem",
     course: "Counter-Terrorist Financing",
     courseSlug: "counter-terrorist-financing",
     mins: 12,
+    tag: "Most read this week",
+    blurb:
+      "A whole attack network can be funded with less money than a single mid-size fraud — which is why volume-based monitoring misses it.",
+  },
+  {
+    title: "Source of Wealth vs Source of Funds",
+    course: "KYC/CDD & TM Analyst",
+    courseSlug: "kyc-cdd-tm-analyst",
+    mins: 13,
+    tag: "Essential reading",
+    blurb:
+      "Two different questions analysts constantly confuse — one asks where the money came from, the other asks how the customer got rich.",
+  },
+  {
+    title: "Cash Couriers and Bulk Cash",
+    course: "Counter-Terrorist Financing",
+    courseSlug: "counter-terrorist-financing",
+    mins: 10,
     tag: "Deep dive",
     blurb:
-      "Value moves on trust, not on wire transfers — which is exactly why transaction monitoring misses it.",
+      "The oldest channel in the book — physical movement of currency across borders, and the declaration thresholds that barely scratch it.",
   },
   {
     title: "Unwrapping UBO Chains",

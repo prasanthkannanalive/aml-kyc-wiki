@@ -126,6 +126,7 @@ export default function UboGraph() {
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        disableKeyboardA11y
         zoomOnScroll={false}
         zoomOnPinch={false}
         panOnDrag={false}

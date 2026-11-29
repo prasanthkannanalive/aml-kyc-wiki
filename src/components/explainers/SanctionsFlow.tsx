@@ -103,6 +103,7 @@ export default function SanctionsFlow() {
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        disableKeyboardA11y
         zoomOnScroll={false}
         zoomOnPinch={false}
         panOnDrag={false}

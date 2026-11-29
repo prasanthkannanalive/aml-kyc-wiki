@@ -16,8 +16,10 @@ import { disciplines } from "@/lib/disciplines";
 export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
-  const featured = courses.filter(
-    (c) => c.featured || flags.featuredCourses.includes(c.slug)
+  const pinned = new Set(flags.featuredCourses);
+  const courseOrder = [...courses].sort(
+    (a, b) =>
+      Number(b.featured || pinned.has(b.slug)) - Number(a.featured || pinned.has(a.slug))
   );
   const orderedReads = [...featuredReads].sort((a, b) => {
     const pa = flags.pinnedReads.includes(a.courseSlug) ? 0 : 1;
@@ -102,6 +104,10 @@ export default async function Home() {
               {t(lang, "hero.tour")}
             </Link>
           </div>
+          <p className="mt-5 text-xs text-faint">
+            Built by AML/KYC &amp; crypto-fraud practitioners · every course free
+            to read — Pro unlocks simulations, exams &amp; tools
+          </p>
           <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-4">
             {[
               { n: courses.length, l: t(lang, "home.stats.courses") },
@@ -260,7 +266,7 @@ export default async function Home() {
             {t(lang, "home.courses.sub")}
           </p>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {featured.map((c) => (
+            {courseOrder.map((c) => (
               <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} />
             ))}
           </div>

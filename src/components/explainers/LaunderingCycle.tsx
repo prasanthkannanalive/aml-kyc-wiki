@@ -83,6 +83,7 @@ export default function LaunderingCycle() {
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        disableKeyboardA11y
         zoomOnScroll={false}
         zoomOnPinch={false}
         panOnDrag={false}
