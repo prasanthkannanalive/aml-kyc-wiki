@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (user) {
       if (type === "chapter") await recordProgress(user.id, `chapter:${id}`);
       if (type === "complete") await recordProgress(user.id, `done:${id}`);
-      if (type === "quizpass") await recordProgress(user.id, `quizpass:${id}`);
+      // quizpass progress is recorded only by /api/quiz/submit after server-side scoring.
       if (type === "exam") await recordProgress(user.id, `passed:${id}`);
     }
 

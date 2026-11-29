@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import QuizDebrief from "@/components/QuizDebrief";
 import { quizKey } from "@/lib/quiz-key";
@@ -30,30 +30,24 @@ export default function ChapterQuiz({
     questions.map(() => null)
   );
   const [submitted, setSubmitted] = useState(alreadyPassed);
-  const passPosted = useRef(alreadyPassed);
 
   const score = picked.filter((p, i) => p === questions[i].answer).length;
   const allAnswered = picked.every((p) => p !== null);
   const needed = Math.ceil(questions.length * CHAPTER_QUIZ_PASS_RATIO);
   const passed = score >= needed;
 
-  // Record the pass server-side once, when the threshold is first reached.
-  useEffect(() => {
-    if (!submitted || !passed || passPosted.current) return;
-    passPosted.current = true;
-    fetch("/api/track", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "quizpass",
-        id: chapterQuizKey(slug, num),
-      }),
-    }).catch(() => {});
-  }, [submitted, passed, slug, num]);
-
   const submit = () => {
     if (!allAnswered || submitted) return;
     setSubmitted(true);
+    // Server scores the answers and records the pass — the client can't forge it.
+    fetch("/api/quiz/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        key: chapterQuizKey(slug, num),
+        answers: picked,
+      }),
+    }).catch(() => {});
     fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -189,7 +183,6 @@ export default function ChapterQuiz({
             onClick={() => {
               setPicked(questions.map(() => null));
               setSubmitted(false);
-              passPosted.current = false;
             }}
             className="text-xs font-medium text-muted underline-offset-2 hover:text-ink hover:underline"
           >
