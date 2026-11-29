@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TYPOLOGY_GROUPS } from "@/lib/typologies";
 import { glossary } from "@/lib/content";
+import LaunderingFlow from "@/components/fx/LaunderingFlow";
+import { getLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Typologies Cheat Sheet — ML, Fraud & Sanctions Evasion",
@@ -9,7 +11,8 @@ export const metadata: Metadata = {
     "Every major money-laundering, fraud and sanctions-evasion typology in one place — how each works, what an analyst sees, and the quick-review version of the terms that come up in interviews and exams.",
 };
 
-export default function TypologiesPage() {
+export default async function TypologiesPage() {
+  const lang = await getLang();
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
@@ -23,6 +26,16 @@ export default function TypologiesPage() {
         what an analyst actually sees. Use it for interview prep, exam review,
         or the 30-second version before a case.
       </p>
+
+      <div className="mt-10">
+        <h2 className="text-lg font-bold text-ink">The laundering cycle, animated</h2>
+        <p className="mt-1 text-sm text-muted">
+          Placement, layering, integration — watch how dirty money moves before you read the typologies.
+        </p>
+        <div className="mt-4">
+          <LaunderingFlow lang={lang} />
+        </div>
+      </div>
 
       {/* typology groups */}
       <div className="mt-10 space-y-8">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { courses, totalChapters } from "@/lib/content";
 import CoursesBrowser from "@/components/CoursesBrowser";
+import Explainers from "@/components/Explainers";
 import { getCourseReads, getProgress, getSiteFlags } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { courseReadStats } from "@/lib/coverage";
@@ -34,6 +35,7 @@ export default async function CoursesPage() {
       <CoursesBrowser
         items={visible.map((c) => ({ course: c, liveReads: readCounts[c.slug], progressPct: pctFor(c.slug) }))}
       />
+      <Explainers />
     </div>
   );
 }
