@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bumpStat, hitRateLimit, recordProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { CHAPTER_QUIZZES } from "@/lib/chapter-quizzes";
+import { getCourse } from "@/lib/content";
 
 const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge"]);
 
@@ -15,6 +17,13 @@ export async function POST(req: NextRequest) {
     }
     const { type, id } = await req.json();
     if (typeof type !== "string" || !ALLOWED.has(type) || typeof id !== "string") {
+      return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    // Gate progress writes to real targets so signed-in users can't forge unlocks.
+    if (type === "quizpass" && !CHAPTER_QUIZZES[id]) {
+      return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    if (type === "exam" && id !== "simulator-mixed" && !getCourse(id)) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
     const key = `${type}:${id}`;
