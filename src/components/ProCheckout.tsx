@@ -92,22 +92,20 @@ export default function ProCheckout() {
         setPayMsg("Sign in first to subscribe.");
         return;
       }
-      if (!res.ok || !j?.orderId) {
+      if (!res.ok || !j?.subscriptionId) {
         setPayMsg(j?.error ?? "Checkout isn't available right now.");
         return;
       }
       await loadCheckout();
       const rzp = new window.Razorpay!({
         key: j.keyId,
-        order_id: j.orderId,
-        amount: j.amount,
-        currency: j.currency,
+        subscription_id: j.subscriptionId,
         name: "AML/KYC Wiki",
-        description: `Pro ${plan}`,
+        description: `Pro ${plan} — auto-renews`,
         theme: { color: "#34d399" },
         handler: async (resp: {
-          razorpay_order_id: string;
           razorpay_payment_id: string;
+          razorpay_subscription_id: string;
           razorpay_signature: string;
         }) => {
           const v = await fetch("/api/razorpay/verify", {
@@ -140,9 +138,10 @@ export default function ProCheckout() {
       <h2 className="text-xl font-bold text-ink">Get Pro</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
         Pro is <span className="font-semibold text-ink">₹999/month</span> or{" "}
-        <span className="font-semibold text-ink">₹7,999/year</span> (save ~33%).
-        Pay securely by card, UPI, netbanking or wallet via Razorpay — Pro
-        activates instantly on payment.
+        <span className="font-semibold text-ink">₹7,999/year</span> (save ~33%),
+        billed as an auto-renewing subscription — cancel anytime. Pay securely by
+        card, UPI, netbanking or wallet via Razorpay — Pro activates instantly on
+        payment.
       </p>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -167,7 +166,8 @@ export default function ProCheckout() {
         </p>
       )}
       <p className="mt-2 text-[11px] text-faint">
-        Secured by Razorpay · UPI, cards, netbanking &amp; wallets accepted
+        Secured by Razorpay · UPI, cards, netbanking &amp; wallets accepted ·
+        subscriptions auto-renew until cancelled
       </p>
 
       {UPI_ID && (

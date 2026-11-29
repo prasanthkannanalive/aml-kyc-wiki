@@ -1,28 +1,60 @@
 import { NextResponse } from "next/server";
-import { getOrder, verifyWebhookSignature } from "@/lib/razorpay";
-import { getUserByEmail, setUserPlan, upsertPayment } from "@/lib/db";
+import {
+  getOrder,
+  getSubscription,
+  verifyWebhookSignature,
+} from "@/lib/razorpay";
+import {
+  clearUserPlan,
+  getUserByEmail,
+  getUserById,
+  setUserPlan,
+  upsertPayment,
+} from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
+
+interface Entity {
+  id?: string;
+  order_id?: string;
+  subscription_id?: string;
+  amount?: number;
+  plan_id?: string;
+  notes?: Record<string, string>;
+}
 
 interface WebhookPayload {
   event?: string;
   payload?: {
-    payment?: {
-      entity?: {
-        id?: string;
-        order_id?: string;
-        amount?: number;
-        notes?: Record<string, string>;
-      };
-    };
-    order?: {
-      entity?: {
-        id?: string;
-        amount?: number;
-        notes?: Record<string, string>;
-      };
-    };
+    payment?: { entity?: Entity };
+    order?: { entity?: Entity };
+    subscription?: { entity?: Entity };
   };
+}
+
+async function resolveEmailAndPlan(opts: {
+  orderId?: string;
+  subscriptionId?: string;
+  notes?: Record<string, string>;
+}): Promise<{ email?: string; plan?: string; userId?: string }> {
+  let email = opts.notes?.email;
+  let plan = opts.notes?.plan;
+  let userId = opts.notes?.userId;
+  if ((!email || !plan) && opts.subscriptionId) {
+    const sub = await getSubscription(opts.subscriptionId);
+    email = email ?? sub?.notes?.email;
+    plan = plan ?? sub?.notes?.plan;
+    userId = userId ?? sub?.notes?.userId;
+  }
+  if (!email && opts.orderId) {
+    const order = await getOrder(opts.orderId);
+    email = email ?? order?.notes?.email;
+    plan = plan ?? order?.notes?.plan;
+    userId = userId ?? order?.notes?.userId;
+  }
+  return { email, plan, userId };
 }
 
 export async function POST(req: Request) {
@@ -39,44 +71,131 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Bad payload" }, { status: 400 });
   }
 
-  // Activate Pro on successful payment capture or paid order.
-  if (event.event === "payment.captured" || event.event === "order.paid") {
-    try {
-      const payEntity = event.payload?.payment?.entity;
-      const orderEntity = event.payload?.order?.entity;
-      const orderId = payEntity?.order_id ?? orderEntity?.id;
-      let email =
-        payEntity?.notes?.email ?? orderEntity?.notes?.email;
-      // Payment entities don't always carry order notes — fetch the order.
-      let order = null;
-      if (orderId) {
-        order = await getOrder(orderId);
-        email = email ?? order?.notes?.email;
+  try {
+    const pay = event.payload?.payment?.entity;
+    const orderEnt = event.payload?.order?.entity;
+    const subEnt = event.payload?.subscription?.entity;
+    const now = new Date().toISOString();
+
+    /* ---- subscription lifecycle ---- */
+    if (
+      event.event === "subscription.activated" ||
+      event.event === "subscription.charged"
+    ) {
+      const subId = subEnt?.id;
+      if (!subId) return NextResponse.json({ ok: true });
+      const { email, plan, userId } = await resolveEmailAndPlan({
+        subscriptionId: subId,
+        notes: subEnt?.notes,
+      });
+      const target =
+        (userId ? await getUserById(userId) : null) ??
+        (email ? await getUserByEmail(email) : undefined);
+      if (target) {
+        await setUserPlan(target.id, "pro");
+        const planKey = plan ?? "monthly";
+        await upsertPayment({
+          orderId: pay?.order_id ?? subId,
+          paymentId: pay?.id,
+          subscriptionId: subId,
+          kind: "subscription",
+          userId: target.id,
+          email: target.email,
+          amountInr:
+            (pay?.amount ? pay.amount / 100 : 0) || PLAN_INR[planKey] || 999,
+          plan: planKey,
+          status: "paid",
+          source: "webhook",
+          ts: now,
+          paidAt: now,
+        });
       }
-      if (email) {
-        const user = await getUserByEmail(email);
-        if (user) {
-          await setUserPlan(user.id, "pro");
-          const amountPaise =
-            payEntity?.amount ?? orderEntity?.amount ?? order?.amount ?? 0;
-          await upsertPayment({
-            orderId: orderId ?? `wh-${Date.now()}`,
-            paymentId: payEntity?.id,
-            userId: user.id,
-            email: user.email,
-            amountInr: amountPaise / 100,
-            plan:
-              order?.notes?.plan ?? orderEntity?.notes?.plan ?? "pro",
-            status: "paid",
-            source: "webhook",
-            ts: new Date().toISOString(),
-            paidAt: new Date().toISOString(),
-          });
-        }
-      }
-    } catch {
-      // Never fail the webhook on downstream errors — Razorpay retries.
+      return NextResponse.json({ ok: true });
     }
+
+    if (event.event === "subscription.halted") {
+      // Repeated renewal failures — revoke Pro until payment recovers.
+      const subId = subEnt?.id;
+      if (subId) {
+        const { email, userId } = await resolveEmailAndPlan({
+          subscriptionId: subId,
+          notes: subEnt?.notes,
+        });
+        const target =
+          (userId ? await getUserById(userId) : null) ??
+          (email ? await getUserByEmail(email) : undefined);
+        if (target) await clearUserPlan(target.id);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    // subscription.cancelled / completed / paused — keep Pro for the paid
+    // period; Razorpay stops future charges on its own.
+
+    /* ---- payment outcomes ---- */
+    if (event.event === "payment.captured" || event.event === "order.paid") {
+      const orderId = pay?.order_id ?? orderEnt?.id;
+      const subId = pay?.subscription_id;
+      const { email, plan, userId } = await resolveEmailAndPlan({
+        orderId,
+        subscriptionId: subId,
+        notes: pay?.notes ?? orderEnt?.notes,
+      });
+      const target =
+        (userId ? await getUserById(userId) : null) ??
+        (email ? await getUserByEmail(email) : undefined);
+      if (target) {
+        await setUserPlan(target.id, "pro");
+        const planKey = plan ?? "pro";
+        await upsertPayment({
+          orderId: orderId ?? subId ?? `wh-${Date.now()}`,
+          paymentId: pay?.id,
+          subscriptionId: subId,
+          kind: subId ? "subscription" : "one_time",
+          userId: target.id,
+          email: target.email,
+          amountInr: pay?.amount ? pay.amount / 100 : PLAN_INR[planKey] ?? 0,
+          plan: planKey,
+          status: "paid",
+          source: "webhook",
+          ts: now,
+          paidAt: now,
+        });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (event.event === "payment.failed") {
+      // Record the failure so it shows in billing history.
+      const orderId = pay?.order_id;
+      const subId = pay?.subscription_id;
+      const { email, plan, userId } = await resolveEmailAndPlan({
+        orderId,
+        subscriptionId: subId,
+        notes: pay?.notes ?? orderEnt?.notes,
+      });
+      const target =
+        (userId ? await getUserById(userId) : null) ??
+        (email ? await getUserByEmail(email) : undefined);
+      if (target && (orderId || subId)) {
+        await upsertPayment({
+          orderId: orderId ?? subId!,
+          paymentId: pay?.id,
+          subscriptionId: subId,
+          kind: subId ? "subscription" : "one_time",
+          userId: target.id,
+          email: target.email,
+          amountInr: pay?.amount ? pay.amount / 100 : PLAN_INR[plan ?? ""] ?? 0,
+          plan: plan ?? "pro",
+          status: "failed",
+          source: "webhook",
+          ts: now,
+        });
+      }
+      return NextResponse.json({ ok: true });
+    }
+  } catch {
+    // Never fail the webhook on downstream errors — Razorpay retries.
   }
 
   return NextResponse.json({ ok: true });

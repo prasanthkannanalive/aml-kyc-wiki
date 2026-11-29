@@ -85,3 +85,120 @@ function safeEqual(a: string, b: string): boolean {
   const bb = Buffer.from(b);
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
+
+/* ------------------------- subscriptions --------------------------- */
+
+export interface RazorpayPlan {
+  id: string;
+  period?: string;
+  interval?: number;
+  item?: { name?: string; amount?: number; currency?: string };
+}
+
+export interface RazorpaySubscription {
+  id: string;
+  plan_id?: string;
+  status?: string;
+  notes?: Record<string, string>;
+}
+
+/** Create (or fetch) a recurring plan. Plans are reusable — cache the id. */
+export async function createPlan(opts: {
+  period: "monthly" | "yearly";
+  name: string;
+  amountInr: number;
+}): Promise<RazorpayPlan> {
+  const res = await fetch(`${API}/plans`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      period: opts.period,
+      interval: 1,
+      item: {
+        name: opts.name,
+        amount: Math.round(opts.amountInr * 100),
+        currency: "INR",
+      },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.description ?? "Razorpay plan creation failed");
+  }
+  return data as RazorpayPlan;
+}
+
+export async function getPlan(planId: string): Promise<RazorpayPlan | null> {
+  const res = await fetch(`${API}/plans/${planId}`, {
+    headers: { Authorization: authHeader() },
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as RazorpayPlan;
+}
+
+export async function createSubscription(opts: {
+  planId: string;
+  totalCount: number;
+  notes: Record<string, string>;
+}): Promise<RazorpaySubscription> {
+  const res = await fetch(`${API}/subscriptions`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      plan_id: opts.planId,
+      total_count: opts.totalCount,
+      quantity: 1,
+      customer_notify: 1,
+      notes: opts.notes,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(
+      data?.error?.description ?? "Razorpay subscription creation failed"
+    );
+  }
+  return data as RazorpaySubscription;
+}
+
+export async function getSubscription(
+  subscriptionId: string
+): Promise<RazorpaySubscription | null> {
+  const res = await fetch(`${API}/subscriptions/${subscriptionId}`, {
+    headers: { Authorization: authHeader() },
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as RazorpaySubscription;
+}
+
+/** Verify checkout.js subscription signature (payment_id|subscription_id HMAC). */
+export function verifySubscriptionSignature(
+  paymentId: string,
+  subscriptionId: string,
+  signature: string
+): boolean {
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET ?? "")
+    .update(`${paymentId}|${subscriptionId}`)
+    .digest("hex");
+  return safeEqual(expected, signature);
+}
+
+/** Cancel a subscription at the end of the current billing cycle. */
+export async function cancelSubscription(subscriptionId: string): Promise<boolean> {
+  const res = await fetch(`${API}/subscriptions/${subscriptionId}/cancel`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+  });
+  return res.ok;
+}

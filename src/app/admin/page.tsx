@@ -113,7 +113,9 @@ export default async function AdminPage() {
                   className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                     p.status === "paid"
                       ? "bg-emerald-400/15 text-emerald-300"
-                      : "bg-amber-400/15 text-amber-300"
+                      : p.status === "failed"
+                        ? "bg-red-400/15 text-red-300"
+                        : "bg-amber-400/15 text-amber-300"
                   }`}
                 >
                   {p.status}

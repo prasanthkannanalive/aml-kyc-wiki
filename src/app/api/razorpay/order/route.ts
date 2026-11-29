@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { createOrder, razorpayEnabled } from "@/lib/razorpay";
-import { upsertPayment } from "@/lib/db";
+import {
+  createPlan,
+  createSubscription,
+  razorpayEnabled,
+} from "@/lib/razorpay";
+import { getStoredPlanId, storePlanId, upsertPayment } from "@/lib/db";
 
-const PLANS: Record<string, { inr: number; label: string }> = {
-  monthly: { inr: 999, label: "Pro monthly" },
-  yearly: { inr: 7999, label: "Pro yearly" },
+const PLANS: Record<
+  string,
+  { inr: number; label: string; period: "monthly" | "yearly"; totalCount: number }
+> = {
+  monthly: { inr: 999, label: "Pro monthly", period: "monthly", totalCount: 120 },
+  yearly: { inr: 7999, label: "Pro yearly", period: "yearly", totalCount: 10 },
 };
 
 export async function POST(req: Request) {
@@ -25,13 +32,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
   try {
-    const order = await createOrder({
-      amountInr: p.inr,
-      receipt: `pro-${plan}-${user.id.slice(0, 8)}`,
+    // Reuse the cached Razorpay plan for this billing period.
+    let planId = await getStoredPlanId(p.period);
+    if (!planId) {
+      const created = await createPlan({
+        period: p.period,
+        name: `AML/KYC Wiki Pro ${p.period}`,
+        amountInr: p.inr,
+      });
+      planId = created.id;
+      await storePlanId(p.period, planId);
+    }
+
+    const sub = await createSubscription({
+      planId,
+      totalCount: p.totalCount,
       notes: { email: user.email, plan, userId: user.id },
     });
+
     await upsertPayment({
-      orderId: order.id,
+      orderId: sub.id,
+      subscriptionId: sub.id,
+      kind: "subscription",
       userId: user.id,
       email: user.email,
       amountInr: p.inr,
@@ -40,16 +62,16 @@ export async function POST(req: Request) {
       source: "checkout",
       ts: new Date().toISOString(),
     });
+
     return NextResponse.json({
-      orderId: order.id,
+      subscriptionId: sub.id,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      amount: order.amount,
-      currency: order.currency,
       plan,
+      amountInr: p.inr,
     });
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Order failed." },
+      { error: e instanceof Error ? e.message : "Subscription failed." },
       { status: 502 }
     );
   }

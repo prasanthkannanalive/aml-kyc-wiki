@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getOrder, verifyPaymentSignature } from "@/lib/razorpay";
+import {
+  getOrder,
+  getSubscription,
+  verifyPaymentSignature,
+  verifySubscriptionSignature,
+} from "@/lib/razorpay";
 import { setUserPlan, upsertPayment } from "@/lib/db";
+
+const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -12,10 +19,57 @@ export async function POST(req: Request) {
     razorpay_order_id?: string;
     razorpay_payment_id?: string;
     razorpay_signature?: string;
+    razorpay_subscription_id?: string;
   };
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
-  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+  const {
+    razorpay_order_id,
+    razorpay_payment_id,
+    razorpay_signature,
+    razorpay_subscription_id,
+  } = body;
+  if (!razorpay_payment_id || !razorpay_signature) {
     return NextResponse.json({ error: "Missing payment details." }, { status: 400 });
+  }
+
+  const now = new Date().toISOString();
+
+  if (razorpay_subscription_id) {
+    // Subscription checkout — signature covers payment_id|subscription_id.
+    if (
+      !verifySubscriptionSignature(
+        razorpay_payment_id,
+        razorpay_subscription_id,
+        razorpay_signature
+      )
+    ) {
+      return NextResponse.json({ error: "Payment verification failed." }, { status: 400 });
+    }
+    const sub = await getSubscription(razorpay_subscription_id);
+    if (sub?.notes?.email && sub.notes.email.toLowerCase() !== user.email.toLowerCase()) {
+      return NextResponse.json({ error: "Subscription mismatch." }, { status: 403 });
+    }
+    await setUserPlan(user.id, "pro");
+    const planKey = sub?.notes?.plan ?? "monthly";
+    await upsertPayment({
+      orderId: razorpay_subscription_id,
+      paymentId: razorpay_payment_id,
+      subscriptionId: razorpay_subscription_id,
+      kind: "subscription",
+      userId: user.id,
+      email: user.email,
+      amountInr: PLAN_INR[planKey] ?? 999,
+      plan: planKey,
+      status: "paid",
+      source: "checkout",
+      ts: now,
+      paidAt: now,
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  // One-time order checkout — signature covers order_id|payment_id.
+  if (!razorpay_order_id) {
+    return NextResponse.json({ error: "Missing order details." }, { status: 400 });
   }
   if (
     !verifyPaymentSignature(
@@ -39,10 +93,11 @@ export async function POST(req: Request) {
     email: user.email,
     amountInr: order?.amount ? order.amount / 100 : 0,
     plan: order?.notes?.plan ?? "pro",
+    kind: "one_time",
     status: "paid",
     source: "checkout",
-    ts: new Date().toISOString(),
-    paidAt: new Date().toISOString(),
+    ts: now,
+    paidAt: now,
   });
   return NextResponse.json({ ok: true });
 }

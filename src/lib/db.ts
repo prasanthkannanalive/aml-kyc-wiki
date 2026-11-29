@@ -73,6 +73,7 @@ const K = {
   feedback: "aml:feedback", // JSON doc: FeedbackEntry[]
   redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
   payments: "aml:payments", // JSON doc: PaymentRecord[]
+  rzpPlans: "aml:rzp-plans", // JSON doc: Record<period, planId>
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -345,6 +346,58 @@ export async function touchLogin(userId: string): Promise<void> {
   writeJson("users.json", users);
 }
 
+/** Revoke Pro/Team (subscription halted or cancelled past period). */
+export async function clearUserPlan(userId: string): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const { plan: _plan, ...rest } = user;
+  const updated = rest as User;
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
+}
+
+/** Cached Razorpay plan ids, keyed by billing period. */
+export async function getStoredPlanId(period: string): Promise<string | null> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.rzpPlans);
+    try {
+      return (JSON.parse(raw ?? "{}") as Record<string, string>)[period] ?? null;
+    } catch {
+      return null;
+    }
+  }
+  const doc = readJson<Record<string, string>>("razorpay-plans.json", {});
+  return doc[period] ?? null;
+}
+
+export async function storePlanId(period: string, planId: string): Promise<void> {
+  let doc: Record<string, string> = {};
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.rzpPlans);
+    try {
+      doc = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      doc = {};
+    }
+  } else {
+    doc = readJson<Record<string, string>>("razorpay-plans.json", {});
+  }
+  doc[period] = planId;
+  if (kvEnabled()) {
+    await kvPost(["SET", K.rzpPlans], JSON.stringify(doc));
+  } else {
+    writeJson("razorpay-plans.json", doc);
+  }
+}
+
 /** Update a user's display name. Returns the updated user or null. */
 export async function updateUserName(
   userId: string,
@@ -613,15 +666,17 @@ export async function recordRedemption(rec: RedemptionRecord): Promise<void> {
 /* --------------------------- payments ------------------------------ */
 
 export interface PaymentRecord {
-  /** Razorpay order id — upsert key */
+  /** Razorpay order id — upsert key (subscription charges reuse order ids) */
   orderId: string;
   paymentId?: string;
+  subscriptionId?: string;
+  kind?: "one_time" | "subscription";
   userId?: string;
   email: string;
   /** rupees */
   amountInr: number;
   plan: string;
-  status: "created" | "paid";
+  status: "created" | "paid" | "failed";
   source: "checkout" | "webhook";
   ts: string;
   paidAt?: string;

@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import ProfileExtras from "@/components/ProfileExtras";
 import NameEditor from "@/components/NameEditor";
+import CancelSubscription from "@/components/CancelSubscription";
 import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
@@ -183,12 +184,17 @@ export default async function ProfilePage() {
       <section className="mt-10 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Account &amp; subscription</h2>
-          <Link
-            href="/pricing"
-            className="rounded-lg border border-emerald-400/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
-          >
-            {user.plan === "pro" ? "Manage plan" : "Upgrade to Pro"}
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/pricing"
+              className="rounded-lg border border-emerald-400/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+            >
+              {user.plan === "pro" ? "Manage plan" : "Upgrade to Pro"}
+            </Link>
+            {payments.some((p) => p.kind === "subscription" && p.status === "paid") && (
+              <CancelSubscription />
+            )}
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -270,10 +276,12 @@ export default async function ProfilePage() {
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             p.status === "paid"
                               ? "bg-emerald-400/10 text-emerald-300"
-                              : "bg-amber-400/10 text-amber-300"
+                              : p.status === "failed"
+                                ? "bg-red-400/10 text-red-300"
+                                : "bg-amber-400/10 text-amber-300"
                           }`}
                         >
-                          {p.status === "paid" ? "Paid" : "Pending"}
+                          {p.status === "paid" ? "Paid" : p.status === "failed" ? "Failed" : "Pending"}
                         </span>
                       </td>
                       <td className="py-2 font-mono text-[10px] text-faint">
