@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     pct?: number;
     prefix?: string;
     maxUses?: number;
+    perUserMax?: number;
     expiresAt?: string;
     note?: string;
     code?: string;
@@ -155,6 +156,7 @@ export async function POST(req: Request) {
         pct: body.pct ?? 50,
         prefix: body.prefix,
         maxUses: body.maxUses,
+        perUserMax: body.perUserMax,
         expiresAt: body.expiresAt,
         note: body.note,
       });

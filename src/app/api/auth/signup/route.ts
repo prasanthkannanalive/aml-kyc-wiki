@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
       name: typeof name === "string" && name.trim() ? name.trim() : email.split("@")[0],
       salt,
       hash,
+      passwordSet: true,
     });
     await setSessionCookie(user.id);
     await touchLogin(user.id);

@@ -378,6 +378,7 @@ export function DiscountCodeGen() {
   const [count, setCount] = useState(5);
   const [prefix, setPrefix] = useState("SAVE");
   const [maxUses, setMaxUses] = useState("");
+  const [perUser, setPerUser] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
@@ -393,6 +394,7 @@ export function DiscountCodeGen() {
       count,
       prefix,
       maxUses: maxUses ? Number(maxUses) : undefined,
+      perUserMax: perUser ? Number(perUser) : undefined,
       expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
     });
     setBusy(false);
@@ -451,6 +453,17 @@ export function DiscountCodeGen() {
           />
         </label>
         <label className="text-[10px] uppercase tracking-wide text-faint">
+          Per user
+          <input
+            type="number"
+            min={1}
+            value={perUser}
+            onChange={(e) => setPerUser(e.target.value)}
+            placeholder="1"
+            className="mt-1 block w-14 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+          />
+        </label>
+        <label className="text-[10px] uppercase tracking-wide text-faint">
           Expires
           <input
             type="date"
@@ -485,6 +498,7 @@ export function DiscountCodeTable({
     pct: number;
     uses: number;
     maxUses?: number;
+    perUserMax?: number;
     expiresAt?: string;
     note?: string;
   }[];
@@ -522,6 +536,7 @@ export function DiscountCodeTable({
                 <td className="px-3 py-1.5 text-emerald-300">{d.pct}%</td>
                 <td className="px-3 py-1.5 text-muted">
                   {d.uses}/{d.maxUses ?? "∞"}
+                  <span className="block text-[9px] text-faint">≤{d.perUserMax ?? 1}/user</span>
                 </td>
                 <td className="px-3 py-1.5 text-muted">
                   {d.expiresAt ? new Date(d.expiresAt).toLocaleDateString("en-IN") : "—"}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import {
+  expireStalePayments,
   getAllPaymentRecords,
   getAllProgress,
   getAllStats,
@@ -89,6 +90,7 @@ export default async function AdminPage() {
     );
   }
 
+  await expireStalePayments();
   const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes] =
     await Promise.all([
       getUsers(),
@@ -279,7 +281,9 @@ export default async function AdminPage() {
                           ? "bg-emerald-400/15 text-emerald-300"
                           : p.status === "failed"
                             ? "bg-red-400/15 text-red-300"
-                            : "bg-amber-400/15 text-amber-300"
+                            : p.status === "expired"
+                              ? "bg-zinc-400/15 text-zinc-400"
+                              : "bg-amber-400/15 text-amber-300"
                       }`}
                     >
                       {p.status}

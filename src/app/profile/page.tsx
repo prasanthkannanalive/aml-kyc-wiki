@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import ProfileExtras from "@/components/ProfileExtras";
 import NameEditor from "@/components/NameEditor";
 import CancelSubscription from "@/components/CancelSubscription";
+import ChangePassword from "@/components/ChangePassword";
 import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
@@ -274,6 +275,8 @@ export default async function ProfilePage() {
             <div className="mt-1 text-sm font-semibold text-ink">{user.loginCount ?? 1}</div>
           </div>
         </div>
+
+        <ChangePassword requireCurrent={!!user.passwordSet || !user.email.endsWith("@sso.local")} />
 
         {(user.loginHistory?.length ?? 0) > 0 && (
           <div className="mt-4">

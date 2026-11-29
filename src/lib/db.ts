@@ -149,6 +149,10 @@ export interface User {
   discountCode?: string;
   /** subscription access end — Pro auto-expires here for billing subs */
   proUntil?: string;
+  /** true once the user has set a real password (email signup or change) */
+  passwordSet?: boolean;
+  /** discount code -> redemption count on this account */
+  redeemedDiscounts?: Record<string, number>;
   lastLoginAt?: string;
   loginCount?: number;
   /** newest first, capped at 10 */
@@ -802,7 +806,7 @@ export interface PaymentRecord {
   /** rupees */
   amountInr: number;
   plan: string;
-  status: "created" | "paid" | "failed";
+  status: "created" | "paid" | "failed" | "expired";
   source: "checkout" | "webhook";
   /** e.g. "milestone-50" when a coverage discount was applied */
   discount?: string;
@@ -880,6 +884,8 @@ export interface DiscountCode {
   pct: number;
   maxUses?: number;
   uses: number;
+  /** max redemptions per user account (default 1) */
+  perUserMax?: number;
   expiresAt?: string;
   note?: string;
   createdAt: string;
@@ -922,6 +928,7 @@ export async function addDiscountCodes(opts: {
   pct: number;
   prefix?: string;
   maxUses?: number;
+  perUserMax?: number;
   expiresAt?: string;
   note?: string;
 }): Promise<DiscountCode[]> {
@@ -939,6 +946,7 @@ export async function addDiscountCodes(opts: {
       code,
       pct,
       maxUses: opts.maxUses,
+      perUserMax: opts.perUserMax,
       uses: 0,
       expiresAt: opts.expiresAt,
       note: opts.note,
@@ -965,15 +973,25 @@ export async function redeemDiscountCode(
   if (d.maxUses !== undefined && d.uses >= d.maxUses) {
     return { ok: false, error: "This code has reached its usage limit." };
   }
+  const user = await getUserById(userId);
+  const already = user?.redeemedDiscounts?.[code] ?? 0;
+  const perUserMax = d.perUserMax ?? 1;
+  if (already >= perUserMax) {
+    return { ok: false, error: "You've already redeemed this code." };
+  }
   list[i] = { ...d, uses: d.uses + 1 };
   await writeDiscounts(list);
 
-  const user = await getUserById(userId);
   if (user) {
     const updated: User = {
       ...user,
-      discountPct: d.pct,
-      discountCode: d.code,
+      discountPct: Math.max(user.discountPct ?? 0, d.pct),
+      discountCode:
+        d.pct >= (user.discountPct ?? 0) ? d.code : user.discountCode,
+      redeemedDiscounts: {
+        ...(user.redeemedDiscounts ?? {}),
+        [code]: already + 1,
+      },
     };
     if (kvEnabled()) {
       await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
@@ -996,4 +1014,81 @@ export async function deleteDiscountCode(code: string): Promise<boolean> {
   if (next.length === list.length) return false;
   await writeDiscounts(next);
   return true;
+}
+
+/* --------------------------- rate limit ---------------------------- */
+
+const rlMem = new Map<string, { count: number; reset: number }>();
+
+/** Fixed-window rate limiter. KV-backed in prod, in-memory fallback locally. */
+export async function hitRateLimit(
+  key: string,
+  limit: number,
+  windowSec: number
+): Promise<{ allowed: boolean; retryAfterSec?: number }> {
+  if (kvEnabled()) {
+    const k = `aml:rl:${key}`;
+    const n = (await kvPost<number>(["INCR", k])) ?? 0;
+    if (n === 1) await kvPost(["EXPIRE", k, String(windowSec)]);
+    if (n > limit) {
+      const ttl = (await kvPost<number>(["TTL", k])) ?? windowSec;
+      return { allowed: false, retryAfterSec: Math.max(1, ttl) };
+    }
+    return { allowed: true };
+  }
+  const now = Date.now();
+  const e = rlMem.get(key);
+  if (!e || e.reset < now) {
+    rlMem.set(key, { count: 1, reset: now + windowSec * 1000 });
+    return { allowed: true };
+  }
+  e.count += 1;
+  if (e.count > limit) {
+    return { allowed: false, retryAfterSec: Math.ceil((e.reset - now) / 1000) };
+  }
+  return { allowed: true };
+}
+
+/* ------------------------- password change ------------------------- */
+
+export async function setUserPassword(
+  userId: string,
+  salt: string,
+  hash: string
+): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const updated: User = { ...user, salt, hash, passwordSet: true };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
+}
+
+/** Mark "created" payments older than maxAgeMs as expired (abandoned checkouts). */
+export async function expireStalePayments(maxAgeMs = 24 * 3600e3): Promise<number> {
+  const all = await getAllPayments();
+  const cutoff = Date.now() - maxAgeMs;
+  let n = 0;
+  const next = all.map((p) => {
+    if (p.status === "created" && Date.parse(p.ts) < cutoff) {
+      n += 1;
+      return { ...p, status: "expired" as const };
+    }
+    return p;
+  });
+  if (n > 0) {
+    if (kvEnabled()) {
+      await kvPost(["SET", K.payments], JSON.stringify(next.slice(0, 500)));
+    } else {
+      writeJson("payments.json", next.slice(0, 500));
+    }
+  }
+  return n;
 }
