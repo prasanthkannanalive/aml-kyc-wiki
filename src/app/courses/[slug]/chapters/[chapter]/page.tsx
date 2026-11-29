@@ -27,6 +27,7 @@ import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
 import NotesBox from "@/components/NotesBox";
 import ReadingProgress from "@/components/ReadingProgress";
+import ReadingModes from "@/components/ReadingModes";
 import { getLang } from "@/lib/i18n";
 
 const siteUrl =
@@ -303,6 +304,8 @@ export default async function ChapterPage({
           initial={progress?.[`note:${slug}/${meta.num}`] ?? ""}
           signedIn={!!user}
         />
+
+        <ReadingModes />
 
         {quiz ? (
           <ChapterQuiz
