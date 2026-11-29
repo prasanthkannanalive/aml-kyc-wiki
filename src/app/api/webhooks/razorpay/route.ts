@@ -8,6 +8,7 @@ import {
   clearUserPlan,
   getUserByEmail,
   getUserById,
+  setProUntil,
   setUserPlan,
   upsertPayment,
 } from "@/lib/db";
@@ -16,6 +17,14 @@ export const dynamic = "force-dynamic";
 
 const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
 
+/** Best-guess access end for a subscription: charge_at/current_end, else +1 period. */
+function subPeriodEnd(sub: Entity | undefined, planKey: string, from = Date.now()): string {
+  const ts = sub?.charge_at ?? sub?.current_end;
+  if (ts) return new Date(ts * 1000).toISOString();
+  const days = planKey === "yearly" ? 365 : 30;
+  return new Date(from + days * 864e5).toISOString();
+}
+
 interface Entity {
   id?: string;
   order_id?: string;
@@ -23,6 +32,9 @@ interface Entity {
   amount?: number;
   plan_id?: string;
   notes?: Record<string, string>;
+  /** unix seconds — next charge / period end for subscriptions */
+  charge_at?: number;
+  current_end?: number;
 }
 
 interface WebhookPayload {
@@ -92,8 +104,8 @@ export async function POST(req: Request) {
         (userId ? await getUserById(userId) : null) ??
         (email ? await getUserByEmail(email) : undefined);
       if (target) {
-        await setUserPlan(target.id, "pro");
         const planKey = plan ?? "monthly";
+        await setProUntil(target.id, subPeriodEnd(subEnt, planKey));
         await upsertPayment({
           orderId: pay?.order_id ?? subId,
           paymentId: pay?.id,
@@ -129,8 +141,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // subscription.cancelled / completed / paused — keep Pro for the paid
-    // period; Razorpay stops future charges on its own.
+    if (
+      event.event === "subscription.cancelled" ||
+      event.event === "subscription.completed" ||
+      event.event === "subscription.paused"
+    ) {
+      // Access continues until the paid period ends, then expires automatically.
+      const subId = subEnt?.id;
+      if (subId) {
+        const { email, plan, userId } = await resolveEmailAndPlan({
+          subscriptionId: subId,
+          notes: subEnt?.notes,
+        });
+        const target =
+          (userId ? await getUserById(userId) : null) ??
+          (email ? await getUserByEmail(email) : undefined);
+        if (target) {
+          await setProUntil(target.id, subPeriodEnd(subEnt, plan ?? "monthly"));
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
 
     /* ---- payment outcomes ---- */
     if (event.event === "payment.captured" || event.event === "order.paid") {

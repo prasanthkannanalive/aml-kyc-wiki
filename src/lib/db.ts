@@ -147,6 +147,8 @@ export interface User {
   /** promo discount % attached to this account (e.g. FOUNDER50 → 50) */
   discountPct?: number;
   discountCode?: string;
+  /** subscription access end — Pro auto-expires here for billing subs */
+  proUntil?: string;
   lastLoginAt?: string;
   loginCount?: number;
   /** newest first, capped at 10 */
@@ -348,6 +350,26 @@ export async function touchLogin(userId: string): Promise<void> {
   if (i < 0) return;
   users[i] = updated;
   writeJson("users.json", users);
+}
+
+/** Set Pro with a hard access-expiry (subscription current period end). */
+export async function setProUntil(
+  userId: string,
+  untilIso: string
+): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const updated: User = { ...user, plan: "pro", proUntil: untilIso };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
 }
 
 /** Revoke Pro/Team (subscription halted or cancelled past period). */

@@ -100,6 +100,9 @@ export interface RazorpaySubscription {
   plan_id?: string;
   status?: string;
   notes?: Record<string, string>;
+  /** unix seconds — next charge / period end */
+  charge_at?: number;
+  current_end?: number;
 }
 
 /** Create (or fetch) a recurring plan. Plans are reusable — cache the id. */

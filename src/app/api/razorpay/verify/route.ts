@@ -7,7 +7,7 @@ import {
   verifyPaymentSignature,
   verifySubscriptionSignature,
 } from "@/lib/razorpay";
-import { setUserPlan, upsertPayment } from "@/lib/db";
+import { setProUntil, setUserPlan, upsertPayment } from "@/lib/db";
 
 const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
 
@@ -49,8 +49,12 @@ export async function POST(req: Request) {
     if (sub?.notes?.email && sub.notes.email.toLowerCase() !== user.email.toLowerCase()) {
       return NextResponse.json({ error: "Subscription mismatch." }, { status: 403 });
     }
-    await setUserPlan(user.id, "pro");
     const planKey = sub?.notes?.plan ?? "monthly";
+    const untilTs = sub?.charge_at ?? sub?.current_end;
+    const until = untilTs
+      ? new Date(untilTs * 1000).toISOString()
+      : new Date(Date.now() + (planKey === "yearly" ? 365 : 30) * 864e5).toISOString();
+    await setProUntil(user.id, until);
     // Record the actual charged amount (may be milestone-discounted).
     const plan = sub?.plan_id ? await getPlan(sub.plan_id) : null;
     const chargedInr = plan?.item?.amount ? plan.item.amount / 100 : (PLAN_INR[planKey] ?? 999);

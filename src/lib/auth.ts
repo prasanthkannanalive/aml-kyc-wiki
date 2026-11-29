@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getUserById, type User } from "@/lib/db";
+import { clearUserPlan, getUserById, type User } from "@/lib/db";
 
 const SECRET =
   process.env.AUTH_SECRET ??
@@ -57,5 +57,17 @@ export async function getSessionUser(): Promise<User | null> {
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  return (await getUserById(userId)) ?? null;
+  const user = await getUserById(userId);
+  if (!user) return null;
+  // subscription access expired — revoke lazily on next request
+  if (
+    user.plan === "pro" &&
+    user.proUntil &&
+    Date.parse(user.proUntil) < Date.now()
+  ) {
+    await clearUserPlan(user.id);
+    const { plan: _p, proUntil: _u, ...rest } = user;
+    return rest as User;
+  }
+  return user;
 }
