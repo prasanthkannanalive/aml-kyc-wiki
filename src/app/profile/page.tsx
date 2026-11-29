@@ -156,6 +156,62 @@ export default async function ProfilePage() {
         </div>
       </div>
 
+      {/* live milestone tracker — coverage bar with the 10% discount flag */}
+      {pct > 0 && pct < 100 && (() => {
+        const nextMilestone = Math.min(100, Math.floor(pct / 10) * 10 + 10);
+        const unlocked = pct >= 10;
+        return (
+          <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-ink">Milestone tracker</h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                  unlocked
+                    ? "bg-emerald-400/15 text-emerald-300"
+                    : "bg-surface text-muted border border-line"
+                }`}
+              >
+                {unlocked
+                ? "🎁 50% off Pro active"
+                : `Next flag at ${nextMilestone}%`}
+              </span>
+            </div>
+            <div className="relative mt-4 h-2.5 rounded-full bg-surface">
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all"
+                style={{ width: `${pct}%` }}
+              />
+              {/* milestone ticks every 10% */}
+              {Array.from({ length: 9 }, (_, i) => (i + 1) * 10).map((m) => (
+                <div
+                  key={m}
+                  className={`absolute top-1/2 h-3.5 w-px -translate-y-1/2 ${
+                    m === 10 ? "bg-amber-300" : "bg-line"
+                  }`}
+                  style={{ left: `${m}%` }}
+                  title={`${m}%`}
+                />
+              ))}
+              {/* current position marker */}
+              <div
+                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-950 bg-emerald-300 shadow"
+                style={{ left: `${Math.min(100, Math.max(0, pct))}%` }}
+              />
+            </div>
+            <div className="mt-2 flex justify-between text-[10px] text-faint">
+              <span>0%</span>
+              <span className="font-semibold text-amber-300">⚑ 10% — 50% off Pro</span>
+              <span>100%</span>
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              {unlocked
+                ? `Your 50% discount is locked in — ₹499.50/mo or ₹3,999.50/yr at checkout. ${pct}% of the curriculum covered; keep going to ${nextMilestone}%.`
+                : `Read ~${Math.max(0, Math.ceil(totalCh * (nextMilestone - pct) / 100))} more chapters to plant the 50%-off flag — then Pro costs ₹499.50/mo.`}
+            </p>
+          </div>
+        );
+      })()}
+
       {/* milestone upsell — surfaces at every 10% coverage mark */}
       {pct > 0 && pct < 100 && (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-400/10 to-transparent px-5 py-4">
