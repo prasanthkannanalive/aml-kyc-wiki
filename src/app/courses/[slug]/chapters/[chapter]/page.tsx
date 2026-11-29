@@ -10,8 +10,17 @@ import {
 } from "@/lib/chapters";
 import ChapterContent from "@/components/ChapterContent";
 import ChapterScenario from "@/components/ChapterScenario";
+import ChapterQuiz from "@/components/ChapterQuiz";
 import { MODULE_OVERVIEWS } from "@/lib/module-overviews";
 import ViewTracker from "@/components/ViewTracker";
+import { getSessionUser } from "@/lib/auth";
+import { getProgress } from "@/lib/db";
+import {
+  CHAPTER_QUIZ_GATE,
+  getChapterQuiz,
+  isChapterLocked,
+  quizPassed,
+} from "@/lib/chapter-quizzes";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
@@ -54,6 +63,15 @@ export default async function ChapterPage({
   const next = idx < all.length - 1 ? all[idx + 1] : null;
   const mins = estimateMins(body);
   const words = body.split(/\s+/).filter(Boolean).length;
+
+  // Chapter quiz + progression gating (signed-in readers only)
+  const user = await getSessionUser();
+  const progress = user ? await getProgress(user.id) : null;
+  const quiz = getChapterQuiz(slug, meta.num);
+  const passed = quizPassed(progress, slug, meta.num);
+  const locked = isChapterLocked(progress, slug, prev?.num ?? null, meta.num);
+  const quizLocksNext =
+    CHAPTER_QUIZ_GATE && !!quiz && !!next;
 
   // glossary terms that actually appear in this chapter — powers the "terms" strip
   const lower = body.toLowerCase();
@@ -109,7 +127,7 @@ export default async function ChapterPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
-      <ViewTracker type="chapter" id={`${slug}/${chapter}`} />
+      {!locked && <ViewTracker type="chapter" id={`${slug}/${chapter}`} />}
       <nav className="text-sm text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>
         <span className="mx-2">/</span>
@@ -168,6 +186,30 @@ export default async function ChapterPage({
           </div>
         )}
 
+        {locked ? (
+          <div className="mt-10 rounded-xl border border-amber-400/30 bg-amber-400/5 p-6 text-center">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-400">
+              Chapter locked
+            </p>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              This chapter opens after you clear the knowledge check at the
+              end of{" "}
+              <span className="font-medium text-ink">
+                {prev?.num} {prev?.title}
+              </span>
+              . Jump back, pass the check, and this chapter unlocks.
+            </p>
+            {prev && (
+              <Link
+                href={`/courses/${slug}/chapters/${prev.num}`}
+                className="mt-4 inline-block rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
+              >
+                Go to chapter {prev.num} →
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
         <ChapterScenario slug={slug} num={meta.num} title={meta.title} />
 
         {meta.moduleNum != null && meta.moduleNum > 0 &&
@@ -198,23 +240,36 @@ export default async function ChapterPage({
           <ChapterContent markdown={body} />
         </article>
 
-        {/* Check yourself — links back to the module quiz on the course page */}
-        <div className="mt-10 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-5">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            Check yourself
-          </p>
-          <p className="mt-1.5 text-sm text-muted">
-            Finished reading? Lock it in — the module check at the end of this
-            module quizzes you on what you just covered, with an explanation
-            for every option.
-          </p>
-          <Link
-            href={`/courses/${course.slug}`}
-            className="mt-3 inline-block rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Take the module check →
-          </Link>
-        </div>
+        {quiz ? (
+          <ChapterQuiz
+            slug={slug}
+            num={meta.num}
+            title={meta.title}
+            questions={quiz}
+            alreadyPassed={passed}
+            lockedNext={quizLocksNext}
+          />
+        ) : (
+          /* Check yourself — links back to the module quiz on the course page */
+          <div className="mt-10 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Check yourself
+            </p>
+            <p className="mt-1.5 text-sm text-muted">
+              Finished reading? Lock it in — the module check at the end of this
+              module quizzes you on what you just covered, with an explanation
+              for every option.
+            </p>
+            <Link
+              href={`/courses/${course.slug}`}
+              className="mt-3 inline-block rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+            >
+              Take the module check →
+            </Link>
+          </div>
+        )}
+          </>
+        )}
 
         {/* Prev / next */}
         <div className="mt-12 grid gap-3 sm:grid-cols-2">

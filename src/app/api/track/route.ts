@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { bumpStat, recordProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
-const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "exam", "sandbox", "sim", "arcade", "challenge"]);
+const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge"]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
     if (user) {
       if (type === "chapter") await recordProgress(user.id, `chapter:${id}`);
       if (type === "complete") await recordProgress(user.id, `done:${id}`);
+      if (type === "quizpass") await recordProgress(user.id, `quizpass:${id}`);
     }
 
     return NextResponse.json({ ok: true, count });

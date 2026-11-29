@@ -11,6 +11,7 @@ import { MODULE_QUIZZES, FINAL_EXAM } from "@/lib/module-quizzes";
 import { getCourseReads, getCourseCompletions, getProgress } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { courseReadStats } from "@/lib/coverage";
+import { isChapterLocked } from "@/lib/chapter-quizzes";
 
 export const dynamic = "force-dynamic";
 
@@ -48,11 +49,21 @@ export default async function CoursePage({
   const others = courses.filter((c) => c.slug !== course.slug);
   const liveReads = await getCourseReads(course.slug);
   const liveCompletions = await getCourseCompletions(course.slug);
-  const readable = new Set(listChapters(course.slug).map((c) => c.num));
+  const chList = listChapters(course.slug);
+  const readable = new Set(chList.map((c) => c.num));
   const user = await getSessionUser();
-  const myStats = user
-    ? courseReadStats(await getProgress(user.id), course.slug)
-    : null;
+  const progress = user ? await getProgress(user.id) : null;
+  const myStats = progress ? courseReadStats(progress, course.slug) : null;
+  // Chapters gated behind an unpassed chapter quiz (signed-in readers only)
+  const lockedChapters = new Set<string>();
+  if (progress) {
+    chList.forEach((c, i) => {
+      const prevNum = i > 0 ? chList[i - 1].num : null;
+      if (isChapterLocked(progress, course.slug, prevNum, c.num)) {
+        lockedChapters.add(c.num);
+      }
+    });
+  }
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Course",
@@ -257,7 +268,20 @@ export default async function CoursePage({
                   <ul className="divide-y divide-line/60">
                     {m.chapters.map((ch) => (
                       <li key={ch.num}>
-                        {readable.has(ch.num) ? (
+                        {readable.has(ch.num) && lockedChapters.has(ch.num) ? (
+                          <div
+                            className="flex items-center gap-4 px-5 py-3"
+                            title="Clear the previous chapter's knowledge check to unlock"
+                          >
+                            <span className="w-10 shrink-0 font-mono text-sm text-faint">
+                              {ch.num}
+                            </span>
+                            <span className="text-sm text-muted">{ch.title}</span>
+                            <span className="ml-auto rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
+                              🔒 quiz to unlock
+                            </span>
+                          </div>
+                        ) : readable.has(ch.num) ? (
                           <Link
                             href={`/courses/${course.slug}/chapters/${ch.num}`}
                             className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface/70"
