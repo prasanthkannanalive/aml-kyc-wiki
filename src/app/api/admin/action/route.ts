@@ -1,0 +1,91 @@
+import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
+import {
+  addProCodes,
+  clearUserPlan,
+  getSiteFlags,
+  setFeedbackStatus,
+  setSiteFlags,
+  setUserPlan,
+} from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+function genCode(): string {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const seg = () =>
+    Array.from({ length: 4 }, () => abc[Math.floor(Math.random() * abc.length)]).join("");
+  return `PRO-${seg()}-${seg()}`;
+}
+
+export async function POST(req: Request) {
+  const user = await getSessionUser();
+  if (!user || !isAdminEmail(user.email)) {
+    return NextResponse.json({ error: "Admins only." }, { status: 403 });
+  }
+  const body = (await req.json().catch(() => ({}))) as {
+    action?: string;
+    userId?: string;
+    plan?: string;
+    count?: number;
+    feedbackId?: string;
+    status?: string;
+    path?: string;
+    course?: string;
+  };
+
+  switch (body.action) {
+    case "setPlan": {
+      if (!body.userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
+      if (body.plan === "pro" || body.plan === "team") {
+        await setUserPlan(body.userId, body.plan);
+      } else {
+        await clearUserPlan(body.userId);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    case "genCodes": {
+      const n = Math.min(Math.max(body.count ?? 5, 1), 50);
+      const codes = Array.from({ length: n }, genCode);
+      await addProCodes(codes);
+      return NextResponse.json({ ok: true, codes });
+    }
+
+    case "feedbackStatus": {
+      if (!body.feedbackId || !["new", "read", "resolved"].includes(body.status ?? "")) {
+        return NextResponse.json({ error: "feedbackId + status required" }, { status: 400 });
+      }
+      const ok = await setFeedbackStatus(body.feedbackId, body.status as "new" | "read" | "resolved");
+      return NextResponse.json({ ok });
+    }
+
+    case "togglePath": {
+      if (!body.path || !body.path.startsWith("/")) {
+        return NextResponse.json({ error: "path required" }, { status: 400 });
+      }
+      const flags = await getSiteFlags();
+      const hidden = flags.hiddenPaths.includes(body.path)
+        ? flags.hiddenPaths.filter((p) => p !== body.path)
+        : [...flags.hiddenPaths, body.path];
+      await setSiteFlags({ ...flags, hiddenPaths: hidden });
+      return NextResponse.json({ ok: true, hiddenPaths: hidden });
+    }
+
+    case "toggleFeatured": {
+      if (!body.course) {
+        return NextResponse.json({ error: "course required" }, { status: 400 });
+      }
+      const flags = await getSiteFlags();
+      const featured = flags.featuredCourses.includes(body.course)
+        ? flags.featuredCourses.filter((c) => c !== body.course)
+        : [...flags.featuredCourses, body.course];
+      await setSiteFlags({ ...flags, featuredCourses: featured });
+      return NextResponse.json({ ok: true, featuredCourses: featured });
+    }
+
+    default:
+      return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  }
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLang, t } from "@/lib/i18n";
+import { getSiteFlags } from "@/lib/db";
 import Logo from "@/components/Logo";
 import { categories } from "@/lib/content";
 
@@ -69,6 +70,8 @@ const DISCIPLINES_GROUP = "footer.disciplines";
 
 export default async function Footer() {
   const lang = await getLang();
+  const flags = await getSiteFlags();
+  const hidden = new Set(flags.hiddenPaths);
   return (
     <footer className="border-t border-line/80">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-6">
@@ -83,11 +86,14 @@ export default async function Footer() {
             {t(lang, "footer.tagline")}
           </p>
         </div>
-        {GROUPS.map((g) => (
+        {GROUPS.map((g) => {
+          const links = g.links.filter(([, href]) => !hidden.has(href));
+          if (!links.length) return null;
+          return (
           <div key={g.key}>
             <h3 className="text-sm font-semibold text-ink">{t(lang, g.key)}</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted">
-              {g.links.map(([lk, href]) => (
+              {links.map(([lk, href]) => (
                 <li key={href}>
                   <Link className="hover:text-ink" href={href}>
                     {t(lang, lk)}
@@ -96,7 +102,8 @@ export default async function Footer() {
               ))}
             </ul>
           </div>
-        ))}
+          );
+        })}
         <div>
           <h3 className="text-sm font-semibold text-ink">{t(lang, DISCIPLINES_GROUP)}</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted">

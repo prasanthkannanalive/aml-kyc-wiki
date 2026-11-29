@@ -9,10 +9,19 @@ import {
   getAllStats,
   getChallengeBoard,
   getFeedback,
+  getProCodes,
   getRedemptions,
+  getSiteFlags,
   getTeams,
   getUsers,
 } from "@/lib/db";
+import {
+  FeedbackButtons,
+  FeaturedToggles,
+  GenCodes,
+  NavToggles,
+  PlanControl,
+} from "@/components/AdminControls";
 import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 
@@ -23,6 +32,41 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+const NAV_PATHS = [
+  { href: "/courses", label: "Courses" },
+  { href: "/paths", label: "Paths" },
+  { href: "/training", label: "Training" },
+  { href: "/disciplines", label: "Disciplines" },
+  { href: "/tech", label: "Tech" },
+  { href: "/sql", label: "SQL Track" },
+  { href: "/library", label: "Library" },
+  { href: "/playground", label: "Playground" },
+  { href: "/sandbox", label: "Sandbox" },
+  { href: "/exams", label: "Exams" },
+  { href: "/cert-mocks", label: "Cert Mocks" },
+  { href: "/review", label: "Review" },
+  { href: "/labs", label: "Data Lab" },
+  { href: "/tools", label: "Tools" },
+  { href: "/job-simulation", label: "Simulation" },
+  { href: "/arcade", label: "Arcade" },
+  { href: "/challenge", label: "Challenge" },
+  { href: "/cases", label: "Cases" },
+  { href: "/regulators", label: "Regulators" },
+  { href: "/stack", label: "Stack" },
+  { href: "/interview-prep", label: "Interview" },
+  { href: "/careers", label: "Careers" },
+  { href: "/resources", label: "Resources" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/teams", label: "Teams" },
+  { href: "/news", label: "News" },
+  { href: "/research", label: "Research" },
+  { href: "/banking", label: "Banking" },
+  { href: "/glossary", label: "Glossary" },
+  { href: "/cheatsheets", label: "Cheatsheets" },
+  { href: "/typologies", label: "Typologies" },
+  { href: "/pricing", label: "Pricing" },
+];
 
 export default async function AdminPage() {
   const user = await getSessionUser();
@@ -38,7 +82,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [users, progress, stats, feedback, redemptions, payments, teams] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -47,6 +91,8 @@ export default async function AdminPage() {
       getRedemptions(),
       getAllPaymentRecords(),
       getTeams(),
+      getSiteFlags(),
+      getProCodes(),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -197,6 +243,15 @@ export default async function AdminPage() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        <div className="mt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+            Promo codes ({proCodes.length} unredeemed)
+          </h3>
+          <div className="mt-2">
+            <GenCodes existing={proCodes} />
+          </div>
         </div>
 
         {/* pro accounts + redemptions side by side */}
@@ -361,6 +416,30 @@ export default async function AdminPage() {
         </section>
       </div>
 
+      {/* site controls */}
+      <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
+        <h2 className="text-base font-bold text-ink">Site controls</h2>
+        <p className="mt-1 text-xs text-muted">
+          Hide unfinished sections from the public navbar &amp; footer, or force
+          feature courses on the homepage — no deploy needed.
+        </p>
+        <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">
+          Navigation visibility ({flags.hiddenPaths.length} hidden)
+        </h3>
+        <div className="mt-2">
+          <NavToggles paths={NAV_PATHS} hidden={flags.hiddenPaths} />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Featured courses ({flags.featuredCourses.length} pinned)
+        </h3>
+        <div className="mt-2">
+          <FeaturedToggles
+            courses={courses.map((c) => ({ slug: c.slug, title: c.title }))}
+            featured={flags.featuredCourses}
+          />
+        </div>
+      </section>
+
       {/* feedback inbox */}
       <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
         <h2 className="text-base font-bold text-ink">
@@ -378,7 +457,9 @@ export default async function AdminPage() {
               className={`rounded-lg border px-3.5 py-3 text-sm ${
                 f.status === "new"
                   ? "border-emerald-400/40 bg-emerald-400/5"
-                  : "border-line/60 bg-surface/40"
+                  : f.status === "resolved"
+                    ? "border-line/40 bg-surface/30 opacity-70"
+                    : "border-line/60 bg-surface/40"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -401,6 +482,7 @@ export default async function AdminPage() {
                   new
                 </span>
               )}
+              <FeedbackButtons id={f.id} status={f.status} />
             </div>
           ))}
         </div>
@@ -419,7 +501,8 @@ export default async function AdminPage() {
                 <th className="py-2 pr-4 font-medium">Joined</th>
                 <th className="py-2 pr-4 font-medium">Last sign-in</th>
                 <th className="py-2 pr-4 font-medium">Logins</th>
-                <th className="py-2 font-medium">Progress keys</th>
+                <th className="py-2 pr-4 font-medium">Progress keys</th>
+                <th className="py-2 font-medium">Manage plan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line/50">
@@ -450,6 +533,9 @@ export default async function AdminPage() {
                     </td>
                     <td className="py-2 font-mono text-muted">
                       {Object.keys(progress[u.id] ?? {}).length}
+                    </td>
+                    <td className="py-2">
+                      <PlanControl userId={u.id} plan={u.plan} />
                     </td>
                   </tr>
                 ))}

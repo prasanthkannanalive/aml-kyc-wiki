@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { categories, courses, featuredReads, interviewSections, leaderboard, totalChapters } from "@/lib/content";
+import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
 import HeroIntro from "@/components/fx/HeroIntro";
 import ScrollReveal from "@/components/fx/ScrollReveal";
@@ -14,7 +15,10 @@ import { disciplines } from "@/lib/disciplines";
 
 export default async function Home() {
   const lang = await getLang();
-  const featured = courses.filter((c) => c.featured);
+  const flags = await getSiteFlags();
+  const featured = courses.filter(
+    (c) => c.featured || flags.featuredCourses.includes(c.slug)
+  );
   const readCounts = Object.fromEntries(
     await Promise.all(courses.map(async (c) => [c.slug, await getCourseReads(c.slug)]))
   );

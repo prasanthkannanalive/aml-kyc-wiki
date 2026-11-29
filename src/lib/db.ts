@@ -74,6 +74,7 @@ const K = {
   redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
   payments: "aml:payments", // JSON doc: PaymentRecord[]
   rzpPlans: "aml:rzp-plans", // JSON doc: Record<period, planId>
+  siteFlags: "aml:site-flags", // JSON doc: SiteFlags
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -592,7 +593,7 @@ export interface FeedbackEntry {
   page?: string;
   userId?: string;
   ts: string;
-  status: "new" | "read";
+  status: "new" | "read" | "resolved";
 }
 
 export async function getFeedback(): Promise<FeedbackEntry[]> {
@@ -663,7 +664,90 @@ export async function recordRedemption(rec: RedemptionRecord): Promise<void> {
   }
 }
 
-/* --------------------------- payments ------------------------------ */
+/* --------------------------- site flags ---------------------------- */
+
+export interface SiteFlags {
+  /** nav/footer hrefs hidden from public pages (e.g. "/sql") */
+  hiddenPaths: string[];
+  /** course slugs force-featured on the homepage */
+  featuredCourses: string[];
+}
+
+const EMPTY_FLAGS: SiteFlags = { hiddenPaths: [], featuredCourses: [] };
+
+export async function getSiteFlags(): Promise<SiteFlags> {
+  let f: SiteFlags = { ...EMPTY_FLAGS };
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.siteFlags);
+    try {
+      f = { ...EMPTY_FLAGS, ...(raw ? (JSON.parse(raw) as SiteFlags) : {}) };
+    } catch {
+      /* keep defaults */
+    }
+  } else {
+    f = { ...EMPTY_FLAGS, ...readJson<Partial<SiteFlags>>("site-flags.json", {}) };
+  }
+  return {
+    hiddenPaths: f.hiddenPaths ?? [],
+    featuredCourses: f.featuredCourses ?? [],
+  };
+}
+
+export async function setSiteFlags(flags: SiteFlags): Promise<void> {
+  if (kvEnabled()) {
+    await kvPost(["SET", K.siteFlags], JSON.stringify(flags));
+  } else {
+    writeJson("site-flags.json", flags);
+  }
+}
+
+/* ---------------------------- pro codes ---------------------------- */
+
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function genProCode(): string {
+  const seg = () =>
+    Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
+  return `PRO-${seg()}-${seg()}`;
+}
+
+export async function getProCodes(): Promise<string[]> {
+  if (kvEnabled()) {
+    const members = await kvGet<string[]>("SMEMBERS", K.procodes);
+    return Array.isArray(members) ? members.sort() : [];
+  }
+  return readJson<string[]>("procodes.json", []).sort();
+}
+
+export async function addProCodes(codes: string[]): Promise<string[]> {
+  const fresh = codes.map((c) => c.trim().toUpperCase()).filter((c) => /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c));
+  if (kvEnabled()) {
+    for (const c of fresh) await kvPost(["SADD", K.procodes, c]);
+  } else {
+    const existing = readJson<string[]>("procodes.json", []);
+    writeJson("procodes.json", [...new Set([...existing, ...fresh])]);
+  }
+  return fresh;
+}
+
+/** All feedback entries are already sorted newest-first by getFeedback. */
+export async function setFeedbackStatus(
+  id: string,
+  status: FeedbackEntry["status"]
+): Promise<boolean> {
+  const list = await getFeedback();
+  const i = list.findIndex((f) => f.id === id);
+  if (i < 0) return false;
+  list[i] = { ...list[i], status };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.feedback], JSON.stringify(list.slice(0, 500)));
+  } else {
+    writeJson("feedback.json", list.slice(0, 500));
+  }
+  return true;
+}
+
+/* ------------------------- payments ------------------------------ */
 
 export interface PaymentRecord {
   /** Razorpay order id — upsert key (subscription charges reuse order ids) */

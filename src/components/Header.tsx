@@ -7,9 +7,12 @@ import Logo from "@/components/Logo";
 import NavMenu, { type NavGroup } from "@/components/NavMenu";
 import HeaderSearch from "@/components/HeaderSearch";
 import { getLang, t } from "@/lib/i18n";
+import { getSiteFlags } from "@/lib/db";
 
 export default async function Header() {
   const lang = await getLang();
+  const flags = await getSiteFlags();
+  const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
   const groups: NavGroup[] = [
@@ -59,7 +62,8 @@ export default async function Header() {
         { href: "/contact", label: "Contact" },
       ],
     },
-  ];
+  ].map((g) => ({ ...g, items: g.items.filter((i) => !hidden.has(i.href)) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-background/80 backdrop-blur">
