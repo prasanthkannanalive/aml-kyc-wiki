@@ -7,18 +7,18 @@ export function isProPlan(plan?: string): boolean {
   return plan === "pro" || plan === "team";
 }
 
-/** True once the user has engaged with any free content (read a chapter,
- *  passed a check, finished an exam sim). Notes alone don't count. */
-function hasFreeProgress(progress: Record<string, string>): boolean {
-  return Object.keys(progress).some((k) => !k.startsWith("note:"));
+/** True once the user has passed at least one module check — the paywall
+ *  only appears after that first earned milestone. */
+function hasPassedModuleCheck(progress: Record<string, string>): boolean {
+  return Object.keys(progress).some((k) => k.startsWith("mquizpass:"));
 }
 
 /**
  * Server-side paywall wrapper. Pro/Team users see `children`; everyone else
  * sees an upgrade wall describing the tool. Signed-in users who have not
- * touched any free content see a "start free" prompt instead — the paywall
- * only appears after they have tried the course. Guests still see the
- * upgrade wall since they cannot accumulate progress anyway.
+ * yet passed a module check see a "start free" prompt instead — the
+ * paywall only appears after their first module check. Guests still see
+ * the upgrade wall since they cannot accumulate progress anyway.
  */
 export default async function ProGate({
   tool,
@@ -33,7 +33,7 @@ export default async function ProGate({
   if (isProPlan(user?.plan)) return <>{children}</>;
   if (user) {
     const progress = await getProgress(user.id);
-    if (!hasFreeProgress(progress)) return <StarterWall tool={tool} />;
+    if (!hasPassedModuleCheck(progress)) return <StarterWall tool={tool} />;
   }
   return <ProWall tool={tool} blurb={blurb} />;
 }

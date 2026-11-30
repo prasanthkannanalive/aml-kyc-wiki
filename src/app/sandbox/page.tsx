@@ -304,7 +304,9 @@ export default async function SandboxPage() {
   const user = await getSessionUser();
   const pro = isProPlan(user?.plan);
   const progress = user ? await getProgress(user.id) : {};
-  const hasProgress = Object.keys(progress).some((k) => !k.startsWith("note:"));
+  const passedModuleCheck = Object.keys(progress).some((k) =>
+    k.startsWith("mquizpass:")
+  );
   // Free users get the first scenario as a taste; Pro unlocks the full set.
   const scenarios = pro ? SCENARIOS : SCENARIOS.slice(0, 1);
   return (
@@ -325,7 +327,7 @@ export default async function SandboxPage() {
         <SandboxExperience
           scenarios={scenarios}
           pro={pro}
-          hasProgress={hasProgress}
+          showWall={passedModuleCheck}
           wallTool={`All ${SCENARIOS.length} sandbox scenarios`}
           wallBlurb="Onboarding refreshes, UBO unwrapping, alert triage and SAR writing — every disposition scored with the reasoning a senior analyst would give."
         />

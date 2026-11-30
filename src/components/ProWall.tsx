@@ -51,7 +51,7 @@ export function StarterWall({ tool }: { tool: string }) {
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
         Course reading, chapter checks and the daily challenge are free — start
         there and the Pro tools unlock their upgrade option once you have
-        finished your first module.
+        passed your first module check.
       </p>
       <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link

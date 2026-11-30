@@ -1,35 +1,30 @@
 "use client";
 
-import { useState } from "react";
 import AlertSandbox, { type SandboxScenario } from "@/components/AlertSandbox";
 import { ProWall } from "@/components/ProWall";
 
 /**
  * Sandbox player + paywall. Free users get the first scenario as a taste;
- * the upgrade wall only appears once they have finished it (or already have
- * free progress elsewhere). Pro users get every scenario and no wall.
+ * the upgrade wall only appears once they have passed a module check
+ * (same trigger as every other Pro tool). Pro users get every scenario.
  */
 export default function SandboxExperience({
   scenarios,
   pro,
-  hasProgress,
+  showWall,
   wallTool,
   wallBlurb,
 }: {
   scenarios: SandboxScenario[];
   pro: boolean;
-  hasProgress: boolean;
+  showWall: boolean;
   wallTool: string;
   wallBlurb: string;
 }) {
-  const [finished, setFinished] = useState(false);
   return (
     <>
-      <AlertSandbox
-        scenarios={scenarios}
-        onDone={pro ? undefined : () => setFinished(true)}
-      />
-      {!pro && (finished || hasProgress) && (
+      <AlertSandbox scenarios={scenarios} />
+      {!pro && showWall && (
         <div className="mt-8">
           <ProWall tool={wallTool} blurb={wallBlurb} />
         </div>
