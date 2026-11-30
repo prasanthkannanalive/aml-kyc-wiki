@@ -43,13 +43,6 @@ export default async function SqlTrackPage({
       .filter((k) => k.startsWith(prefix))
       .map((k) => k.slice(prefix.length));
 
-  const checkItems: PathItem[] = SQL_SECTIONS.map((s) => ({
-    id: s.id,
-    title: s.title,
-    meta: `${s.questions.length} questions`,
-    href: `#sec-${s.id}`,
-    done: done(`sqlpass:sql-track/${s.id}`),
-  }));
   const lessonItems: PathItem[] = SQL_LESSONS.map((l) => ({
     id: l.id,
     title: l.title,
@@ -83,7 +76,6 @@ export default async function SqlTrackPage({
   const units = [
     { name: "Guided lessons", items: lessonItems },
     { name: "Investigation scenarios", items: challengeItems },
-    { name: "Concept checks", items: checkItems },
     { name: "Capstone", items: finalItems },
   ];
   const total = units.reduce((n, u) => n + u.items.length, 0);
@@ -173,7 +165,7 @@ export default async function SqlTrackPage({
         <h2 className="text-sm font-bold text-ink">How this track works</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
           <li>Work down the path above — each item links straight to its check or exercise.</li>
-          <li>Concept checks are quick quizzes; guided lessons and scenarios run in the playground below.</li>
+          <li>Guided lessons and scenarios run in the IDE — open it from the card below.</li>
           <li>Then run the <a href="#tm-shift" className="text-emerald-400 hover:underline">on-chain TM shift</a> — watch a live blockchain feed and flag suspicious transactions like a monitoring analyst.</li>
           <li>Every question explains all four options, and the debrief shows your weakest topics.</li>
           <li>Hands-on practice: work the queries on{" "}
@@ -221,11 +213,6 @@ export default async function SqlTrackPage({
               </li>
             ))}
           </ul>
-          <ModuleQuiz
-            moduleTitle={s.title}
-            questions={s.questions}
-            trackId={`sql-track/${s.id}`}
-          />
         </section>
       ))}
 
