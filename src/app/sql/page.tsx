@@ -24,6 +24,8 @@ interface PathItem {
   href: string;
   done: boolean;
   pro?: boolean;
+  /** dataset/table this item works on — shown as a practical chip */
+  table?: string;
 }
 
 export default async function SqlTrackPage({
@@ -55,6 +57,7 @@ export default async function SqlTrackPage({
     href: `/sql?lesson=${l.id}#playground`,
     done: done(`sqlpass:sql-lesson/${l.id}`),
     pro: true,
+    table: l.table,
   }));
 
   const challengeItems: PathItem[] = SQL_CHALLENGES.map((c) => ({
@@ -64,6 +67,7 @@ export default async function SqlTrackPage({
     href: `/sql?challenge=${c.id}#playground`,
     done: done(`sqlpass:sql-challenge/${c.id}`),
     pro: true,
+    table: c.dataset === "bank" ? "transactions" : "chain_transactions",
   }));
 
   const finalItems: PathItem[] = [
@@ -100,7 +104,7 @@ export default async function SqlTrackPage({
       <p className="mt-3 text-sm leading-6 text-muted">{SQL_TRACK_INTRO.body}</p>
 
       {/* Codecademy-style course path */}
-      <div className="mt-8 rounded-2xl border border-line bg-surface/60 p-5">
+      <div className="mt-8 rounded-2xl border border-line bg-surface/60 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-ink">Your learning path</h2>
           <span className="font-mono text-[11px] text-muted">
@@ -113,21 +117,21 @@ export default async function SqlTrackPage({
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="mt-5 space-y-5">
+        <div className="mt-4 space-y-4">
           {units.map((u) => (
             <div key={u.name}>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
                 {u.name}
               </p>
-              <ul className="mt-2 divide-y divide-line/60">
+              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
                 {u.items.map((it) => (
                   <li key={it.id}>
                     <Link
                       href={it.href}
-                      className="group flex items-center gap-3 py-2.5"
+                      className="group flex items-center gap-2.5 rounded-lg px-1.5 py-2 transition-colors hover:bg-surface-2/60"
                     >
                       <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
                           it.done
                             ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-400"
                             : "border-line text-faint group-hover:border-emerald-400/50 group-hover:text-emerald-400"
@@ -137,17 +141,22 @@ export default async function SqlTrackPage({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span
-                          className={`block truncate text-sm font-medium ${
+                          className={`block truncate text-[13px] font-medium ${
                             it.done ? "text-muted line-through" : "text-ink"
                           }`}
                         >
                           {it.title}
                         </span>
-                        <span className="block text-[11px] text-faint">
+                        <span className="block text-[10px] text-faint">
                           {it.meta}
                           {it.pro && !pro ? " · Pro" : ""}
                         </span>
                       </span>
+                      {it.table && (
+                        <code className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-emerald-400/90 lg:inline">
+                          {it.table}
+                        </code>
+                      )}
                     </Link>
                   </li>
                 ))}
