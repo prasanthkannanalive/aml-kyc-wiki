@@ -963,32 +963,79 @@ export default function SqlIde({
             )}
 
             {sel.kind === "challenge" && challenge && (
-              <div className="space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                  Analyst verdict
-                </p>
-                {verdict === "idle" && (
-                  <p className="text-xs leading-5 text-slate-500">
-                    Run your query — it&apos;s checked against the reference
-                    result set row-for-row.
-                  </p>
-                )}
-                {verdict === "pass" && (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2.5">
-                    <p className="text-xs font-bold text-emerald-300">
-                      ✓ Case cracked
+              <div className="space-y-2.5">
+                {/* compliance commentary card — mirrors the IDE mockup's
+                    "PMLA Typology Match Analysis" panel */}
+                <div className="rounded-lg border border-white/10 bg-[#070b13] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200">
+                      <svg className="h-3.5 w-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      Typology Match Analysis
+                    </span>
+                    <span className="rounded border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 font-mono text-[9px] text-rose-400">
+                      {challenge.dataset === "bank"
+                        ? "CTR Evasion Typology"
+                        : "Mixing / Peel-Chain Typology"}
+                    </span>
+                  </div>
+
+                  {verdict === "idle" && (
+                    <p className="mt-2 text-xs leading-5 text-slate-500">
+                      Run your query — it&apos;s checked against the reference
+                      result set row-for-row.
                     </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-300">
+                  )}
+                  {verdict === "pass" && (
+                    <p className="mt-2 text-xs leading-5 text-slate-300">
                       {challenge.explain}
                     </p>
+                  )}
+                  {verdict === "fail" && (
+                    <p className="mt-2 text-xs leading-5 text-rose-300">
+                      Not quite — {result?.values.length ?? 0} rows vs expected.
+                      Re-check filters, joins and aggregates, then run again.
+                    </p>
+                  )}
+
+                  {/* recommended next step */}
+                  <div className="mt-2.5 space-y-1 rounded border border-white/10 bg-slate-900/80 p-2.5 text-[11px] text-slate-400">
+                    <div className="font-medium text-slate-300">
+                      Recommended next step:
+                    </div>
+                    <div>
+                      {verdict === "pass"
+                        ? "Pattern confirmed — document the finding and move to the next scenario."
+                        : "Adjust the WHERE/GROUP BY/HAVING clauses to match the typology, then re-run."}
+                    </div>
                   </div>
-                )}
-                {verdict === "fail" && (
-                  <p className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2.5 text-[11px] leading-5 text-rose-300">
-                    Not quite — {result?.values.length ?? 0} rows vs expected. Re-check
-                    filters, joins and aggregates, then run again.
-                  </p>
-                )}
+
+                  {/* action row */}
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
+                    <button
+                      onClick={() =>
+                        navigator.clipboard?.writeText(sql).catch(() => {})
+                      }
+                      className="text-[11px] font-medium text-slate-400 transition-colors hover:text-slate-200"
+                    >
+                      Copy query
+                    </button>
+                    <div className="flex items-center gap-2">
+                      {sel.idx + 1 < SQL_CHALLENGES.length &&
+                        !isLocked({ kind: "challenge", idx: sel.idx + 1 }) && (
+                          <button
+                            onClick={() =>
+                              pick({ kind: "challenge", idx: sel.idx + 1 })
+                            }
+                            className="rounded bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 shadow transition-colors hover:bg-emerald-400"
+                          >
+                            Next scenario →
+                          </button>
+                        )}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
