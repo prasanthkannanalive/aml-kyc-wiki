@@ -183,6 +183,14 @@ export default async function SqlTrackPage({
             <a href="https://cloud.google.com/blockchain-analytics" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
               BigQuery
             </a>
+            . For attribution work, pair SQL with labeled-wallet platforms like{" "}
+            <a href="https://intel.arkm.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
+              Arkham
+            </a>{" "}
+            and{" "}
+            <a href="https://www.nansen.ai" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
+              Nansen
+            </a>
             .
           </li>
           <li>The capstone at the bottom ties it together — aim for 80%+.</li>
