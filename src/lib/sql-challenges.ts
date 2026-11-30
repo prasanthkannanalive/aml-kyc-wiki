@@ -165,4 +165,61 @@ export const SQL_CHALLENGES: SqlChallenge[] = [
       "Dormancy-then-activity is a behavioural red flag in both banking and chain analytics. Text timestamps compare lexicographically — ISO dates make range filters trivial.",
     tryOn: { label: "Try on Dune ↗", url: "https://dune.com" },
   },
+  {
+    id: "kyc-tier-exposure",
+    title: "Risk-tier exposure report",
+    scenario:
+      "The MLRO wants the quarterly exposure view: total payment volume split by each customer's KYC risk tier. This is the JOIN every real TM query starts with — ledger rows mean nothing without the risk context.",
+    dataset: "bank",
+    prompt:
+      "Join transactions to the customers table and show total transaction volume per KYC risk tier, highest first. Columns: kyc_tier, total volume.",
+    hint: "FROM transactions t JOIN customers c ON t.customer = c.name, then GROUP BY c.kyc_tier with SUM(t.amount).",
+    referenceSql:
+      "SELECT c.kyc_tier, SUM(t.amount) AS total_volume FROM transactions t JOIN customers c ON t.customer = c.name GROUP BY c.kyc_tier ORDER BY total_volume DESC",
+    explain:
+      "JOIN attaches the risk tier to every ledger row; GROUP BY + SUM aggregates exposure per tier. On a real core-banking schema this is a two-table join across millions of rows — the pattern is identical.",
+  },
+  {
+    id: "same-day-burst",
+    title: "Same-day transaction burst",
+    scenario:
+      "A velocity rule fired overnight: one customer pushed an unusual number of transactions inside a single day. Reproduce the detection logic — group by customer AND day, then keep only the bursts.",
+    dataset: "bank",
+    prompt:
+      "Find customer + day combinations with 10 or more transactions. Show customer, the day, and the transaction count.",
+    hint: "GROUP BY customer, date(ts) — then HAVING COUNT(*) >= 10.",
+    referenceSql:
+      "SELECT customer, date(ts) AS day, COUNT(*) AS txns FROM transactions GROUP BY customer, day HAVING txns >= 10 ORDER BY txns DESC",
+    explain:
+      "Velocity detection = GROUP BY a time bucket + HAVING a count threshold. date(ts) collapses timestamps into days; this is the exact shape of a rule-based TM scenario in any AML engine.",
+  },
+  {
+    id: "nightly-batch",
+    title: "The nightly batch job",
+    scenario:
+      "Your team automates monitoring: every night at 02:00 a scheduled job runs one report — daily transaction counts and volumes for the whole month. Write the query that job executes.",
+    dataset: "bank",
+    prompt:
+      "Produce the daily monitoring report: for each calendar day, show the transaction count and total volume, oldest day first.",
+    hint: "GROUP BY date(ts), COUNT(*) and SUM(amount), ORDER BY day.",
+    referenceSql:
+      "SELECT date(ts) AS day, COUNT(*) AS txns, SUM(amount) AS volume FROM transactions GROUP BY day ORDER BY day",
+    explain:
+      "Automation doesn't change the SQL — the same GROUP BY query a human runs ad-hoc becomes the scheduled job's output. In production this feeds dashboards and alert thresholds automatically.",
+  },
+  {
+    id: "chain-exchange-inflow",
+    title: "Where peeled money lands",
+    scenario:
+      "Chain analytics traced the peeling chain to its end: 0xExchangeHot1, a hot wallet. Compliance needs every inflow to that wallet — the cash-out point where illicit funds become spendable.",
+    dataset: "chain",
+    prompt:
+      "List every transfer INTO 0xExchangeHot1. Show block_time, from_address, value, token — time order.",
+    hint: "WHERE to_address = '0xExchangeHot1' ORDER BY block_time.",
+    referenceSql:
+      "SELECT block_time, from_address, value, token FROM chain_transactions WHERE to_address = '0xExchangeHot1' ORDER BY block_time",
+    explain:
+      "Following funds to their cash-out endpoint is core blockchain investigation — the same 'tracing to exchange deposit addresses' workflow analysts run on Arkham/Nansen labels and Dune queries.",
+    tryOn: { label: "Try on Nansen ↗", url: "https://www.nansen.ai" },
+  },
 ];

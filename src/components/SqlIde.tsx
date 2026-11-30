@@ -42,7 +42,23 @@ chain_transactions(
 
 contacts(
   id, name, email, role, country
+)
+
+customers(
+  name, kyc_tier, country, onboarded
 )`;
+
+/** KYC reference table — joined to transactions.customer by name. */
+const CUSTOMERS_SEED: [string, string, string, string][] = [
+  ["Acme Trading", "LOW", "US", "2023-02-11"],
+  ["Nova Retail", "HIGH", "US", "2024-06-30"],
+  ["BluePeak LLC", "MEDIUM", "GB", "2022-11-05"],
+  ["Orbit Foods", "LOW", "DE", "2023-08-19"],
+  ["Vertex GmbH", "HIGH", "DE", "2024-01-22"],
+  ["Lumen Studio", "MEDIUM", "BR", "2023-04-02"],
+  ["Kite Logistics", "HIGH", "NL", "2024-09-14"],
+  ["Solstice Travel", "MEDIUM", "AE", "2022-05-27"],
+];
 
 /** Column lists for the interactive data explorer. */
 const TABLE_COLS: Record<string, string[]> = {
@@ -55,6 +71,7 @@ const TABLE_COLS: Record<string, string[]> = {
     "to_address", "value", "token", "chain",
   ],
   contacts: ["id", "name", "email", "role", "country"],
+  customers: ["name", "kyc_tier", "country", "onboarded"],
 };
 const TABLES = Object.keys(TABLE_COLS);
 
@@ -278,6 +295,15 @@ export default function SqlIde({
           pstmt.run([c.id, c.name, c.email, c.role, c.country]);
         }
         pstmt.free();
+
+        db.run(
+          "CREATE TABLE customers (name TEXT, kyc_tier TEXT, country TEXT, onboarded TEXT)"
+        );
+        const kstmt = db.prepare(
+          "INSERT INTO customers VALUES (?,?,?,?)"
+        );
+        for (const c of CUSTOMERS_SEED) kstmt.run(c);
+        kstmt.free();
 
         if (!dead) {
           dbRef.current = db;
@@ -911,7 +937,7 @@ export default function SqlIde({
                   Scratchpad
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-400">
-                  Query any of the three tables freely —{" "}
+                  Query any of the four tables freely —{" "}
                   <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
                     transactions
                   </code>
@@ -923,7 +949,19 @@ export default function SqlIde({
                   <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
                     contacts
                   </code>
-                  . Open the Schema tab for columns.
+                  ,{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    customers
+                  </code>
+                  . Open the Schema tab for columns — try joining{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    transactions
+                  </code>{" "}
+                  to{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    customers
+                  </code>{" "}
+                  on customer = name.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {[

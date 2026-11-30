@@ -141,6 +141,71 @@ export const SQL_LESSONS: SqlLesson[] = [
       },
     ],
   },
+  {
+    id: "joins-kyc",
+    title: "Joining Money to KYC",
+    blurb:
+      "Transactions hold amounts; the customers table holds risk tiers. JOIN is how an analyst connects money to identity.",
+    table: "transactions",
+    steps: [
+      {
+        instruction:
+          "Look at the customers reference table — every client's KYC risk tier and country.",
+        hint: "SELECT * FROM customers",
+        check: "result",
+        referenceSql: "SELECT * FROM customers",
+      },
+      {
+        instruction:
+          "Join transactions to customers on customer = name, and show each transaction's risk tier alongside the amount.",
+        hint: "FROM transactions t JOIN customers c ON t.customer = c.name — pick t.amount and c.kyc_tier.",
+        check: "result",
+        referenceSql:
+          "SELECT t.customer, c.kyc_tier, t.amount FROM transactions t JOIN customers c ON t.customer = c.name",
+      },
+      {
+        instruction:
+          "Count transactions per KYC risk tier — which tier generates the most activity?",
+        hint: "GROUP BY c.kyc_tier, COUNT(*), ORDER BY count DESC.",
+        check: "result",
+        referenceSql:
+          "SELECT c.kyc_tier, COUNT(*) AS txns FROM transactions t JOIN customers c ON t.customer = c.name GROUP BY c.kyc_tier ORDER BY txns DESC",
+      },
+    ],
+  },
+  {
+    id: "window-velocity",
+    title: "Window Functions for Velocity",
+    blurb:
+      "ROW_NUMBER, RANK and LAG see patterns GROUP BY can't — ranks, streaks and running totals per customer.",
+    table: "transactions",
+    steps: [
+      {
+        instruction:
+          "Rank every transaction by amount — which single transaction is the largest? Use RANK() OVER (ORDER BY amount DESC).",
+        hint: "SELECT id, amount, RANK() OVER (ORDER BY amount DESC) AS rnk FROM transactions",
+        check: "result",
+        referenceSql:
+          "SELECT id, amount, RANK() OVER (ORDER BY amount DESC) AS rnk FROM transactions",
+      },
+      {
+        instruction:
+          "For each customer, show every transaction next to the customer's PREVIOUS transaction amount — LAG(amount) OVER (PARTITION BY customer ORDER BY ts).",
+        hint: "SELECT customer, ts, amount, LAG(amount) OVER (PARTITION BY customer ORDER BY ts) AS prev_amt FROM transactions",
+        check: "result",
+        referenceSql:
+          "SELECT customer, ts, amount, LAG(amount) OVER (PARTITION BY customer ORDER BY ts) AS prev_amt FROM transactions",
+      },
+      {
+        instruction:
+          "Build each customer's running total of transaction volume over time — SUM(amount) OVER (PARTITION BY customer ORDER BY ts).",
+        hint: "Add SUM(amount) OVER (...) AS running_total to the same partition.",
+        check: "result",
+        referenceSql:
+          "SELECT customer, ts, amount, SUM(amount) OVER (PARTITION BY customer ORDER BY ts) AS running_total FROM transactions",
+      },
+    ],
+  },
 ];
 
 /** Tiny contacts table for the intro lessons (SQLBolt-style). */
