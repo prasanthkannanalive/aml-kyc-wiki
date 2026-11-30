@@ -9,9 +9,11 @@ import { getLang } from "@/lib/i18n";
 import TrainingPlayer from "@/components/TrainingPlayer";
 
 // Front-matter cruft (certificate name note, practice/final assessment
-// notes, dotted Contents list) lives at the tail of 0.0 chapters — it
-// reads like a book's copyright page and clutters the training player.
-const FRONT_MATTER_TAIL = /\n—\s*Your certificate will carry[\s\S]*$/;
+// notes, dotted Contents list, accreditor/thank-you boilerplate) lives at
+// the tail of intro (0.0) and final chapters — it reads like a book's
+// copyright page and clutters the training player. Chapter pages keep it.
+const FRONT_MATTER_TAIL =
+  /—\s*Your certificate will carry[\s\S]*$|About this certification[\s\S]*$/;
 
 function cleanChapterBody(body: string): string {
   return body.replace(FRONT_MATTER_TAIL, "");
