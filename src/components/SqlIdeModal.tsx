@@ -17,9 +17,14 @@ export default function SqlIdeModal({
   pro?: boolean;
 }) {
   // Deep links (?lesson= / ?challenge=) should drop the user straight into the IDE.
-  const [open, setOpen] = useState(
-    () => !!(initialLessonId || initialChallengeId)
-  );
+  // Also re-open when the params change while the page is already mounted
+  // (clicking a learning-path item does a client-side navigation).
+  const hasTarget = !!(initialLessonId || initialChallengeId);
+  const [open, setOpen] = useState(hasTarget);
+
+  useEffect(() => {
+    if (hasTarget) setOpen(true);
+  }, [hasTarget, initialLessonId, initialChallengeId]);
 
   useEffect(() => {
     if (!open) return;
