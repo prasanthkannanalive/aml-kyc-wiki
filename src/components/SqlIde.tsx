@@ -745,7 +745,7 @@ export default function SqlIde({
             <>
               {/* editor: line-number gutter + syntax-highlighted code under a
                   transparent textarea (caret stays visible, text is the highlight) */}
-              <div className="flex flex-1 overflow-hidden bg-[#090d16] font-mono text-[13px] leading-6">
+              <div className="flex min-h-[300px] flex-1 overflow-hidden bg-[#090d16] font-mono text-[13px] leading-6">
                 <div
                   ref={gutterRef}
                   className="w-11 shrink-0 select-none overflow-hidden border-r border-slate-900 bg-[#080b12] py-3 pl-2 pr-2 text-right font-mono text-xs leading-6 text-slate-600"

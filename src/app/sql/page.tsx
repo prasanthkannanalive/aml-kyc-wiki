@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
-import SqlIde from "@/components/SqlIde";
+import SqlIdeModal from "@/components/SqlIdeModal";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { ProWall, StarterWall } from "@/components/ProWall";
@@ -221,7 +221,7 @@ export default async function SqlTrackPage({
       ))}
 
       <div id="playground" className="mt-12 scroll-mt-24">
-        <SqlIde
+        <SqlIdeModal
           initialLessonId={sp.lesson}
           initialChallengeId={sp.challenge}
           doneLessons={doneIds("sqlpass:sql-lesson/")}
