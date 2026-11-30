@@ -598,48 +598,136 @@ export default function SqlIde({
             })}
           </div>
 
-          {/* current item detail */}
+          {/* current item detail — Codecademy-style lesson pane */}
           <div className="mt-4 border-t border-white/10 pt-4">
             {sel.kind === "lesson" && lesson && step && (
               <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                  Lesson {sel.idx + 1} of {SQL_LESSONS.length} · Step{" "}
-                  {sel.step + 1} of {lesson.steps.length}
+                {/* lesson header */}
+                <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                    Lesson {sel.idx + 1} of {SQL_LESSONS.length} ·{" "}
+                    {lesson.table.replace("_", " ")} table
+                  </p>
+                  <h3 className="mt-1 text-sm font-bold leading-snug text-slate-100">
+                    {lesson.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                    {lesson.blurb}
+                  </p>
+                  <p className="mt-2 font-mono text-[10px] text-slate-500">
+                    {lesson.steps.length} checkpoints · ~
+                    {Math.max(1, lesson.steps.length * 2)} min
+                  </p>
+                </div>
+
+                {/* checkpoint steps */}
+                <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  Checkpoints
                 </p>
-                <h3 className="mt-1 text-sm font-bold text-slate-100">
-                  {lesson.title}
-                </h3>
-                {/* step checklist */}
-                <ol className="mt-3 space-y-1">
+                <ol className="mt-2 space-y-2">
                   {lesson.steps.map((s, i) => {
                     const d = doneSteps.has(`${lesson.id}:${i}`);
+                    const current = i === sel.step;
                     return (
-                      <li key={i}>
+                      <li
+                        key={i}
+                        className={`rounded-lg border p-2.5 transition-colors ${
+                          current
+                            ? "border-emerald-400/40 bg-emerald-400/10"
+                            : "border-white/10 bg-white/[0.02]"
+                        }`}
+                      >
                         <button
                           onClick={() => gotoStep(i)}
-                          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors ${
-                            i === sel.step
-                              ? "bg-emerald-400/10 text-slate-100"
-                              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
-                          }`}
+                          className="flex w-full items-start gap-2 text-left"
                         >
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
                               d
                                 ? "bg-emerald-400 text-zinc-950"
-                                : i === sel.step
+                                : current
                                   ? "border border-emerald-400 text-emerald-300"
                                   : "border border-slate-600 text-slate-500"
                             }`}
                           >
                             {d ? "✓" : i + 1}
                           </span>
-                          <span className="line-clamp-1">{s.instruction}</span>
+                          <span
+                            className={`text-[11px] leading-5 ${
+                              current ? "text-slate-100" : "text-slate-400"
+                            }`}
+                          >
+                            {s.instruction}
+                          </span>
                         </button>
+                        {/* per-checkpoint action */}
+                        {current && (
+                          <div className="mt-2 flex items-center gap-2 pl-6">
+                            {d ? (
+                              <span className="text-[10px] font-medium text-emerald-400">
+                                ✓ Complete
+                              </span>
+                            ) : live?.goal ? (
+                              <button
+                                onClick={completeStep}
+                                className="rounded bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+                              >
+                                Complete checkpoint
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-slate-500">
+                                Write the query, then it checks itself
+                              </span>
+                            )}
+                            {s.hint && (
+                              <button
+                                onClick={() => setShowHint((v) => !v)}
+                                className="text-[10px] font-medium text-emerald-400/80 hover:text-emerald-300"
+                              >
+                                {showHint ? "Hide hint" : "Hint"}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {current && showHint && s.hint && (
+                          <p className="mt-1.5 rounded border border-amber-400/30 bg-amber-400/10 p-2 pl-6 text-[10px] leading-4 text-amber-200">
+                            💡 {s.hint}
+                          </p>
+                        )}
                       </li>
                     );
                   })}
                 </ol>
+
+                {/* prev / next nav */}
+                <div className="mt-3 flex items-center justify-between">
+                  <button
+                    onClick={() => gotoStep(Math.max(0, sel.step - 1))}
+                    disabled={sel.step === 0}
+                    className="text-[11px] text-slate-400 transition-colors hover:text-slate-200 disabled:opacity-30"
+                  >
+                    ← Prev checkpoint
+                  </button>
+                  {sel.step + 1 < lesson.steps.length ? (
+                    <button
+                      onClick={() => gotoStep(sel.step + 1)}
+                      className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-500"
+                    >
+                      Next checkpoint →
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() =>
+                        sel.idx + 1 < SQL_LESSONS.length &&
+                        pick({ kind: "lesson", idx: sel.idx + 1, step: 0 })
+                      }
+                      disabled={sel.idx + 1 >= SQL_LESSONS.length}
+                      className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-30"
+                    >
+                      Next lesson →
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -658,21 +746,30 @@ export default function SqlIde({
                 <p className="mt-2 text-xs font-medium leading-5 text-slate-200">
                   {challenge.prompt}
                 </p>
-                {showHint ? (
-                  <p className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/10 p-2.5 text-[11px] leading-5 text-amber-200">
-                    💡 {challenge.hint}
-                  </p>
-                ) : (
-                  <button
-                    onClick={() => setShowHint(true)}
-                    className="mt-2 text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
-                  >
-                    Show hint →
-                  </button>
-                )}
                 {isChallengeDone(challenge.id) && verdict !== "pass" && (
                   <p className="mt-2 text-[11px] font-medium text-emerald-400">
                     ✓ Solved — replay to practice again.
+                  </p>
+                )}
+                {/* action for this section */}
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    onClick={run}
+                    disabled={!ready || busy || !sql.trim()}
+                    className="rounded-md bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy ? "Checking…" : "Run query to check"}
+                  </button>
+                  <button
+                    onClick={() => setShowHint((v) => !v)}
+                    className="text-[11px] font-medium text-emerald-400/80 hover:text-emerald-300"
+                  >
+                    {showHint ? "Hide hint" : "Hint"}
+                  </button>
+                </div>
+                {showHint && challenge.hint && (
+                  <p className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/10 p-2.5 text-[11px] leading-5 text-amber-200">
+                    💡 {challenge.hint}
                   </p>
                 )}
               </div>
@@ -698,6 +795,22 @@ export default function SqlIde({
                   </code>
                   . Open the Schema tab for columns.
                 </p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {[
+                    "SELECT * FROM transactions LIMIT 10",
+                    "SELECT type, COUNT(*) AS n FROM transactions GROUP BY type",
+                    "SELECT chain, COUNT(*) AS txns FROM chain_transactions GROUP BY chain",
+                    "SELECT * FROM contacts WHERE country = 'Germany'",
+                  ].map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => setSql(q)}
+                      className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-slate-400 transition-colors hover:border-emerald-400/40 hover:text-emerald-300"
+                    >
+                      {q.length > 44 ? q.slice(0, 44) + "…" : q}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
