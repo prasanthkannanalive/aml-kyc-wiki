@@ -44,6 +44,60 @@ contacts(
   id, name, email, role, country
 )`;
 
+/* ---------- SQL syntax highlighting (regex tokenizer → HTML) ---------- */
+
+const SQL_TOKEN_RE =
+  /--[^\n]*|'(?:[^'\\]|\\.)*'|\b\d+(?:\.\d+)?\b|\b(?:SELECT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|AS|ON|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|CROSS|GROUP|BY|HAVING|ORDER|LIMIT|OFFSET|DISTINCT|UNION|ALL|EXISTS|BETWEEN|LIKE|CASE|WHEN|THEN|ELSE|END|ASC|DESC|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|PRIMARY|KEY|REFERENCES|DEFAULT|CHECK|UNIQUE|INDEX|VIEW|DROP|ALTER|ADD|COLUMN|EXPLAIN|QUERY|PLAN|VACUUM|PRAGMA|BEGIN|COMMIT|ROLLBACK)\b|\b(?:COUNT|SUM|AVG|MIN|MAX|TOTAL|ABS|ROUND|COALESCE|IFNULL|NULLIF|LENGTH|UPPER|LOWER|SUBSTR|SUBSTRING|REPLACE|TRIM|CAST|CURRENT_DATE|DATE|DATETIME|STRFTIME|GROUP_CONCAT|RANDOM|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|FIRST_VALUE|LAST_VALUE|NTILE|PERCENT_RANK|CUME_DIST|EXISTS)\b/gi;
+
+const escHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function highlightSql(src: string): string {
+  let out = "";
+  let last = 0;
+  let m: RegExpExecArray | null;
+  SQL_TOKEN_RE.lastIndex = 0;
+  while ((m = SQL_TOKEN_RE.exec(src))) {
+    out += escHtml(src.slice(last, m.index));
+    const t = m[0];
+    let cls = "";
+    if (t.startsWith("--")) cls = "tk-c";
+    else if (t.startsWith("'")) cls = "tk-s";
+    else if (/^\d/.test(t)) cls = "tk-n";
+    else {
+      // function if followed (after spaces) by '('
+      const rest = src.slice(m.index + t.length);
+      cls = /^\s*\(/.test(rest) ? "tk-f" : "tk-k";
+    }
+    out += `<span class="${cls}">${escHtml(t)}</span>`;
+    last = m.index + t.length;
+  }
+  out += escHtml(src.slice(last));
+  return out || " ";
+}
+
+const TOKEN_CSS = `
+.tk-k{color:#c084fc;font-weight:600}
+.tk-f{color:#60a5fa}
+.tk-s{color:#f472b6}
+.tk-n{color:#fbbf24}
+.tk-c{color:#64748b;font-style:italic}
+`;
+
+function downloadCsv(columns: string[], values: unknown[][]) {
+  const esc = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [columns.map(esc).join(","), ...values.map((r) => r.map(esc).join(","))].join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "query-results.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 type Sel =
   | { kind: "lesson"; idx: number; step: number }
   | { kind: "challenge"; idx: number }
@@ -91,6 +145,20 @@ export default function SqlIde({
   const [result, setResult] = useState<QueryResult | null>(null);
   const [err, setErr] = useState("");
   const [telemetry, setTelemetry] = useState<{ ms: number; rows: number } | null>(null);
+  const [isPlan, setIsPlan] = useState(false);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const preRef = useRef<HTMLPreElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+
+  const syncEditorScroll = () => {
+    const ta = taRef.current;
+    if (!ta) return;
+    if (preRef.current) {
+      preRef.current.scrollTop = ta.scrollTop;
+      preRef.current.scrollLeft = ta.scrollLeft;
+    }
+    if (gutterRef.current) gutterRef.current.scrollTop = ta.scrollTop;
+  };
   const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
   const [live, setLive] = useState<LiveCheck | null>(null);
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
@@ -186,6 +254,7 @@ export default function SqlIde({
     setTelemetry(null);
     setLive(null);
     setShowHint(false);
+    setIsPlan(false);
   };
 
   const gotoStep = (i: number) => {
@@ -253,6 +322,7 @@ export default function SqlIde({
     setVerdict("idle");
     setResult(null);
     setTelemetry(null);
+    setIsPlan(false);
     try {
       const t0 = performance.now();
       const res = db.exec(sql);
@@ -295,6 +365,33 @@ export default function SqlIde({
     }
   };
 
+  /* ---------------- explain plan ---------------- */
+
+  const explain = () => {
+    const db = dbRef.current;
+    if (!db || !sql.trim() || busy) return;
+    setBusy(true);
+    setErr("");
+    setVerdict("idle");
+    setIsPlan(true);
+    try {
+      const t0 = performance.now();
+      const res = db.exec(`EXPLAIN QUERY PLAN ${sql}`);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      const got = res[0];
+      setTelemetry({ ms, rows: got?.values.length ?? 0 });
+      setResult({
+        columns: got?.columns ?? ["id", "parent", "notused", "detail"],
+        values: got?.values ?? [],
+      });
+    } catch (e) {
+      setIsPlan(false);
+      setErr(String(e).replace(/^Error:\s*/i, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -316,6 +413,7 @@ export default function SqlIde({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-emerald-400/25 bg-[#0a0f1a] shadow-2xl">
+      <style>{TOKEN_CSS}</style>
       {/* IDE top strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
         <div className="flex items-center gap-3 text-xs">
@@ -356,7 +454,46 @@ export default function SqlIde({
       <div className="flex flex-col lg:flex-row">
         {/* ---------- left: curriculum sidebar ---------- */}
         <aside className="w-full shrink-0 border-b border-white/10 bg-[#0d1322] p-4 lg:w-[330px] lg:border-b-0 lg:border-r">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+          {/* section header — mirrors the mockup's "SECTION n OF m" block */}
+          <div className="rounded-lg border border-white/10 bg-[#090e1a] p-3">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+              <span className="text-emerald-400">
+                {sel.kind === "lesson" && lesson
+                  ? `Lesson ${sel.idx + 1} of ${SQL_LESSONS.length}`
+                  : sel.kind === "challenge" && challenge
+                    ? `Scenario ${sel.idx + 1} of ${SQL_CHALLENGES.length}`
+                    : "Free scratchpad"}
+              </span>
+              <span className="text-slate-400">
+                {sel.kind === "lesson" && lesson
+                  ? `${Math.round((lesson.steps.filter((_, i) => doneSteps.has(`${lesson.id}:${i}`)).length / lesson.steps.length) * 100)}%`
+                  : sel.kind === "challenge" && challenge
+                    ? isChallengeDone(challenge.id) ? "100%" : "0%"
+                    : "—"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-bold leading-snug text-slate-100">
+              {sel.kind === "lesson" && lesson
+                ? lesson.title
+                : sel.kind === "challenge" && challenge
+                  ? challenge.title
+                  : "Query all three tables freely"}
+            </p>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                style={{
+                  width:
+                    sel.kind === "lesson" && lesson
+                      ? `${(lesson.steps.filter((_, i) => doneSteps.has(`${lesson.id}:${i}`)).length / lesson.steps.length) * 100}%`
+                      : sel.kind === "challenge" && challenge
+                        ? isChallengeDone(challenge.id) ? "100%" : "0%"
+                        : "0%",
+                }}
+              />
+            </div>
+          </div>
+          <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
             Curriculum
           </p>
           <div className="mt-3 space-y-1">
@@ -572,7 +709,14 @@ export default function SqlIde({
           <div className="flex items-center gap-1 border-b border-white/10 bg-[#0d1322] px-2 pt-1">
             {(
               [
-                ["editor", "query.sql"],
+                [
+                  "editor",
+                  sel.kind === "lesson" && lesson
+                    ? `${lesson.id}.sql`
+                    : sel.kind === "challenge" && challenge
+                      ? `${challenge.id}.sql`
+                      : "scratchpad.sql",
+                ],
                 ["schema", "schema.sql"],
               ] as const
             ).map(([t, label]) => (
@@ -599,17 +743,42 @@ export default function SqlIde({
             </pre>
           ) : (
             <>
-              <textarea
-                value={sql}
-                onChange={(e) => setSql(e.target.value)}
-                spellCheck={false}
-                placeholder={
-                  sel.kind === "lesson" && step?.hint
-                    ? `-- ${step.hint}\nSELECT ...`
-                    : "SELECT ..."
-                }
-                className="h-64 min-h-[220px] flex-1 resize-y bg-[#090d16] p-4 font-mono text-[13px] leading-6 text-slate-200 outline-none placeholder:text-slate-600 lg:h-auto"
-              />
+              {/* editor: line-number gutter + syntax-highlighted code under a
+                  transparent textarea (caret stays visible, text is the highlight) */}
+              <div className="flex flex-1 overflow-hidden bg-[#090d16] font-mono text-[13px] leading-6">
+                <div
+                  ref={gutterRef}
+                  className="w-11 shrink-0 select-none overflow-hidden border-r border-slate-900 bg-[#080b12] py-3 pl-2 pr-2 text-right font-mono text-xs leading-6 text-slate-600"
+                >
+                  {Array.from({ length: Math.max(1, sql.split("\n").length) }).map(
+                    (_, i) => (
+                      <div key={i}>{i + 1}</div>
+                    )
+                  )}
+                </div>
+                <div className="relative flex-1 overflow-hidden">
+                  <pre
+                    ref={preRef}
+                    aria-hidden
+                    className="absolute inset-0 overflow-auto whitespace-pre p-3 text-slate-200"
+                    dangerouslySetInnerHTML={{ __html: highlightSql(sql) }}
+                  />
+                  <textarea
+                    ref={taRef}
+                    value={sql}
+                    onChange={(e) => setSql(e.target.value)}
+                    onScroll={syncEditorScroll}
+                    spellCheck={false}
+                    wrap="off"
+                    placeholder={
+                      sel.kind === "lesson" && step?.hint
+                        ? `-- ${step.hint}\nSELECT ...`
+                        : "SELECT ..."
+                    }
+                    className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent p-3 font-mono text-[13px] leading-6 text-transparent caret-emerald-300 outline-none selection:bg-emerald-500/30 placeholder:text-slate-600"
+                  />
+                </div>
+              </div>
               {/* console bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0b111e] px-4 py-2.5">
                 <div className="flex items-center gap-2">
@@ -625,6 +794,14 @@ export default function SqlIde({
                     <span className="ml-1 rounded bg-emerald-600/40 px-1 py-0.5 font-mono text-[10px] font-normal opacity-75">
                       ⌘↵
                     </span>
+                  </button>
+                  <button
+                    onClick={explain}
+                    disabled={!ready || busy || !sql.trim()}
+                    title="EXPLAIN QUERY PLAN — see how SQLite will execute this"
+                    className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Explain Plan
                   </button>
                   {sel.kind === "lesson" && step && live?.goal && (
                     <button
@@ -656,13 +833,41 @@ export default function SqlIde({
         {/* ---------- right: results ---------- */}
         <section className="flex w-full shrink-0 flex-col bg-[#0b101c] lg:w-[430px]">
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
-              Query Results
-            </span>
-            {result && (
-              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-                {result.values.length} rows
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
+                {isPlan ? "Query Plan" : "Query Results"}
               </span>
+              {result && (
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                  {result.values.length} {isPlan ? "steps" : "rows"}
+                </span>
+              )}
+            </div>
+            {result && result.values.length > 0 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() =>
+                    navigator.clipboard
+                      ?.writeText(JSON.stringify({ columns: result.columns, rows: result.values }, null, 2))
+                      .catch(() => {})
+                  }
+                  title="Copy results as JSON"
+                  className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => downloadCsv(result.columns, result.values)}
+                  title="Export results as CSV"
+                  className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                </button>
+              </div>
             )}
           </div>
 
