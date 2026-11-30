@@ -8,6 +8,15 @@ import { getProgress } from "@/lib/db";
 import { getLang } from "@/lib/i18n";
 import TrainingPlayer from "@/components/TrainingPlayer";
 
+// Front-matter cruft (certificate name note, practice/final assessment
+// notes, dotted Contents list) lives at the tail of 0.0 chapters — it
+// reads like a book's copyright page and clutters the training player.
+const FRONT_MATTER_TAIL = /\n—\s*Your certificate will carry[\s\S]*$/;
+
+function cleanChapterBody(body: string): string {
+  return body.replace(FRONT_MATTER_TAIL, "");
+}
+
 export function generateStaticParams() {
   return courses.map((c) => ({ slug: c.slug }));
 }
@@ -46,7 +55,7 @@ export default async function TrainingSessionPage({
       moduleTitle: m.moduleTitle,
       startPage: m.startPage,
       endPage: m.endPage,
-      body: readChapterBody(slug, m.num) ?? "",
+      body: cleanChapterBody(readChapterBody(slug, m.num) ?? ""),
       scenarios: getScenarios(slug, m.num),
     }))
     .filter((c) => c.body.length > 0);
