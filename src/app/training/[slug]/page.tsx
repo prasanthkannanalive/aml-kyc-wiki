@@ -58,7 +58,12 @@ export default async function TrainingSessionPage({
       startPage: m.startPage,
       endPage: m.endPage,
       body: cleanChapterBody(readChapterBody(slug, m.num) ?? ""),
-      scenarios: getScenarios(slug, m.num),
+      scenarios: getScenarios(slug, m.num).map((sc) => ({
+        ...sc,
+        situation: cleanChapterBody(sc.situation),
+        question: cleanChapterBody(sc.question),
+        answer: cleanChapterBody(sc.answer),
+      })),
     }))
     .filter((c) => c.body.length > 0);
 
