@@ -4,6 +4,7 @@ import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlIde from "@/components/SqlIde";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
+import { ProWall, StarterWall } from "@/components/ProWall";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { SQL_LESSONS } from "@/lib/sql-lessons";
@@ -212,20 +213,36 @@ export default async function SqlTrackPage({
       ))}
 
       <div id="playground" className="mt-12 scroll-mt-24">
-        <ProGate
-          tool="SQL playground & on-chain TM lab"
-          blurb="Guided query lessons with live checking, investigation scenarios on bank and on-chain data, and the live blockchain feed where you flag suspicious transactions like a monitoring analyst."
-        >
-          <SqlIde
-            initialLessonId={sp.lesson}
-            initialChallengeId={sp.challenge}
-            doneLessons={doneIds("sqlpass:sql-lesson/")}
-            doneChallenges={doneIds("sqlpass:sql-challenge/")}
-          />
-
-          <ChainTmLab />
-        </ProGate>
+        <SqlIde
+          initialLessonId={sp.lesson}
+          initialChallengeId={sp.challenge}
+          doneLessons={doneIds("sqlpass:sql-lesson/")}
+          doneChallenges={doneIds("sqlpass:sql-challenge/")}
+          pro={pro}
+        />
+        {!pro &&
+          (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
+            <div className="mt-6">
+              <StarterWall tool="Full SQL IDE — all lessons & scenarios" />
+            </div>
+          ) : (
+            <div className="mt-6">
+              <ProWall
+                tool="Full SQL IDE — all lessons & scenarios"
+                blurb="4 guided lessons with live query checking, 10 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
+              />
+            </div>
+          ))}
       </div>
+
+      <ProGate
+        tool="On-chain TM lab"
+        blurb="Watch a live blockchain feed and flag suspicious transactions like a monitoring analyst."
+      >
+        <div className="mt-6">
+          <ChainTmLab />
+        </div>
+      </ProGate>
 
       <section id="sql-final" className="mt-14 scroll-mt-24 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
         <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">

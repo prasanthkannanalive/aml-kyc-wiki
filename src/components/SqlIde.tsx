@@ -59,24 +59,27 @@ export default function SqlIde({
   initialChallengeId,
   doneLessons,
   doneChallenges,
+  pro = true,
 }: {
   initialLessonId?: string;
   initialChallengeId?: string;
   doneLessons: string[];
   doneChallenges: string[];
+  /** Free users get the scratchpad + first lesson; everything else is Pro. */
+  pro?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   const [dbErr, setDbErr] = useState("");
   const dbRef = useRef<Database | null>(null);
 
   const initSel = (): Sel => {
-    if (initialChallengeId) {
+    if (pro && initialChallengeId) {
       const i = SQL_CHALLENGES.findIndex((c) => c.id === initialChallengeId);
       if (i >= 0) return { kind: "challenge", idx: i };
     }
     if (initialLessonId) {
       const i = SQL_LESSONS.findIndex((l) => l.id === initialLessonId);
-      if (i >= 0) return { kind: "lesson", idx: i, step: 0 };
+      if (i >= 0 && (pro || i === 0)) return { kind: "lesson", idx: i, step: 0 };
     }
     return { kind: "lesson", idx: 0, step: 0 };
   };
@@ -169,7 +172,12 @@ export default function SqlIde({
 
   /* ---------------- selection / step helpers ---------------- */
 
+  /** Non-Pro users may only open the scratchpad and lesson 1. */
+  const isLocked = (s: Sel) =>
+    !pro && (s.kind === "challenge" || (s.kind === "lesson" && s.idx > 0));
+
   const pick = (s: Sel) => {
+    if (isLocked(s)) return;
     setSel(s);
     setSql("");
     setResult(null);
@@ -324,6 +332,11 @@ export default function SqlIde({
           </span>
         </div>
         <div className="flex items-center gap-3">
+          {!pro && (
+            <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+              FREE PREVIEW
+            </span>
+          )}
           <div className="flex items-center gap-1" title="Hands-on items completed">
             {Array.from({ length: totalItems }).map((_, i) => (
               <span
@@ -366,14 +379,19 @@ export default function SqlIde({
             {SQL_LESSONS.map((l, i) => {
               const done = isLessonDone(l.id);
               const active = sel.kind === "lesson" && sel.idx === i;
+              const locked = isLocked({ kind: "lesson", idx: i, step: 0 });
               return (
                 <button
                   key={l.id}
                   onClick={() => pick({ kind: "lesson", idx: i, step: 0 })}
+                  disabled={locked}
+                  title={locked ? "Pro — unlock with upgrade" : undefined}
                   className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     active
                       ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
-                      : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+                      : locked
+                        ? "cursor-not-allowed border-white/5 text-slate-600"
+                        : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
                   }`}
                 >
                   <span
@@ -382,10 +400,12 @@ export default function SqlIde({
                         ? "bg-emerald-400 text-zinc-950"
                         : active
                           ? "border border-emerald-400 text-emerald-300"
-                          : "border border-slate-600 text-slate-500"
+                          : locked
+                            ? "border border-slate-700 text-slate-600"
+                            : "border border-slate-600 text-slate-500"
                     }`}
                   >
-                    {done ? "✓" : i + 1}
+                    {done ? "✓" : locked ? "🔒" : i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{l.title}</span>
@@ -402,14 +422,19 @@ export default function SqlIde({
             {SQL_CHALLENGES.map((c, i) => {
               const done = isChallengeDone(c.id);
               const active = sel.kind === "challenge" && sel.idx === i;
+              const locked = isLocked({ kind: "challenge", idx: i });
               return (
                 <button
                   key={c.id}
                   onClick={() => pick({ kind: "challenge", idx: i })}
+                  disabled={locked}
+                  title={locked ? "Pro — unlock with upgrade" : undefined}
                   className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     active
                       ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
-                      : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+                      : locked
+                        ? "cursor-not-allowed border-white/5 text-slate-600"
+                        : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
                   }`}
                 >
                   <span
@@ -418,10 +443,12 @@ export default function SqlIde({
                         ? "bg-emerald-400 text-zinc-950"
                         : active
                           ? "border border-emerald-400 text-emerald-300"
-                          : "border border-slate-600 text-slate-500"
+                          : locked
+                            ? "border border-slate-700 text-slate-600"
+                            : "border border-slate-600 text-slate-500"
                     }`}
                   >
-                    {done ? "✓" : "?"}
+                    {done ? "✓" : locked ? "🔒" : "?"}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{c.title}</span>
