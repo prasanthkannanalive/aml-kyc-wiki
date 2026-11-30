@@ -1,0 +1,785 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
+import { generate } from "@/components/DataLab";
+import { generateChain } from "@/lib/chain-data";
+import { SQL_CHALLENGES } from "@/lib/sql-challenges";
+import { CONTACTS, SQL_LESSONS } from "@/lib/sql-lessons";
+
+const SEED = 42;
+
+let SQL_PROMISE: Promise<SqlJsStatic> | null = null;
+function getSql() {
+  if (!SQL_PROMISE)
+    SQL_PROMISE = initSqlJs({ locateFile: () => "/sql-wasm.wasm" });
+  return SQL_PROMISE;
+}
+
+const fmtTs = (ms: number) =>
+  new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+
+interface QueryResult {
+  columns: string[];
+  values: unknown[][];
+}
+
+function normRows(values: unknown[][]): string[] {
+  return values.map((r) => r.map((v) => String(v)).join("|")).sort();
+}
+
+const SCHEMA_TXT = `-- aml_core schema (SQLite dialect used in this IDE)
+
+transactions(
+  id, ts, customer, counterparty, type, amount,
+  currency, channel, is_new_cp
+)
+
+chain_transactions(
+  tx_hash, block_number, block_time,
+  from_address, to_address, value, token, chain
+)
+
+contacts(
+  id, name, email, role, country
+)`;
+
+type Sel =
+  | { kind: "lesson"; idx: number; step: number }
+  | { kind: "challenge"; idx: number }
+  | { kind: "scratch" };
+
+interface LiveCheck {
+  err?: string;
+  goal?: boolean;
+}
+
+export default function SqlIde({
+  initialLessonId,
+  initialChallengeId,
+  doneLessons,
+  doneChallenges,
+}: {
+  initialLessonId?: string;
+  initialChallengeId?: string;
+  doneLessons: string[];
+  doneChallenges: string[];
+}) {
+  const [ready, setReady] = useState(false);
+  const [dbErr, setDbErr] = useState("");
+  const dbRef = useRef<Database | null>(null);
+
+  const initSel = (): Sel => {
+    if (initialChallengeId) {
+      const i = SQL_CHALLENGES.findIndex((c) => c.id === initialChallengeId);
+      if (i >= 0) return { kind: "challenge", idx: i };
+    }
+    if (initialLessonId) {
+      const i = SQL_LESSONS.findIndex((l) => l.id === initialLessonId);
+      if (i >= 0) return { kind: "lesson", idx: i, step: 0 };
+    }
+    return { kind: "lesson", idx: 0, step: 0 };
+  };
+  const [sel, setSel] = useState<Sel>(initSel);
+
+  const [sql, setSql] = useState("");
+  const [tab, setTab] = useState<"editor" | "schema">("editor");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<QueryResult | null>(null);
+  const [err, setErr] = useState("");
+  const [telemetry, setTelemetry] = useState<{ ms: number; rows: number } | null>(null);
+  const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
+  const [live, setLive] = useState<LiveCheck | null>(null);
+  const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
+  const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
+  const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
+  const [showHint, setShowHint] = useState(false);
+
+  const stepIdx = sel.kind === "lesson" ? sel.step : 0;
+  const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
+  const step = lesson ? lesson.steps[stepIdx] : null;
+  const stepKey = lesson && step ? `${lesson.id}:${stepIdx}` : "";
+  const challenge = sel.kind === "challenge" ? SQL_CHALLENGES[sel.idx] : null;
+
+  const isLessonDone = (id: string) =>
+    doneLessons.includes(id) || sessionDoneLessons.has(id);
+  const isChallengeDone = (id: string) =>
+    doneChallenges.includes(id) || sessionDoneChallenges.has(id);
+
+  /* ---------------- engine bootstrap ---------------- */
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        const SQL = await getSql();
+        const db = new SQL.Database();
+
+        db.run(
+          "CREATE TABLE transactions (id INTEGER, ts TEXT, customer TEXT, counterparty TEXT, type TEXT, amount REAL, currency TEXT, channel TEXT, is_new_cp INTEGER)"
+        );
+        const stmt = db.prepare(
+          "INSERT INTO transactions VALUES (?,?,?,?,?,?,?,?,?)"
+        );
+        for (const t of generate(SEED)) {
+          stmt.run([
+            t.id, fmtTs(t.ts), t.customer, t.counterparty, t.type,
+            t.amount, t.currency, t.channel, t.isNewCp ? 1 : 0,
+          ]);
+        }
+        stmt.free();
+
+        db.run(
+          "CREATE TABLE chain_transactions (tx_hash TEXT, block_number INTEGER, block_time TEXT, from_address TEXT, to_address TEXT, value REAL, token TEXT, chain TEXT)"
+        );
+        const cstmt = db.prepare(
+          "INSERT INTO chain_transactions VALUES (?,?,?,?,?,?,?,?)"
+        );
+        for (const t of generateChain(SEED)) {
+          cstmt.run([
+            t.tx_hash, t.block_number, t.block_time, t.from_address,
+            t.to_address, t.value, t.token, t.chain,
+          ]);
+        }
+        cstmt.free();
+
+        db.run(
+          "CREATE TABLE contacts (id INTEGER, name TEXT, email TEXT, role TEXT, country TEXT)"
+        );
+        const pstmt = db.prepare(
+          "INSERT INTO contacts VALUES (?,?,?,?,?)"
+        );
+        for (const c of CONTACTS) {
+          pstmt.run([c.id, c.name, c.email, c.role, c.country]);
+        }
+        pstmt.free();
+
+        if (!dead) {
+          dbRef.current = db;
+          setReady(true);
+        }
+      } catch (e) {
+        if (!dead) setDbErr(String(e));
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, []);
+
+  /* ---------------- selection / step helpers ---------------- */
+
+  const pick = (s: Sel) => {
+    setSel(s);
+    setSql("");
+    setResult(null);
+    setErr("");
+    setVerdict("idle");
+    setTelemetry(null);
+    setLive(null);
+    setShowHint(false);
+  };
+
+  const gotoStep = (i: number) => {
+    if (sel.kind === "lesson") pick({ kind: "lesson", idx: sel.idx, step: i });
+  };
+
+  const completeStep = () => {
+    if (sel.kind !== "lesson" || !live?.goal || !lesson) return;
+    const key = `${lesson.id}:${sel.step}`;
+    setDoneSteps((p) => new Set(p).add(key));
+    if (sel.step + 1 < lesson.steps.length) {
+      gotoStep(sel.step + 1);
+    } else {
+      setSessionDoneLessons((p) => new Set(p).add(lesson.id));
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "quiz", id: `sql-lesson/${lesson.id}` }),
+      }).catch(() => {});
+    }
+  };
+
+  /* ---------------- live lesson check (debounced) ---------------- */
+
+  useEffect(() => {
+    if (sel.kind !== "lesson" || !ready || !sql.trim() || !step) {
+      setLive(null);
+      return;
+    }
+    const t = setTimeout(() => {
+      const db = dbRef.current;
+      if (!db) return;
+      try {
+        const res = db.exec(sql);
+        if (!res.length) {
+          setLive({ err: "Query produced no result set." });
+          return;
+        }
+        const r = res[0];
+        if (step.check === "result" && step.referenceSql) {
+          const exp = db.exec(step.referenceSql)[0];
+          const ok =
+            normRows(r.values).length === normRows(exp?.values ?? []).length &&
+            normRows(r.values).every(
+              (v, i) => v === normRows(exp?.values ?? [])[i]
+            );
+          setLive({ goal: ok });
+        } else {
+          setLive({ goal: r.values.length > 0 });
+        }
+      } catch {
+        setLive({ err: "Syntax or runtime error — check the query." });
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, [sql, sel, ready, step]);
+
+  /* ---------------- run query ---------------- */
+
+  const run = () => {
+    const db = dbRef.current;
+    if (!db || !sql.trim() || busy) return;
+    setBusy(true);
+    setErr("");
+    setVerdict("idle");
+    setResult(null);
+    setTelemetry(null);
+    try {
+      const t0 = performance.now();
+      const res = db.exec(sql);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      if (!res.length || !res[0].values.length) {
+        setTelemetry({ ms, rows: 0 });
+        setResult({ columns: res[0]?.columns ?? [], values: [] });
+        setErr("Query ran but returned no rows.");
+        setBusy(false);
+        return;
+      }
+      const got = res[0];
+      setTelemetry({ ms, rows: got.values.length });
+      setResult({ columns: got.columns, values: got.values });
+
+      if (sel.kind === "challenge" && challenge) {
+        const exp = db.exec(challenge.referenceSql)[0];
+        const gotNorm = normRows(got.values);
+        const expNorm = normRows(exp?.values ?? []);
+        const ok =
+          gotNorm.length === expNorm.length &&
+          gotNorm.every((r, i) => r === expNorm[i]);
+        setVerdict(ok ? "pass" : "fail");
+        if (ok) {
+          setSessionDoneChallenges((p) => new Set(p).add(challenge.id));
+          fetch("/api/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "quiz",
+              id: `sql-challenge/${challenge.id}`,
+            }),
+          }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      setErr(String(e).replace(/^Error:\s*/i, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        run();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sql, sel, busy, ready]);
+
+  /* ---------------- render ---------------- */
+
+  const totalItems = SQL_LESSONS.length + SQL_CHALLENGES.length;
+  const doneCount =
+    SQL_LESSONS.filter((l) => isLessonDone(l.id)).length +
+    SQL_CHALLENGES.filter((c) => isChallengeDone(c.id)).length;
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-emerald-400/25 bg-[#0a0f1a] shadow-2xl">
+      {/* IDE top strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
+        <div className="flex items-center gap-3 text-xs">
+          <span className="font-mono font-semibold uppercase tracking-widest text-emerald-400">
+            AML/KYC SQL IDE
+          </span>
+          <span className="hidden text-slate-500 sm:inline">/</span>
+          <span className="hidden text-slate-400 sm:inline">
+            {sel.kind === "lesson" && lesson
+              ? `Lesson: ${lesson.title}`
+              : sel.kind === "challenge" && challenge
+                ? `Scenario: ${challenge.title}`
+                : "Scratchpad"}
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1" title="Hands-on items completed">
+            {Array.from({ length: totalItems }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-1.5 w-5 rounded-full ${
+                  i < doneCount ? "bg-emerald-500" : "bg-slate-700"
+                }`}
+              />
+            ))}
+          </div>
+          <span className="font-mono text-[10px] text-slate-500">
+            {doneCount}/{totalItems}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row">
+        {/* ---------- left: curriculum sidebar ---------- */}
+        <aside className="w-full shrink-0 border-b border-white/10 bg-[#0d1322] p-4 lg:w-[330px] lg:border-b-0 lg:border-r">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+            Curriculum
+          </p>
+          <div className="mt-3 space-y-1">
+            <button
+              onClick={() => pick({ kind: "scratch" })}
+              className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                sel.kind === "scratch"
+                  ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
+                  : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+              }`}
+            >
+              <span className="font-semibold">Scratchpad</span>
+              <span className="mt-0.5 block text-[10px] text-slate-500">
+                free query on all three tables
+              </span>
+            </button>
+            <p className="px-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              Lessons
+            </p>
+            {SQL_LESSONS.map((l, i) => {
+              const done = isLessonDone(l.id);
+              const active = sel.kind === "lesson" && sel.idx === i;
+              return (
+                <button
+                  key={l.id}
+                  onClick={() => pick({ kind: "lesson", idx: i, step: 0 })}
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    active
+                      ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
+                      : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                      done
+                        ? "bg-emerald-400 text-zinc-950"
+                        : active
+                          ? "border border-emerald-400 text-emerald-300"
+                          : "border border-slate-600 text-slate-500"
+                    }`}
+                  >
+                    {done ? "✓" : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{l.title}</span>
+                    <span className="block text-[10px] text-slate-500">
+                      {l.steps.length} steps
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            <p className="px-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              Scenarios
+            </p>
+            {SQL_CHALLENGES.map((c, i) => {
+              const done = isChallengeDone(c.id);
+              const active = sel.kind === "challenge" && sel.idx === i;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => pick({ kind: "challenge", idx: i })}
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    active
+                      ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
+                      : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                      done
+                        ? "bg-emerald-400 text-zinc-950"
+                        : active
+                          ? "border border-emerald-400 text-emerald-300"
+                          : "border border-slate-600 text-slate-500"
+                    }`}
+                  >
+                    {done ? "✓" : "?"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{c.title}</span>
+                    <span className="block text-[10px] text-slate-500">
+                      {c.dataset === "bank" ? "bank ledger" : "on-chain"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* current item detail */}
+          <div className="mt-4 border-t border-white/10 pt-4">
+            {sel.kind === "lesson" && lesson && step && (
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Lesson {sel.idx + 1} of {SQL_LESSONS.length} · Step{" "}
+                  {sel.step + 1} of {lesson.steps.length}
+                </p>
+                <h3 className="mt-1 text-sm font-bold text-slate-100">
+                  {lesson.title}
+                </h3>
+                {/* step checklist */}
+                <ol className="mt-3 space-y-1">
+                  {lesson.steps.map((s, i) => {
+                    const d = doneSteps.has(`${lesson.id}:${i}`);
+                    return (
+                      <li key={i}>
+                        <button
+                          onClick={() => gotoStep(i)}
+                          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors ${
+                            i === sel.step
+                              ? "bg-emerald-400/10 text-slate-100"
+                              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                          }`}
+                        >
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                              d
+                                ? "bg-emerald-400 text-zinc-950"
+                                : i === sel.step
+                                  ? "border border-emerald-400 text-emerald-300"
+                                  : "border border-slate-600 text-slate-500"
+                            }`}
+                          >
+                            {d ? "✓" : i + 1}
+                          </span>
+                          <span className="line-clamp-1">{s.instruction}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+
+            {sel.kind === "challenge" && challenge && (
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Scenario {sel.idx + 1} of {SQL_CHALLENGES.length} ·{" "}
+                  {challenge.dataset === "bank" ? "bank ledger" : "on-chain table"}
+                </p>
+                <h3 className="mt-1 text-sm font-bold text-slate-100">
+                  {challenge.title}
+                </h3>
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  {challenge.scenario}
+                </p>
+                <p className="mt-2 text-xs font-medium leading-5 text-slate-200">
+                  {challenge.prompt}
+                </p>
+                {showHint ? (
+                  <p className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/10 p-2.5 text-[11px] leading-5 text-amber-200">
+                    💡 {challenge.hint}
+                  </p>
+                ) : (
+                  <button
+                    onClick={() => setShowHint(true)}
+                    className="mt-2 text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
+                  >
+                    Show hint →
+                  </button>
+                )}
+                {isChallengeDone(challenge.id) && verdict !== "pass" && (
+                  <p className="mt-2 text-[11px] font-medium text-emerald-400">
+                    ✓ Solved — replay to practice again.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {sel.kind === "scratch" && (
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Scratchpad
+                </p>
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  Query any of the three tables freely —{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    transactions
+                  </code>
+                  ,{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    chain_transactions
+                  </code>
+                  ,{" "}
+                  <code className="rounded bg-white/10 px-1 font-mono text-[10px] text-slate-200">
+                    contacts
+                  </code>
+                  . Open the Schema tab for columns.
+                </p>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* ---------- center: editor ---------- */}
+        <section className="flex min-w-0 flex-1 flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
+          {/* tabs */}
+          <div className="flex items-center gap-1 border-b border-white/10 bg-[#0d1322] px-2 pt-1">
+            {(
+              [
+                ["editor", "query.sql"],
+                ["schema", "schema.sql"],
+              ] as const
+            ).map(([t, label]) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`rounded-t-md border-x border-t px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                  tab === t
+                    ? "border-white/10 bg-[#0a0f1a] text-slate-200"
+                    : "border-transparent text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <span className="ml-auto hidden pr-2 font-mono text-[10px] text-slate-600 sm:inline">
+              SQLite · in-browser
+            </span>
+          </div>
+
+          {tab === "schema" ? (
+            <pre className="flex-1 overflow-auto bg-[#090d16] p-4 font-mono text-[12px] leading-6 text-slate-300">
+              {SCHEMA_TXT}
+            </pre>
+          ) : (
+            <>
+              <textarea
+                value={sql}
+                onChange={(e) => setSql(e.target.value)}
+                spellCheck={false}
+                placeholder={
+                  sel.kind === "lesson" && step?.hint
+                    ? `-- ${step.hint}\nSELECT ...`
+                    : "SELECT ..."
+                }
+                className="h-64 min-h-[220px] flex-1 resize-y bg-[#090d16] p-4 font-mono text-[13px] leading-6 text-slate-200 outline-none placeholder:text-slate-600 lg:h-auto"
+              />
+              {/* console bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0b111e] px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={run}
+                    disabled={!ready || busy || !sql.trim()}
+                    className="flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    {busy ? "Running…" : "Run Query"}
+                    <span className="ml-1 rounded bg-emerald-600/40 px-1 py-0.5 font-mono text-[10px] font-normal opacity-75">
+                      ⌘↵
+                    </span>
+                  </button>
+                  {sel.kind === "lesson" && step && live?.goal && (
+                    <button
+                      onClick={completeStep}
+                      className="rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                    >
+                      Complete step →
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+                  {telemetry && (
+                    <>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        {telemetry.ms}ms
+                      </span>
+                      <span className="text-slate-600">•</span>
+                      <span>{telemetry.rows} rows</span>
+                    </>
+                  )}
+                  {!ready && !dbErr && <span>loading engine…</span>}
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* ---------- right: results ---------- */}
+        <section className="flex w-full shrink-0 flex-col bg-[#0b101c] lg:w-[430px]">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
+              Query Results
+            </span>
+            {result && (
+              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                {result.values.length} rows
+              </span>
+            )}
+          </div>
+
+          <div className="max-h-[420px] flex-1 overflow-auto lg:max-h-none">
+            {err && (
+              <p className="m-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs leading-5 text-rose-300">
+                {err}
+              </p>
+            )}
+            {!result && !err && (
+              <p className="m-4 text-xs leading-5 text-slate-500">
+                {ready
+                  ? sel.kind === "lesson" && step?.hint
+                    ? `Try: ${step.hint}`
+                    : "Write a query and hit Run — or pick a lesson/scenario on the left."
+                  : "Loading SQL engine…"}
+              </p>
+            )}
+            {result && (
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-white/10 bg-[#090d16]">
+                    {result.columns.map((c) => (
+                      <th
+                        key={c}
+                        className="px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                      >
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 font-mono text-[11px]">
+                  {result.values.slice(0, 200).map((row, i) => (
+                    <tr key={i} className="hover:bg-white/5">
+                      {row.map((v, j) => (
+                        <td key={j} className="max-w-[160px] truncate px-3 py-2 text-slate-300">
+                          {v === null ? (
+                            <span className="text-slate-600">NULL</span>
+                          ) : (
+                            String(v)
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {result && result.values.length > 200 && (
+              <p className="px-4 py-2 text-[10px] text-slate-500">
+                showing first 200 of {result.values.length} rows
+              </p>
+            )}
+          </div>
+
+          {/* status card */}
+          <div className="border-t border-white/10 bg-[#0a0f1c] p-4">
+            {sel.kind === "lesson" && step && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Step check
+                </p>
+                <p className="text-xs leading-5 text-slate-400">
+                  {step.instruction}
+                </p>
+                {live?.err && (
+                  <p className="text-[11px] text-amber-300">{live.err}</p>
+                )}
+                {live?.goal ? (
+                  <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] font-medium text-emerald-300">
+                    ✓ Goal matched — hit &quot;Complete step&quot; below the editor.
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    Live-checking your query as you type…
+                  </p>
+                )}
+                {showHint === false && step.hint && (
+                  <button
+                    onClick={() => setShowHint(true)}
+                    className="text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
+                  >
+                    Need a hint? →
+                  </button>
+                )}
+                {showHint && step.hint && (
+                  <p className="rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] leading-5 text-amber-200">
+                    💡 {step.hint}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {sel.kind === "challenge" && challenge && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Analyst verdict
+                </p>
+                {verdict === "idle" && (
+                  <p className="text-xs leading-5 text-slate-500">
+                    Run your query — it&apos;s checked against the reference
+                    result set row-for-row.
+                  </p>
+                )}
+                {verdict === "pass" && (
+                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                    <p className="text-xs font-bold text-emerald-300">
+                      ✓ Case cracked
+                    </p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-300">
+                      {challenge.explain}
+                    </p>
+                  </div>
+                )}
+                {verdict === "fail" && (
+                  <p className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2.5 text-[11px] leading-5 text-rose-300">
+                    Not quite — {result?.values.length ?? 0} rows vs expected. Re-check
+                    filters, joins and aggregates, then run again.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {sel.kind === "scratch" && (
+              <p className="text-[11px] leading-5 text-slate-500">
+                Free exploration — nothing is graded here. Try the Schema tab,
+                then attempt a lesson or scenario from the left.
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {!ready && !dbErr && (
+        <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-slate-500">
+          Loading SQL engine (sql.js + wasm)…
+        </p>
+      )}
+      {dbErr && (
+        <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-rose-400">
+          SQL engine failed to load: {dbErr}
+        </p>
+      )}
+    </div>
+  );
+}

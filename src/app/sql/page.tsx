@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
-import SqlPlayground from "@/components/SqlPlayground";
+import SqlIde from "@/components/SqlIde";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { getSessionUser } from "@/lib/auth";
@@ -35,6 +35,10 @@ export default async function SqlTrackPage({
   const pro = isProPlan(user?.plan);
   const progress = user ? await getProgress(user.id) : {};
   const done = (k: string) => !!progress[k];
+  const doneIds = (prefix: string) =>
+    Object.keys(progress)
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length));
 
   const checkItems: PathItem[] = SQL_SECTIONS.map((s) => ({
     id: s.id,
@@ -212,9 +216,11 @@ export default async function SqlTrackPage({
           tool="SQL playground & on-chain TM lab"
           blurb="Guided query lessons with live checking, investigation scenarios on bank and on-chain data, and the live blockchain feed where you flag suspicious transactions like a monitoring analyst."
         >
-          <SqlPlayground
+          <SqlIde
             initialLessonId={sp.lesson}
             initialChallengeId={sp.challenge}
+            doneLessons={doneIds("sqlpass:sql-lesson/")}
+            doneChallenges={doneIds("sqlpass:sql-challenge/")}
           />
 
           <ChainTmLab />
