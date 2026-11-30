@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import AlertSandbox, { type SandboxScenario } from "@/components/AlertSandbox";
-import { ProWall, isProPlan } from "@/components/ProGate";
+import { type SandboxScenario } from "@/components/AlertSandbox";
+import SandboxExperience from "@/components/SandboxExperience";
+import { isProPlan } from "@/components/ProGate";
 import { getSessionUser } from "@/lib/auth";
+import { getProgress } from "@/lib/db";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -301,6 +303,8 @@ const SCENARIOS: SandboxScenario[] = [
 export default async function SandboxPage() {
   const user = await getSessionUser();
   const pro = isProPlan(user?.plan);
+  const progress = user ? await getProgress(user.id) : {};
+  const hasProgress = Object.keys(progress).some((k) => !k.startsWith("note:"));
   // Free users get the first scenario as a taste; Pro unlocks the full set.
   const scenarios = pro ? SCENARIOS : SCENARIOS.slice(0, 1);
   return (
@@ -318,16 +322,14 @@ export default async function SandboxPage() {
         </Link>
       </p>
       <div className="mt-8">
-        <AlertSandbox scenarios={scenarios} />
+        <SandboxExperience
+          scenarios={scenarios}
+          pro={pro}
+          hasProgress={hasProgress}
+          wallTool={`All ${SCENARIOS.length} sandbox scenarios`}
+          wallBlurb="Onboarding refreshes, UBO unwrapping, alert triage and SAR writing — every disposition scored with the reasoning a senior analyst would give."
+        />
       </div>
-      {!pro && (
-        <div className="mt-8">
-          <ProWall
-            tool={`All ${SCENARIOS.length} sandbox scenarios`}
-            blurb="Onboarding refreshes, UBO unwrapping, alert triage and SAR writing — every disposition scored with the reasoning a senior analyst would give."
-          />
-        </div>
-      )}
       <p className="mt-8 text-sm text-faint">
         Simulated scenarios for training only — no real customer data.
       </p>

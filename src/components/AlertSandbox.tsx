@@ -11,7 +11,13 @@ export interface SandboxScenario {
   options: { label: string; correct?: boolean; feedback: string }[];
 }
 
-export default function AlertSandbox({ scenarios }: { scenarios: SandboxScenario[] }) {
+export default function AlertSandbox({
+  scenarios,
+  onDone,
+}: {
+  scenarios: SandboxScenario[];
+  onDone?: () => void;
+}) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -28,6 +34,7 @@ export default function AlertSandbox({ scenarios }: { scenarios: SandboxScenario
   const next = () => {
     if (idx + 1 >= scenarios.length) {
       setDone(true);
+      onDone?.();
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
