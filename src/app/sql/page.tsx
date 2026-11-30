@@ -3,7 +3,11 @@ import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlPlayground from "@/components/SqlPlayground";
 import ChainTmLab from "@/components/ChainTmLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
+import { getProgress } from "@/lib/db";
+import { SQL_LESSONS } from "@/lib/sql-lessons";
+import { SQL_CHALLENGES } from "@/lib/sql-challenges";
 import { SQL_SECTIONS, SQL_FINAL, SQL_TRACK_INTRO } from "@/lib/sql-track";
 
 export const metadata: Metadata = {
@@ -12,7 +16,74 @@ export const metadata: Metadata = {
     "Learn SQL for transaction monitoring and AML analytics — joins, window functions, structuring detection — plus hands-on practice on Dune, Flipside and BigQuery blockchain data.",
 };
 
-export default function SqlTrackPage() {
+interface PathItem {
+  id: string;
+  title: string;
+  meta: string;
+  href: string;
+  done: boolean;
+  pro?: boolean;
+}
+
+export default async function SqlTrackPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lesson?: string; challenge?: string }>;
+}) {
+  const sp = await searchParams;
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
+  const progress = user ? await getProgress(user.id) : {};
+  const done = (k: string) => !!progress[k];
+
+  const checkItems: PathItem[] = SQL_SECTIONS.map((s) => ({
+    id: s.id,
+    title: s.title,
+    meta: `${s.questions.length} questions`,
+    href: `#sec-${s.id}`,
+    done: done(`sqlpass:sql-track/${s.id}`),
+  }));
+  const lessonItems: PathItem[] = SQL_LESSONS.map((l) => ({
+    id: l.id,
+    title: l.title,
+    meta: `${l.steps.length} steps`,
+    href: `/sql?lesson=${l.id}#playground`,
+    done: done(`sqlpass:sql-lesson/${l.id}`),
+    pro: true,
+  }));
+
+  const challengeItems: PathItem[] = SQL_CHALLENGES.map((c) => ({
+    id: c.id,
+    title: c.title,
+    meta: c.dataset === "bank" ? "bank ledger" : "on-chain table",
+    href: `/sql?challenge=${c.id}#playground`,
+    done: done(`sqlpass:sql-challenge/${c.id}`),
+    pro: true,
+  }));
+
+  const finalItems: PathItem[] = [
+    {
+      id: "final",
+      title: "Capstone assessment",
+      meta: `${SQL_FINAL.length} questions`,
+      href: "#sql-final",
+      done: done("sqlpass:sql-track/final"),
+    },
+  ];
+
+  const units = [
+    { name: "Guided lessons", items: lessonItems },
+    { name: "Investigation scenarios", items: challengeItems },
+    { name: "Concept checks", items: checkItems },
+    { name: "Capstone", items: finalItems },
+  ];
+  const total = units.reduce((n, u) => n + u.items.length, 0);
+  const finished = units.reduce(
+    (n, u) => n + u.items.filter((i) => i.done).length,
+    0
+  );
+  const pct = total ? Math.round((finished / total) * 100) : 0;
+
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
@@ -23,11 +94,72 @@ export default function SqlTrackPage() {
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted">{SQL_TRACK_INTRO.body}</p>
 
+      {/* Codecademy-style course path */}
+      <div className="mt-8 rounded-2xl border border-line bg-surface/60 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-ink">Your learning path</h2>
+          <span className="font-mono text-[11px] text-muted">
+            {finished}/{total} · {pct}%
+          </span>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
+          <div
+            className="h-full rounded-full bg-emerald-400 transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="mt-5 space-y-5">
+          {units.map((u) => (
+            <div key={u.name}>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
+                {u.name}
+              </p>
+              <ul className="mt-2 divide-y divide-line/60">
+                {u.items.map((it) => (
+                  <li key={it.id}>
+                    <Link
+                      href={it.href}
+                      className="group flex items-center gap-3 py-2.5"
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
+                          it.done
+                            ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-400"
+                            : "border-line text-faint group-hover:border-emerald-400/50 group-hover:text-emerald-400"
+                        }`}
+                      >
+                        {it.done ? "✓" : it.pro && !pro ? "🔒" : "→"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block truncate text-sm font-medium ${
+                            it.done ? "text-muted line-through" : "text-ink"
+                          }`}
+                        >
+                          {it.title}
+                        </span>
+                        <span className="block text-[11px] text-faint">
+                          {it.meta}
+                          {it.pro && !pro ? " · Pro" : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-[11px] text-faint">
+          Progress saves when you&apos;re signed in — reload to update checkmarks.
+        </p>
+      </div>
+
       <div className="mt-6 rounded-xl border border-line bg-surface/50 p-5">
         <h2 className="text-sm font-bold text-ink">How this track works</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
-          <li>Six short sections — read the points, then pass the section check.</li>
-          <li>Start in the playground below — guided lessons with live query checking, then investigation scenarios on bank and on-chain data.</li>
+          <li>Work down the path above — each item links straight to its check or exercise.</li>
+          <li>Concept checks are quick quizzes; guided lessons and scenarios run in the playground below.</li>
           <li>Then run the <a href="#tm-shift" className="text-emerald-400 hover:underline">on-chain TM shift</a> — watch a live blockchain feed and flag suspicious transactions like a monitoring analyst.</li>
           <li>Every question explains all four options, and the debrief shows your weakest topics.</li>
           <li>Hands-on practice: work the queries on{" "}
@@ -53,7 +185,7 @@ export default function SqlTrackPage() {
       </div>
 
       {SQL_SECTIONS.map((s, i) => (
-        <section key={s.id} className="mt-12">
+        <section key={s.id} id={`sec-${s.id}`} className="mt-12 scroll-mt-24">
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-faint">
             Section {i + 1} of {SQL_SECTIONS.length}
           </p>
@@ -75,18 +207,21 @@ export default function SqlTrackPage() {
         </section>
       ))}
 
-      <ProGate
-        tool="SQL playground & on-chain TM lab"
-        blurb="Guided query lessons with live checking, investigation scenarios on bank and on-chain data, and the live blockchain feed where you flag suspicious transactions like a monitoring analyst."
-      >
-        <div className="mt-12">
-          <SqlPlayground />
-        </div>
+      <div id="playground" className="mt-12 scroll-mt-24">
+        <ProGate
+          tool="SQL playground & on-chain TM lab"
+          blurb="Guided query lessons with live checking, investigation scenarios on bank and on-chain data, and the live blockchain feed where you flag suspicious transactions like a monitoring analyst."
+        >
+          <SqlPlayground
+            initialLessonId={sp.lesson}
+            initialChallengeId={sp.challenge}
+          />
 
-        <ChainTmLab />
-      </ProGate>
+          <ChainTmLab />
+        </ProGate>
+      </div>
 
-      <section className="mt-14 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
+      <section id="sql-final" className="mt-14 scroll-mt-24 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
         <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
           Capstone
         </p>

@@ -35,6 +35,11 @@ export async function POST(req: NextRequest) {
       if (type === "complete") await recordProgress(user.id, `done:${id}`);
       // quizpass progress is recorded only by /api/quiz/submit after server-side scoring.
       if (type === "exam") await recordProgress(user.id, `passed:${id}`);
+      // SQL track: the playground only emits these after a lesson's last step
+      // or a challenge's verified pass, so they are safe completion signals.
+      if (type === "quiz" && /^(sql-lesson|sql-challenge)\//.test(id)) {
+        await recordProgress(user.id, `sqlpass:${id}`);
+      }
     }
 
     return NextResponse.json({ ok: true, count });

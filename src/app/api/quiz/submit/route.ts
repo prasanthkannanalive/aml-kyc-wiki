@@ -6,10 +6,23 @@ import {
   CHAPTER_QUIZZES,
 } from "@/lib/chapter-quizzes";
 import { MODULE_QUIZZES } from "@/lib/module-quizzes";
+import { SQL_FINAL, SQL_SECTIONS } from "@/lib/sql-track";
 import type { ModuleQuizQuestion } from "@/lib/module-quizzes";
 
-// Quiz keys: "<slug>/<chapter-num>" for chapter checks, "<slug>/m<num>" for module checks.
+// Quiz keys: "<slug>/<chapter-num>" for chapter checks, "<slug>/m<num>" for
+// module checks, "sql-track/<id>" for the SQL course-path section checks.
 function resolveQuiz(key: string): { questions: ModuleQuizQuestion[]; passKey: string } | null {
+  const st = key.match(/^sql-track\/(.+)$/);
+  if (st) {
+    const qs =
+      st[1] === "final"
+        ? SQL_FINAL
+        : SQL_SECTIONS.find((s) => s.id === st[1])?.questions;
+    if (qs?.length) {
+      return { questions: qs, passKey: `sqlpass:sql-track/${st[1]}` };
+    }
+    return null;
+  }
   const chapter = CHAPTER_QUIZZES[key];
   if (chapter) return { questions: chapter, passKey: `quizpass:${key}` };
   const m = key.match(/^([^/]+)\/m(\d+)$/);

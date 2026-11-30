@@ -51,15 +51,35 @@ interface LiveCheck {
   goal?: boolean;
 }
 
-export default function SqlPlayground() {
+export default function SqlPlayground({
+  initialLessonId,
+  initialChallengeId,
+}: {
+  initialLessonId?: string;
+  initialChallengeId?: string;
+}) {
+  const initLessonIdx = initialLessonId
+    ? Math.max(
+        0,
+        SQL_LESSONS.findIndex((l) => l.id === initialLessonId)
+      )
+    : 0;
+  const initChIdx = initialChallengeId
+    ? Math.max(
+        0,
+        SQL_CHALLENGES.findIndex((c) => c.id === initialChallengeId)
+      )
+    : 0;
   const [ready, setReady] = useState(false);
   const [dbErr, setDbErr] = useState("");
   const dbRef = useRef<Database | null>(null);
 
-  const [mode, setMode] = useState<Mode>("lessons");
+  const [mode, setMode] = useState<Mode>(
+    initialChallengeId ? "investigate" : "lessons"
+  );
 
   // investigations state
-  const [chIdx, setChIdx] = useState(0);
+  const [chIdx, setChIdx] = useState(initChIdx);
   const [invSql, setInvSql] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<QueryResult | null>(null);
@@ -69,7 +89,7 @@ export default function SqlPlayground() {
   const [passed, setPassed] = useState<Set<string>>(new Set());
 
   // lessons state
-  const [lessonIdx, setLessonIdx] = useState(0);
+  const [lessonIdx, setLessonIdx] = useState(initLessonIdx);
   const [stepIdx, setStepIdx] = useState(0);
   const [sql, setSql] = useState("");
   const [live, setLive] = useState<LiveCheck | null>(null);
@@ -263,7 +283,17 @@ export default function SqlPlayground() {
         gotNorm.length === expNorm.length &&
         gotNorm.every((r, i) => r === expNorm[i]);
       setVerdict(ok ? "pass" : "fail");
-      if (ok) setPassed((p) => new Set(p).add(challenge.id));
+      if (ok) {
+        setPassed((p) => new Set(p).add(challenge.id));
+        fetch("/api/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "quiz",
+            id: `sql-challenge/${challenge.id}`,
+          }),
+        }).catch(() => {});
+      }
     } catch (e) {
       setErr(String(e).replace(/^Error:\s*/i, ""));
     } finally {
