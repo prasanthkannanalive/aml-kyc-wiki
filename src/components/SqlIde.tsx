@@ -58,6 +58,34 @@ const TABLE_COLS: Record<string, string[]> = {
 };
 const TABLES = Object.keys(TABLE_COLS);
 
+/** One-click AML transaction-monitoring queries for the data explorer. */
+const TM_PRESETS: { label: string; sql: string }[] = [
+  {
+    label: "Structuring sweep",
+    sql: "SELECT customer, COUNT(*) AS hits FROM transactions WHERE type = 'deposit' AND amount BETWEEN 9000 AND 9999 GROUP BY customer HAVING COUNT(*) >= 3 ORDER BY hits DESC",
+  },
+  {
+    label: "Round-amount layering",
+    sql: "SELECT customer, counterparty, amount, ts FROM transactions WHERE type = 'transfer' AND amount % 5000 = 0 ORDER BY ts DESC LIMIT 50",
+  },
+  {
+    label: "New-counterparty rush",
+    sql: "SELECT customer, counterparty, amount, channel, ts FROM transactions WHERE is_new_cp = 1 ORDER BY ts DESC LIMIT 50",
+  },
+  {
+    label: "Peel-chain tracer",
+    sql: "SELECT block_time, from_address, to_address, value FROM chain_transactions WHERE from_address = '0xWhale01' OR from_address LIKE '0xPeel%' ORDER BY block_time",
+  },
+  {
+    label: "Mixer exposure",
+    sql: "SELECT block_time, from_address, to_address, value, token FROM chain_transactions WHERE to_address = '0xTornado01' OR from_address = '0xTornado01' ORDER BY block_time",
+  },
+  {
+    label: "Stablecoin movers",
+    sql: "SELECT from_address, SUM(value) AS total_sent FROM chain_transactions WHERE token = 'USDC' GROUP BY from_address ORDER BY total_sent DESC LIMIT 10",
+  },
+];
+
 /* ---------- SQL syntax highlighting (regex tokenizer → HTML) ---------- */
 
 const SQL_TOKEN_RE =
@@ -159,6 +187,14 @@ export default function SqlIde({
   const [dTable, setDTable] = useState("transactions");
   const [dCols, setDCols] = useState<string[]>(TABLE_COLS.transactions);
   const [dLimit, setDLimit] = useState(50);
+  /* optional WHERE filter */
+  const [wCol, setWCol] = useState("");
+  const [wOp, setWOp] = useState("=");
+  const [wVal, setWVal] = useState("");
+  const [wCol2, setWCol2] = useState("");
+  const [wOp2, setWOp2] = useState("=");
+  const [wJoin, setWJoin] = useState<"AND" | "OR">("AND");
+  const [wVal2, setWVal2] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [err, setErr] = useState("");
@@ -388,15 +424,51 @@ export default function SqlIde({
   const switchDataTable = (t: string) => {
     setDTable(t);
     setDCols(TABLE_COLS[t]);
+    setWCol("");
+    setWVal("");
+    setWCol2("");
+    setWVal2("");
   };
 
   const toggleDataCol = (c: string) =>
     setDCols((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
 
+  const DATA_OPS = ["=", "!=", ">", "<", ">=", "<=", "LIKE", "IN"];
+
+  /** Render a filter value as a SQL literal (numbers stay bare, strings quoted). */
+  const sqlLit = (raw: string, op: string) => {
+    const v = raw.trim();
+    if (!v) return "";
+    if (op === "IN")
+      return `(${v
+        .split(",")
+        .map((x) => {
+          const t = x.trim();
+          return /^-?\d+(\.\d+)?$/.test(t) ? t : `'${t.replace(/'/g, "''")}'`;
+        })
+        .join(", ")})`;
+    if (op === "LIKE") return `'${v.replace(/'/g, "''")}'`;
+    if (/^-?\d+(\.\d+)?$/.test(v)) return v;
+    return `'${v.replace(/'/g, "''")}'`;
+  };
+
+  const buildWhere = () => {
+    const parts: string[] = [];
+    if (wCol && wVal.trim())
+      parts.push(`${wCol} ${wOp} ${sqlLit(wVal, wOp)}`);
+    if (wCol2 && wVal2.trim())
+      parts.push(`${wCol2} ${wOp2} ${sqlLit(wVal2, wOp2)}`);
+    if (!parts.length) return "";
+    // join the two conditions if both exist
+    return parts.length === 2
+      ? ` WHERE ${parts[0]} ${wJoin} ${parts[1]}`
+      : ` WHERE ${parts[0]}`;
+  };
+
   const runData = () => {
     const db = dbRef.current;
     if (!db || busy || dCols.length === 0) return;
-    const q = `SELECT ${dCols.join(", ")} FROM ${dTable} LIMIT ${Math.min(
+    const q = `SELECT ${dCols.join(", ")} FROM ${dTable}${buildWhere()} LIMIT ${Math.min(
       500,
       Math.max(1, dLimit || 50)
     )}`;
@@ -912,6 +984,28 @@ export default function SqlIde({
           {tab === "data" ? (
             /* ---------- interactive data explorer ---------- */
             <div className="flex-1 space-y-4 overflow-auto bg-[#090d16] p-4">
+              {/* TM rule presets — one click loads a monitoring query */}
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  ⚡ TM rule presets — or start from a monitoring query
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {TM_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      onClick={() => {
+                        setSql(p.sql);
+                        setTab("editor");
+                      }}
+                      title={p.sql}
+                      className="rounded-md border border-emerald-400/30 bg-emerald-400/5 px-2.5 py-1 text-[10px] font-medium text-emerald-300 transition-colors hover:bg-emerald-400/15"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
                   1 · Pick a table
@@ -957,10 +1051,76 @@ export default function SqlIde({
                 </div>
               </div>
 
+              {/* optional WHERE filter — two conditions with AND/OR */}
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  3 · Filter (optional)
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {(
+                    [
+                      [wCol, setWCol, wOp, setWOp, wVal, setWVal, "cond 1"],
+                      [wCol2, setWCol2, wOp2, setWOp2, wVal2, setWVal2, "cond 2"],
+                    ] as const
+                  ).map(([col, setCol, op, setOp, val, setVal, tag], ci) => (
+                    <div key={tag} className="flex flex-wrap items-center gap-1.5">
+                      {ci === 1 && (
+                        <select
+                          value={wJoin}
+                          onChange={(e) => setWJoin(e.target.value as "AND" | "OR")}
+                          className="rounded-md border border-white/10 bg-[#0b111e] px-1.5 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
+                        >
+                          <option value="AND">AND</option>
+                          <option value="OR">OR</option>
+                        </select>
+                      )}
+                      {ci === 0 && (
+                        <span className="w-11 font-mono text-[9px] text-slate-600">
+                          WHERE
+                        </span>
+                      )}
+                      <select
+                        value={col}
+                        onChange={(e) => setCol(e.target.value)}
+                        className="rounded-md border border-white/10 bg-[#0b111e] px-1.5 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
+                      >
+                        <option value="">column…</option>
+                        {TABLE_COLS[dTable].map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={op}
+                        onChange={(e) => setOp(e.target.value)}
+                        className="rounded-md border border-white/10 bg-[#0b111e] px-1.5 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
+                      >
+                        {DATA_OPS.map((o) => (
+                          <option key={o} value={o}>
+                            {o}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        value={val}
+                        onChange={(e) => setVal(e.target.value)}
+                        placeholder={op === "IN" ? "a, b, c" : op === "LIKE" ? "%text%" : "value"}
+                        className="w-32 rounded-md border border-white/10 bg-[#0b111e] px-2 py-1.5 font-mono text-[10px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-emerald-400/50"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[9px] text-slate-600">
+                  Tip: LIKE needs % wildcards · IN takes comma-separated values ·
+                  numbers can stay unquoted.
+                </p>
+              </div>
+
               <div className="flex flex-wrap items-center gap-3">
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                    3 · Rows
+                    4 · Rows
                   </p>
                   <input
                     type="number"
