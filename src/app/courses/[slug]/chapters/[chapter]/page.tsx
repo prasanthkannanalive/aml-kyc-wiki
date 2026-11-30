@@ -29,7 +29,8 @@ import ChapterNavBar from "@/components/ChapterNavBar";
 import NotesBox from "@/components/NotesBox";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadingModes from "@/components/ReadingModes";
-import type { TocModule } from "@/components/ReaderBar";
+import type { TocData, TocModule } from "@/components/ReaderBar";
+import TocSidebar from "@/components/TocSidebar";
 import { getLang } from "@/lib/i18n";
 
 const siteUrl =
@@ -157,6 +158,14 @@ export default async function ChapterPage({
     .filter((g) => hasTerm(g.term) || hasTerm(g.term.replace(/\s*\/\s*/g, " / ")))
     .slice(0, 10);
 
+  const tocData: TocData = {
+    modules: tocModules,
+    modulesDone: tocModulesDone,
+    modulesTotal: tocModulesTotal,
+    chaptersRead,
+    chaptersTotal: all.length,
+  };
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -203,14 +212,9 @@ export default async function ChapterPage({
         read={chaptersRead}
         total={all.length}
         lang={lang}
-        toc={{
-          modules: tocModules,
-          modulesDone: tocModulesDone,
-          modulesTotal: tocModulesTotal,
-          chaptersRead,
-          chaptersTotal: all.length,
-        }}
+        toc={tocData}
       />
+      <TocSidebar toc={tocData} currentNum={meta.num} />
       <div className="mt-8">
       <script
         type="application/ld+json"
