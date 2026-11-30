@@ -44,6 +44,20 @@ contacts(
   id, name, email, role, country
 )`;
 
+/** Column lists for the interactive data explorer. */
+const TABLE_COLS: Record<string, string[]> = {
+  transactions: [
+    "id", "ts", "customer", "counterparty", "type",
+    "amount", "currency", "channel", "is_new_cp",
+  ],
+  chain_transactions: [
+    "tx_hash", "block_number", "block_time", "from_address",
+    "to_address", "value", "token", "chain",
+  ],
+  contacts: ["id", "name", "email", "role", "country"],
+};
+const TABLES = Object.keys(TABLE_COLS);
+
 /* ---------- SQL syntax highlighting (regex tokenizer → HTML) ---------- */
 
 const SQL_TOKEN_RE =
@@ -140,7 +154,11 @@ export default function SqlIde({
   const [sel, setSel] = useState<Sel>(initSel);
 
   const [sql, setSql] = useState("");
-  const [tab, setTab] = useState<"editor" | "schema">("editor");
+  const [tab, setTab] = useState<"editor" | "schema" | "data">("editor");
+  /* data explorer state */
+  const [dTable, setDTable] = useState("transactions");
+  const [dCols, setDCols] = useState<string[]>(TABLE_COLS.transactions);
+  const [dLimit, setDLimit] = useState(50);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [err, setErr] = useState("");
@@ -358,6 +376,46 @@ export default function SqlIde({
           }).catch(() => {});
         }
       }
+    } catch (e) {
+      setErr(String(e).replace(/^Error:\s*/i, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ---------------- data explorer ---------------- */
+
+  const switchDataTable = (t: string) => {
+    setDTable(t);
+    setDCols(TABLE_COLS[t]);
+  };
+
+  const toggleDataCol = (c: string) =>
+    setDCols((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+
+  const runData = () => {
+    const db = dbRef.current;
+    if (!db || busy || dCols.length === 0) return;
+    const q = `SELECT ${dCols.join(", ")} FROM ${dTable} LIMIT ${Math.min(
+      500,
+      Math.max(1, dLimit || 50)
+    )}`;
+    setBusy(true);
+    setErr("");
+    setVerdict("idle");
+    setIsPlan(false);
+    try {
+      const t0 = performance.now();
+      const res = db.exec(q);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      const got = res[0];
+      setTelemetry({ ms, rows: got?.values.length ?? 0 });
+      setResult({
+        columns: got?.columns ?? dCols,
+        values: got?.values ?? [],
+      });
+      setSql(q); // mirror into the editor so learners see the generated SQL
+      setTab("editor");
     } catch (e) {
       setErr(String(e).replace(/^Error:\s*/i, ""));
     } finally {
@@ -831,6 +889,7 @@ export default function SqlIde({
                       : "scratchpad.sql",
                 ],
                 ["schema", "schema.sql"],
+                ["data", "data explorer"],
               ] as const
             ).map(([t, label]) => (
               <button
@@ -850,7 +909,87 @@ export default function SqlIde({
             </span>
           </div>
 
-          {tab === "schema" ? (
+          {tab === "data" ? (
+            /* ---------- interactive data explorer ---------- */
+            <div className="flex-1 space-y-4 overflow-auto bg-[#090d16] p-4">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  1 · Pick a table
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {TABLES.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => switchDataTable(t)}
+                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                        dTable === t
+                          ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-300"
+                          : "border-white/10 text-slate-400 hover:border-emerald-400/40 hover:text-slate-200"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  2 · Pick columns
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {TABLE_COLS[dTable].map((c) => {
+                    const on = dCols.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => toggleDataCol(c)}
+                        className={`rounded-md border px-2 py-1.5 text-left font-mono text-[11px] transition-colors ${
+                          on
+                            ? "border-sky-400/50 bg-sky-400/10 text-sky-300"
+                            : "border-white/10 text-slate-500 hover:border-white/25 hover:text-slate-300"
+                        }`}
+                      >
+                        {on ? "☑" : "☐"} {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                    3 · Rows
+                  </p>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={dLimit}
+                    onChange={(e) => setDLimit(Number(e.target.value))}
+                    className="mt-1 w-24 rounded-md border border-white/10 bg-[#0b111e] px-2 py-1.5 font-mono text-xs text-slate-200 outline-none focus:border-emerald-400/50"
+                  />
+                </div>
+                <button
+                  onClick={runData}
+                  disabled={!ready || busy || dCols.length === 0}
+                  className="mt-4 flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  {busy ? "Running…" : "Preview data"}
+                </button>
+                <p className="mt-4 max-w-[220px] text-[10px] leading-4 text-slate-500">
+                  Runs a real{" "}
+                  <code className="font-mono text-slate-400">SELECT</code>{" "}
+                  against the in-browser dataset and drops the generated SQL into
+                  the editor.
+                </p>
+              </div>
+            </div>
+          ) : tab === "schema" ? (
             <pre className="flex-1 overflow-auto bg-[#090d16] p-4 font-mono text-[12px] leading-6 text-slate-300">
               {SCHEMA_TXT}
             </pre>
