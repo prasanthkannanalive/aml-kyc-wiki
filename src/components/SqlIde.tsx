@@ -76,6 +76,25 @@ const TABLE_COLS: Record<string, string[]> = {
 };
 const TABLES = Object.keys(TABLE_COLS);
 
+/** TM-queue framing for each scenario — what the monitoring rule flagged. */
+const CHALLENGE_FLAGS: Record<string, string> = {
+  "volume-by-customer": "Payment concentration exceeds peer-group threshold",
+  "structuring-band": "Multiple deposits detected in sub-threshold band",
+  "repeat-structurer": "Repeated sub-$10k deposits — possible smurfing",
+  "velocity-day": "Transaction velocity spike vs 90-day baseline",
+  "round-layering": "Round-amount transfers to related entity",
+  "new-counterparty": "First-seen counterparty activity",
+  "chain-peel-trace": "Peel-chain pattern — sequential forwarding addresses",
+  "chain-mixer-exposure": "Mixer exposure — sanctioned service interaction",
+  "chain-usdc-movers": "Stablecoin outflow concentration",
+  "chain-dormant-wake": "Dormant wallet reactivation + burst activity",
+  "kyc-tier-exposure": "High-risk tier volume review — quarterly",
+  "same-day-burst": "Same-day transaction burst rule trigger",
+  "nightly-batch": "Scheduled monitoring batch — daily digest",
+  "chain-exchange-inflow": "Exchange hot-wallet inflow — cash-out point",
+};
+const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
+
 /** One-click AML transaction-monitoring queries for the data explorer. */
 const TM_PRESETS: { label: string; sql: string }[] = [
   {
@@ -237,6 +256,7 @@ export default function SqlIde({
   const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
   const [live, setLive] = useState<LiveCheck | null>(null);
   const [syntaxErr, setSyntaxErr] = useState("");
+  const [caseOutcome, setCaseOutcome] = useState<"tp" | "fp" | null>(null);
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
@@ -341,6 +361,7 @@ export default function SqlIde({
     setShowHint(false);
     setIsPlan(false);
     setSyntaxErr("");
+    setCaseOutcome(null);
   };
 
   const gotoStep = (i: number) => {
@@ -576,6 +597,23 @@ export default function SqlIde({
     } finally {
       setBusy(false);
     }
+  };
+
+  /* SAR narrative draft — generated from the graded investigation */
+  const buildSar = () => {
+    if (!challenge) return "";
+    const rows = result?.values.length ?? 0;
+    const sev = SEVERITIES[sel.idx % 3];
+    return `SUSPICIOUS ACTIVITY REPORT — DRAFT (not yet filed)
+Alert: ALERT-${1040 + sel.idx} | Severity: ${sev} | Source: ${
+      challenge.dataset === "bank" ? "core-banking TM engine" : "chain-analytics"
+    }
+Typology: ${challenge.dataset === "bank" ? "CTR-evasion / structuring" : "Mixing / peel-chain"}
+Investigation: analyst ran investigative SQL against the ${
+      challenge.dataset === "bank" ? "core-banking ledger" : "on-chain transaction table"
+    }; query returned ${rows} matching record(s).
+Findings: ${challenge.explain}
+Recommended action: escalate to MLRO for STR filing within regulatory timelines. Preserve the query text and result export as audit evidence.`;
   };
 
   useEffect(() => {
@@ -963,6 +1001,31 @@ export default function SqlIde({
                 <h3 className="mt-1 text-sm font-bold text-slate-100">
                   {challenge.title}
                 </h3>
+                {/* TM alert card — the work item an analyst actually picks up */}
+                <div className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/5 p-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-bold text-rose-300">
+                      🚨 ALERT-{1040 + sel.idx}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                        SEVERITIES[sel.idx % 3] === "HIGH"
+                          ? "bg-rose-500/20 text-rose-300"
+                          : SEVERITIES[sel.idx % 3] === "MEDIUM"
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-slate-500/20 text-slate-300"
+                      }`}
+                    >
+                      {SEVERITIES[sel.idx % 3]}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[10px] leading-4 text-slate-400">
+                    Flagged: {CHALLENGE_FLAGS[challenge.id] ?? "Anomalous activity pattern"}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[9px] text-slate-600">
+                    source: {challenge.dataset === "bank" ? "core-banking TM" : "chain-analytics"} · rule auto-generated
+                  </p>
+                </div>
                 <p className="mt-2 text-xs leading-5 text-slate-400">
                   {challenge.scenario}
                 </p>
@@ -1581,6 +1644,58 @@ export default function SqlIde({
                     </div>
                   </div>
                 </div>
+
+                {/* case outcome — file a verdict like a real investigator */}
+                {verdict === "pass" && !caseOutcome && (
+                  <div className="rounded-lg border border-white/10 bg-[#070b13] p-3">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                      Case outcome
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setCaseOutcome("tp")}
+                        className="rounded-md bg-rose-500/90 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-rose-400"
+                      >
+                        True Positive — escalate
+                      </button>
+                      <button
+                        onClick={() => setCaseOutcome("fp")}
+                        className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-slate-700"
+                      >
+                        False Positive — close
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {caseOutcome === "fp" && (
+                  <p className="rounded-md border border-slate-700 bg-slate-800/60 p-2.5 text-[11px] text-slate-400">
+                    Case closed as false positive — alert suppressed, activity
+                    logged for QA sampling. Good instinct: verify before you
+                    escalate.
+                  </p>
+                )}
+                {caseOutcome === "tp" && challenge && (
+                  <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-3">
+                    <div className="flex items-center justify-between">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-rose-300">
+                        SAR draft — ready to file
+                      </p>
+                      <button
+                        onClick={() =>
+                          navigator.clipboard
+                            ?.writeText(buildSar())
+                            .catch(() => {})
+                        }
+                        className="rounded border border-rose-500/40 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <pre className="mt-2 max-h-44 overflow-auto whitespace-pre-wrap rounded border border-white/10 bg-[#070b13] p-2.5 font-mono text-[10px] leading-4 text-slate-300">
+                      {buildSar()}
+                    </pre>
+                  </div>
+                )}
               </div>
             )}
 
