@@ -601,7 +601,7 @@ export default function SqlIde({
 
   /* SAR narrative draft — generated from the graded investigation */
   const buildSar = () => {
-    if (!challenge) return "";
+    if (!challenge || sel.kind !== "challenge") return "";
     const rows = result?.values.length ?? 0;
     const sev = SEVERITIES[sel.idx % 3];
     return `SUSPICIOUS ACTIVITY REPORT — DRAFT (not yet filed)
