@@ -82,7 +82,7 @@ export default async function SqlTrackPage({
   const pct = total ? Math.round((finished / total) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
+    <div className="mx-auto max-w-5xl px-6 py-16">
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
         Technical skills track
       </p>
@@ -111,7 +111,7 @@ export default async function SqlTrackPage({
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
                 {u.name}
               </p>
-              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
                 {u.items.map((it) => (
                   <li key={it.id}>
                     <Link
@@ -264,6 +264,30 @@ export default async function SqlTrackPage({
           </div>
         }
         assess={
+          <>
+            {done("sqlpass:sql-track/final") && (
+              <div className="mb-4 rounded-2xl border border-emerald-400/40 bg-gradient-to-br from-emerald-400/15 to-transparent p-5">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Track complete
+                </p>
+                <h3 className="mt-1 text-lg font-bold text-ink">
+                  SQL for AML/KYC — capstone passed ✓
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  You&apos;ve finished the full track — guided lessons,
+                  investigation scenarios and the final assessment. Retake the
+                  capstone below anytime, or keep practicing in the IDE.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
+                  <Link href="/sql/ide" className="text-emerald-400 hover:underline">
+                    Open the IDE →
+                  </Link>
+                  <Link href="/tech" className="text-emerald-400 hover:underline">
+                    See the role breakdown →
+                  </Link>
+                </div>
+              </div>
+            )}
           <section
             id="sql-final"
             className="scroll-mt-24 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8"
@@ -284,6 +308,7 @@ export default async function SqlTrackPage({
               trackId="sql-track/final"
             />
           </section>
+          </>
         }
       />
 
