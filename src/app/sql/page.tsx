@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
-import SqlIdeModal from "@/components/SqlIdeModal";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { ProWall, StarterWall } from "@/components/ProWall";
@@ -38,16 +37,12 @@ export default async function SqlTrackPage({
   const pro = isProPlan(user?.plan);
   const progress = user ? await getProgress(user.id) : {};
   const done = (k: string) => !!progress[k];
-  const doneIds = (prefix: string) =>
-    Object.keys(progress)
-      .filter((k) => k.startsWith(prefix))
-      .map((k) => k.slice(prefix.length));
 
   const lessonItems: PathItem[] = SQL_LESSONS.map((l) => ({
     id: l.id,
     title: l.title,
     meta: `${l.steps.length} steps`,
-    href: `/sql?lesson=${l.id}#playground`,
+    href: `/sql/ide?lesson=${l.id}`,
     done: done(`sqlpass:sql-lesson/${l.id}`),
     pro: true,
     table: l.table,
@@ -57,7 +52,7 @@ export default async function SqlTrackPage({
     id: c.id,
     title: c.title,
     meta: c.dataset === "bank" ? "bank ledger" : "on-chain table",
-    href: `/sql?challenge=${c.id}#playground`,
+    href: `/sql/ide?challenge=${c.id}`,
     done: done(`sqlpass:sql-challenge/${c.id}`),
     pro: true,
     table: c.dataset === "bank" ? "transactions" : "chain_transactions",
@@ -217,13 +212,33 @@ export default async function SqlTrackPage({
       ))}
 
       <div id="playground" className="mt-12 scroll-mt-24">
-        <SqlIdeModal
-          initialLessonId={sp.lesson}
-          initialChallengeId={sp.challenge}
-          doneLessons={doneIds("sqlpass:sql-lesson/")}
-          doneChallenges={doneIds("sqlpass:sql-challenge/")}
-          pro={pro}
-        />
+        <Link
+          href={
+            sp.lesson
+              ? `/sql/ide?lesson=${sp.lesson}`
+              : sp.challenge
+                ? `/sql/ide?challenge=${sp.challenge}`
+                : "/sql/ide"
+          }
+          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-5 transition-colors hover:border-emerald-400/50 sm:p-6"
+        >
+          <span>
+            <span className="block text-sm font-bold text-ink">
+              AML/KYC SQL IDE
+            </span>
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              {pro
+                ? "Guided lessons, investigation scenarios and a free scratchpad — runs entirely in your browser."
+                : "Free preview: scratchpad + first lesson. Upgrade to unlock all lessons and scenarios."}
+            </span>
+          </span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-400 transition-transform group-hover:scale-105">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </Link>
         {!pro &&
           (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
             <div className="mt-6">
