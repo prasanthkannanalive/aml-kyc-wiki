@@ -26,7 +26,7 @@ export default async function SqlIdePage({
       .map((k) => k.slice(prefix.length));
 
   return (
-    <div className="min-h-screen bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
+    <div className="flex h-screen flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       {/* slim top bar — back to track + context */}
       <div className="mx-auto mb-3 flex max-w-[1700px] items-center justify-between gap-3">
         <div className="flex items-center gap-3 text-xs">
@@ -50,7 +50,7 @@ export default async function SqlIdePage({
         </p>
       </div>
 
-      <div className="mx-auto max-w-[1700px]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col">
         <SqlIde
           initialLessonId={sp.lesson}
           initialChallengeId={sp.challenge}

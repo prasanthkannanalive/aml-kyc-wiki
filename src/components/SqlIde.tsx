@@ -572,7 +572,7 @@ export default function SqlIde({
     SQL_CHALLENGES.filter((c) => isChallengeDone(c.id)).length;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-emerald-400/25 bg-[#0a0f1a] shadow-2xl">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-emerald-400/25 bg-[#0a0f1a] shadow-2xl">
       <style>{TOKEN_CSS}</style>
       {/* IDE top strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
@@ -611,7 +611,7 @@ export default function SqlIde({
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* mobile/tablet pane slider — one pane at a time below lg */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-3 py-2 lg:hidden">
           <button
@@ -648,8 +648,8 @@ export default function SqlIde({
         {/* ---------- left: curriculum sidebar ---------- */}
         <aside
           className={`${
-            pane === 0 ? "" : "hidden "
-          }w-full shrink-0 border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[330px] lg:border-b-0 lg:border-r`}
+            pane === 0 ? "min-h-0 flex-1" : "hidden "
+          }w-full shrink-0 overflow-y-auto border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[330px] lg:flex-none lg:border-b-0 lg:border-r`}
         >
           {/* section header — mirrors the mockup's "SECTION n OF m" block */}
           <div className="rounded-lg border border-white/10 bg-[#090e1a] p-3">
@@ -1029,7 +1029,7 @@ export default function SqlIde({
         <section
           className={`${
             pane === 1 ? "" : "hidden "
-          }flex min-w-0 flex-1 flex-col border-b border-white/10 lg:flex lg:border-b-0 lg:border-r`}
+          }flex min-h-0 min-w-0 flex-1 flex-col border-b border-white/10 lg:flex lg:border-b-0 lg:border-r`}
         >
           {/* tabs */}
           <div className="flex items-center gap-1 border-b border-white/10 bg-[#0d1322] px-2 pt-1">
@@ -1240,7 +1240,7 @@ export default function SqlIde({
             <>
               {/* editor: line-number gutter + syntax-highlighted code under a
                   transparent textarea (caret stays visible, text is the highlight) */}
-              <div className="flex min-h-[300px] flex-1 overflow-hidden bg-[#090d16] font-mono text-[13px] leading-6">
+              <div className="flex min-h-[220px] flex-1 overflow-hidden bg-[#090d16] font-mono text-[13px] leading-6">
                 <div
                   ref={gutterRef}
                   className="w-11 shrink-0 select-none overflow-hidden border-r border-slate-900 bg-[#080b12] py-3 pl-2 pr-2 text-right font-mono text-xs leading-6 text-slate-600"
@@ -1328,8 +1328,8 @@ export default function SqlIde({
         {/* ---------- right: results ---------- */}
         <section
           className={`${
-            pane === 2 ? "" : "hidden "
-          }flex w-full shrink-0 flex-col bg-[#0b101c] lg:flex lg:w-[430px]`}
+            pane === 2 ? "flex-1" : "hidden "
+          }flex min-h-0 w-full shrink-0 flex-col bg-[#0b101c] lg:flex-none lg:w-[430px]`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
             <div className="flex items-center gap-2">
@@ -1370,7 +1370,7 @@ export default function SqlIde({
             )}
           </div>
 
-          <div className="max-h-[420px] flex-1 overflow-auto lg:max-h-none">
+          <div className="min-h-0 flex-1 overflow-auto">
             {err && (
               <p className="m-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs leading-5 text-rose-300">
                 {err}
