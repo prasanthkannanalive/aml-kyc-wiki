@@ -257,6 +257,28 @@ export default function SqlIde({
   const [live, setLive] = useState<LiveCheck | null>(null);
   const [syntaxErr, setSyntaxErr] = useState("");
   const [caseOutcome, setCaseOutcome] = useState<"tp" | "fp" | null>(null);
+  /* live activity feed — every action streams into the results pane */
+  interface FeedItem {
+    id: number;
+    time: string;
+    kind: "run" | "ok" | "err" | "plan" | "data" | "sys";
+    msg: string;
+  }
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const feedId = useRef(0);
+  const lastSynErr = useRef("");
+  const logFeed = (kind: FeedItem["kind"], msg: string) =>
+    setFeed((p) =>
+      [
+        {
+          id: ++feedId.current,
+          time: new Date().toLocaleTimeString(),
+          kind,
+          msg,
+        },
+        ...p,
+      ].slice(0, 40)
+    );
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
@@ -376,6 +398,7 @@ export default function SqlIde({
       gotoStep(sel.step + 1);
     } else {
       setSessionDoneLessons((p) => new Set(p).add(lesson.id));
+      logFeed("sys", `lesson complete: ${lesson.title}`);
       confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
       fetch("/api/track", {
         method: "POST",
@@ -433,8 +456,14 @@ export default function SqlIde({
       try {
         db.exec(`EXPLAIN ${sql}`);
         setSyntaxErr("");
+        lastSynErr.current = "";
       } catch (e) {
-        setSyntaxErr(String(e).replace(/^Error:\s*/i, ""));
+        const m = String(e).replace(/^Error:\s*/i, "");
+        setSyntaxErr(m);
+        if (m !== lastSynErr.current) {
+          lastSynErr.current = m;
+          logFeed("err", `live: ${m}`);
+        }
       }
     }, 500);
     return () => clearTimeout(t);
@@ -452,6 +481,7 @@ export default function SqlIde({
     setTelemetry(null);
     setIsPlan(false);
     setSyntaxErr("");
+    logFeed("run", sql.replace(/\s+/g, " ").trim().slice(0, 110));
     try {
       const t0 = performance.now();
       const res = db.exec(sql);
@@ -460,12 +490,14 @@ export default function SqlIde({
         setTelemetry({ ms, rows: 0 });
         setResult({ columns: res[0]?.columns ?? [], values: [] });
         setErr("Query ran but returned no rows.");
+        logFeed("ok", `0 rows · ${ms}ms`);
         setBusy(false);
         return;
       }
       const got = res[0];
       setTelemetry({ ms, rows: got.values.length });
       setResult({ columns: got.columns, values: got.values });
+      logFeed("ok", `${got.values.length} rows · ${ms}ms`);
       if (window.innerWidth < 1024) setPane(2); // mobile: jump to results
 
       if (sel.kind === "challenge" && challenge) {
@@ -476,6 +508,7 @@ export default function SqlIde({
           gotNorm.length === expNorm.length &&
           gotNorm.every((r, i) => r === expNorm[i]);
         setVerdict(ok ? "pass" : "fail");
+        logFeed(ok ? "ok" : "err", `verdict: ${ok ? "PASS" : "FAIL — result mismatch"}`);
         if (ok) {
           confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 } });
           setSessionDoneChallenges((p) => new Set(p).add(challenge.id));
@@ -490,7 +523,9 @@ export default function SqlIde({
         }
       }
     } catch (e) {
-      setErr(String(e).replace(/^Error:\s*/i, ""));
+      const m = String(e).replace(/^Error:\s*/i, "");
+      setErr(m);
+      logFeed("err", m);
     } finally {
       setBusy(false);
     }
@@ -553,6 +588,7 @@ export default function SqlIde({
     setErr("");
     setVerdict("idle");
     setIsPlan(false);
+    logFeed("data", `explorer: ${q.slice(0, 110)}`);
     try {
       const t0 = performance.now();
       const res = db.exec(q);
@@ -566,7 +602,9 @@ export default function SqlIde({
       setSql(q); // mirror into the editor so learners see the generated SQL
       setTab("editor");
     } catch (e) {
-      setErr(String(e).replace(/^Error:\s*/i, ""));
+      const m = String(e).replace(/^Error:\s*/i, "");
+      setErr(m);
+      logFeed("err", m);
     } finally {
       setBusy(false);
     }
@@ -581,6 +619,7 @@ export default function SqlIde({
     setErr("");
     setVerdict("idle");
     setIsPlan(true);
+    logFeed("plan", "EXPLAIN QUERY PLAN");
     try {
       const t0 = performance.now();
       const res = db.exec(`EXPLAIN QUERY PLAN ${sql}`);
@@ -591,9 +630,12 @@ export default function SqlIde({
         columns: got?.columns ?? ["id", "parent", "notused", "detail"],
         values: got?.values ?? [],
       });
+      logFeed("plan", `${got?.values.length ?? 0} plan steps · ${ms}ms`);
     } catch (e) {
       setIsPlan(false);
-      setErr(String(e).replace(/^Error:\s*/i, ""));
+      const m = String(e).replace(/^Error:\s*/i, "");
+      setErr(m);
+      logFeed("err", m);
     } finally {
       setBusy(false);
     }
@@ -1454,11 +1496,12 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             {result && result.values.length > 0 && (
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() =>
+                  onClick={() => {
                     navigator.clipboard
                       ?.writeText(JSON.stringify({ columns: result.columns, rows: result.values }, null, 2))
-                      .catch(() => {})
-                  }
+                      .catch(() => {});
+                    logFeed("sys", "copied results as JSON");
+                  }}
                   title="Copy results as JSON"
                   className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
                 >
@@ -1467,7 +1510,10 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   </svg>
                 </button>
                 <button
-                  onClick={() => downloadCsv(result.columns, result.values)}
+                  onClick={() => {
+                    downloadCsv(result.columns, result.values);
+                    logFeed("sys", "exported results as CSV");
+                  }}
                   title="Export results as CSV"
                   className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
                 >
@@ -1478,6 +1524,50 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               </div>
             )}
           </div>
+
+          {/* live activity feed — every action streams here */}
+          {feed.length > 0 && (
+            <div className="shrink-0 border-b border-white/10 bg-[#0a0f1a]">
+              <p className="px-4 pt-1.5 font-mono text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+                ⚡ Activity feed
+              </p>
+              <div className="max-h-24 overflow-auto px-4 py-1 font-mono text-[10px] leading-[18px]">
+                {feed.map((f) => (
+                  <div key={f.id} className="flex items-baseline gap-2">
+                    <span className="shrink-0 text-slate-600">{f.time}</span>
+                    <span
+                      className={`w-11 shrink-0 font-bold ${
+                        f.kind === "run"
+                          ? "text-sky-400"
+                          : f.kind === "ok"
+                            ? "text-emerald-400"
+                            : f.kind === "err"
+                              ? "text-rose-400"
+                              : f.kind === "plan"
+                                ? "text-violet-400"
+                                : f.kind === "data"
+                                  ? "text-amber-400"
+                                  : "text-slate-400"
+                      }`}
+                    >
+                      {f.kind === "run"
+                        ? "▶ RUN"
+                        : f.kind === "ok"
+                          ? "✓ OK"
+                          : f.kind === "err"
+                            ? "✗ ERR"
+                            : f.kind === "plan"
+                              ? "◇ PLAN"
+                              : f.kind === "data"
+                                ? "▦ DATA"
+                                : "● SYS"}
+                    </span>
+                    <span className="truncate text-slate-400">{f.msg}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="min-h-0 flex-1 overflow-auto">
             {err && (
