@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
+import SqlHubTabs from "@/components/SqlHubTabs";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { ProWall, StarterWall } from "@/components/ProWall";
@@ -156,146 +157,135 @@ export default async function SqlTrackPage({
         </p>
       </div>
 
-      {/* step-by-step flow */}
-      <div className="mt-6 grid gap-2 sm:grid-cols-4">
-        {[
-          ["1", "Learn", "Topic sections below — expand any for detail"],
-          ["2", "Practice", "IDE lessons & scenarios — path links open it directly"],
-          ["3", "Apply", "On-chain TM shift — flag live suspicious transactions"],
-          ["4", "Prove it", "Capstone assessment at the bottom"],
-        ].map(([n, t, d]) => (
-          <div
-            key={n}
-            className="rounded-xl border border-line bg-surface/50 px-3 py-2.5"
-          >
-            <p className="font-mono text-[10px] font-bold text-emerald-400">
-              Step {n}
-            </p>
-            <p className="mt-0.5 text-xs font-bold text-ink">{t}</p>
-            <p className="mt-0.5 text-[10px] leading-4 text-faint">{d}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Step 2 — the IDE */}
-      <div id="playground" className="mt-6 scroll-mt-24">
-        <Link
-          href={
-            sp.lesson
-              ? `/sql/ide?lesson=${sp.lesson}`
-              : sp.challenge
-                ? `/sql/ide?challenge=${sp.challenge}`
-                : "/sql/ide"
-          }
-          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-5 transition-colors hover:border-emerald-400/50 sm:p-6"
-        >
-          <span>
-            <span className="block text-sm font-bold text-ink">
-              AML/KYC SQL IDE
-            </span>
-            <span className="mt-1 block text-xs leading-5 text-muted">
-              {pro
-                ? "Guided lessons, investigation scenarios and a free scratchpad — runs entirely in your browser."
-                : "Free preview: scratchpad + first lesson. Upgrade to unlock all lessons and scenarios."}
-            </span>
-          </span>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-400 transition-transform group-hover:scale-105">
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </span>
-        </Link>
-        {!pro &&
-          (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
-            <div className="mt-4">
-              <StarterWall tool="Full SQL IDE — all lessons & scenarios" />
+      {/* Learn → Practice → Assess, all one click apart */}
+      <SqlHubTabs
+        practice={
+          <>
+            <div id="playground" className="scroll-mt-24">
+              <Link
+                href={
+                  sp.lesson
+                    ? `/sql/ide?lesson=${sp.lesson}`
+                    : sp.challenge
+                      ? `/sql/ide?challenge=${sp.challenge}`
+                      : "/sql/ide"
+                }
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-5 transition-colors hover:border-emerald-400/50 sm:p-6"
+              >
+                <span>
+                  <span className="block text-sm font-bold text-ink">
+                    AML/KYC SQL IDE
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-muted">
+                    {pro
+                      ? "Guided lessons, investigation scenarios and a free scratchpad — runs entirely in your browser."
+                      : "Free preview: scratchpad + first lesson. Upgrade to unlock all lessons and scenarios."}
+                  </span>
+                </span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-400 transition-transform group-hover:scale-105">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </span>
+              </Link>
+              {!pro &&
+                (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
+                  <div className="mt-4">
+                    <StarterWall tool="Full SQL IDE — all lessons & scenarios" />
+                  </div>
+                ) : (
+                  <div className="mt-4">
+                    <ProWall
+                      tool="Full SQL IDE — all lessons & scenarios"
+                      blurb="6 guided lessons with live query checking, 14 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
+                    />
+                  </div>
+                ))}
             </div>
-          ) : (
-            <div className="mt-4">
-              <ProWall
-                tool="Full SQL IDE — all lessons & scenarios"
-                blurb="6 guided lessons with live query checking, 14 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
-              />
-            </div>
-          ))}
-      </div>
 
-      {/* Step 1 — course content, collapsed by default */}
-      <div className="mt-10">
-        <h2 className="text-sm font-bold text-ink">Course content</h2>
-        <p className="mt-0.5 text-xs text-muted">
-          Seven topics — expand any section for the full detail.
-        </p>
-        <div className="mt-3 space-y-2">
-          {SQL_SECTIONS.map((s, i) => (
-            <details
-              key={s.id}
-              id={`sec-${s.id}`}
-              className="group scroll-mt-24 rounded-xl border border-line bg-surface/50"
+            <ProGate
+              tool="On-chain TM lab"
+              blurb="Watch a live blockchain feed and flag suspicious transactions like a monitoring analyst."
             >
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <span className="font-mono text-[10px] font-bold text-faint">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-ink">
-                    {s.title}
-                  </span>
-                  <span className="block truncate text-[11px] text-muted">
-                    {s.tagline}
-                  </span>
-                </span>
-                <svg
-                  className="h-4 w-4 shrink-0 text-faint transition-transform group-open:rotate-180"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                </svg>
-              </summary>
-              <div className="border-t border-line/60 px-4 py-3">
-                <ul className="space-y-2">
-                  {s.points.map((pt, j) => (
-                    <li key={j} className="flex gap-2.5 text-sm leading-6 text-body">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                      {pt}
-                    </li>
-                  ))}
-                </ul>
+              <div className="mt-6" id="tm-shift">
+                <ChainTmLab />
               </div>
-            </details>
-          ))}
-        </div>
-      </div>
-
-      <ProGate
-        tool="On-chain TM lab"
-        blurb="Watch a live blockchain feed and flag suspicious transactions like a monitoring analyst."
-      >
-        <div className="mt-6">
-          <ChainTmLab />
-        </div>
-      </ProGate>
-
-      <section id="sql-final" className="mt-14 scroll-mt-24 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8">
-        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
-          Capstone
-        </p>
-        <h2 className="mt-1 text-xl font-bold text-ink">
-          Final assessment — SQL for AML/KYC
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          {SQL_FINAL.length} questions across all six sections. The debrief
-          breaks your score down by topic so you know exactly what to revisit.
-        </p>
-        <ModuleQuiz
-          moduleTitle="SQL capstone"
-          questions={SQL_FINAL}
-          trackId="sql-track/final"
-        />
-      </section>
+            </ProGate>
+          </>
+        }
+        learn={
+          <div>
+            <h2 className="text-sm font-bold text-ink">Course content</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Seven topics — expand any section for the full detail.
+            </p>
+            <div className="mt-3 space-y-2">
+              {SQL_SECTIONS.map((s, i) => (
+                <details
+                  key={s.id}
+                  id={`sec-${s.id}`}
+                  className="group scroll-mt-24 rounded-xl border border-line bg-surface/50"
+                >
+                  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                    <span className="font-mono text-[10px] font-bold text-faint">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-ink">
+                        {s.title}
+                      </span>
+                      <span className="block truncate text-[11px] text-muted">
+                        {s.tagline}
+                      </span>
+                    </span>
+                    <svg
+                      className="h-4 w-4 shrink-0 text-faint transition-transform group-open:rotate-180"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </summary>
+                  <div className="border-t border-line/60 px-4 py-3">
+                    <ul className="space-y-2">
+                      {s.points.map((pt, j) => (
+                        <li key={j} className="flex gap-2.5 text-sm leading-6 text-body">
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              ))}
+            </div>
+          </div>
+        }
+        assess={
+          <section
+            id="sql-final"
+            className="scroll-mt-24 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6 sm:p-8"
+          >
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
+              Capstone · Step 3
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-ink">
+              Final assessment — SQL for AML/KYC
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {SQL_FINAL.length} questions across all sections. The debrief
+              breaks your score down by topic so you know exactly what to revisit.
+            </p>
+            <ModuleQuiz
+              moduleTitle="SQL capstone"
+              questions={SQL_FINAL}
+              trackId="sql-track/final"
+            />
+          </section>
+        }
+      />
 
       <p className="mt-10 text-xs leading-5 text-muted">
         Pair this with the{" "}
