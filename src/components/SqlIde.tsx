@@ -200,6 +200,9 @@ export default function SqlIde({
 
   const [sql, setSql] = useState("");
   const [tab, setTab] = useState<"editor" | "schema" | "data">("editor");
+  /* mobile/tablet pane slider: 0=curriculum, 1=editor, 2=results */
+  const [pane, setPane] = useState(0);
+  const PANES = ["Curriculum", "Editor", "Results"] as const;
   /* data explorer state */
   const [dTable, setDTable] = useState("transactions");
   const [dCols, setDCols] = useState<string[]>(TABLE_COLS.transactions);
@@ -417,6 +420,7 @@ export default function SqlIde({
       const got = res[0];
       setTelemetry({ ms, rows: got.values.length });
       setResult({ columns: got.columns, values: got.values });
+      if (window.innerWidth < 1024) setPane(2); // mobile: jump to results
 
       if (sel.kind === "challenge" && challenge) {
         const exp = db.exec(challenge.referenceSql)[0];
@@ -608,8 +612,45 @@ export default function SqlIde({
       </div>
 
       <div className="flex flex-col lg:flex-row">
+        {/* mobile/tablet pane slider — one pane at a time below lg */}
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-3 py-2 lg:hidden">
+          <button
+            onClick={() => setPane((pane + PANES.length - 1) % PANES.length)}
+            aria-label="Previous pane"
+            className="rounded-md border border-white/10 px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+          >
+            ←
+          </button>
+          <div className="flex items-center gap-1">
+            {PANES.map((p, i) => (
+              <button
+                key={p}
+                onClick={() => setPane(i)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  pane === i
+                    ? "bg-emerald-400/15 text-emerald-300"
+                    : "text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setPane((pane + 1) % PANES.length)}
+            aria-label="Next pane"
+            className="rounded-md border border-white/10 px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+          >
+            →
+          </button>
+        </div>
+
         {/* ---------- left: curriculum sidebar ---------- */}
-        <aside className="w-full shrink-0 border-b border-white/10 bg-[#0d1322] p-4 lg:w-[330px] lg:border-b-0 lg:border-r">
+        <aside
+          className={`${
+            pane === 0 ? "" : "hidden "
+          }w-full shrink-0 border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[330px] lg:border-b-0 lg:border-r`}
+        >
           {/* section header — mirrors the mockup's "SECTION n OF m" block */}
           <div className="rounded-lg border border-white/10 bg-[#090e1a] p-3">
             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
@@ -985,7 +1026,11 @@ export default function SqlIde({
         </aside>
 
         {/* ---------- center: editor ---------- */}
-        <section className="flex min-w-0 flex-1 flex-col border-b border-white/10 lg:border-b-0 lg:border-r">
+        <section
+          className={`${
+            pane === 1 ? "" : "hidden "
+          }flex min-w-0 flex-1 flex-col border-b border-white/10 lg:flex lg:border-b-0 lg:border-r`}
+        >
           {/* tabs */}
           <div className="flex items-center gap-1 border-b border-white/10 bg-[#0d1322] px-2 pt-1">
             {(
@@ -1281,7 +1326,11 @@ export default function SqlIde({
         </section>
 
         {/* ---------- right: results ---------- */}
-        <section className="flex w-full shrink-0 flex-col bg-[#0b101c] lg:w-[430px]">
+        <section
+          className={`${
+            pane === 2 ? "" : "hidden "
+          }flex w-full shrink-0 flex-col bg-[#0b101c] lg:flex lg:w-[430px]`}
+        >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
