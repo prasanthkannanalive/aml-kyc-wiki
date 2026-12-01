@@ -156,62 +156,29 @@ export default async function SqlTrackPage({
         </p>
       </div>
 
-      <div className="mt-6 rounded-xl border border-line bg-surface/50 p-5">
-        <h2 className="text-sm font-bold text-ink">How this track works</h2>
-        <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
-          <li>Work down the path above — each item links straight to its check or exercise.</li>
-          <li>Guided lessons and scenarios run in the IDE — open it from the card below.</li>
-          <li>Then run the <a href="#tm-shift" className="text-emerald-400 hover:underline">on-chain TM shift</a> — watch a live blockchain feed and flag suspicious transactions like a monitoring analyst.</li>
-          <li>Every question explains all four options, and the debrief shows your weakest topics.</li>
-          <li>Hands-on practice: work the queries on{" "}
-            <a href="https://sqlbolt.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              SQLBolt
-            </a>{" "}
-            (free) and real chain data on{" "}
-            <a href="https://dune.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              Dune
-            </a>
-            ,{" "}
-            <a href="https://flipsidecrypto.xyz" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              Flipside
-            </a>{" "}
-            and{" "}
-            <a href="https://cloud.google.com/blockchain-analytics" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              BigQuery
-            </a>
-            . For attribution work, pair SQL with labeled-wallet platforms like{" "}
-            <a href="https://intel.arkm.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              Arkham
-            </a>{" "}
-            and{" "}
-            <a href="https://www.nansen.ai" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
-              Nansen
-            </a>
-            .
-          </li>
-          <li>The capstone at the bottom ties it together — aim for 80%+.</li>
-        </ul>
+      {/* step-by-step flow */}
+      <div className="mt-6 grid gap-2 sm:grid-cols-4">
+        {[
+          ["1", "Learn", "Topic sections below — expand any for detail"],
+          ["2", "Practice", "IDE lessons & scenarios — path links open it directly"],
+          ["3", "Apply", "On-chain TM shift — flag live suspicious transactions"],
+          ["4", "Prove it", "Capstone assessment at the bottom"],
+        ].map(([n, t, d]) => (
+          <div
+            key={n}
+            className="rounded-xl border border-line bg-surface/50 px-3 py-2.5"
+          >
+            <p className="font-mono text-[10px] font-bold text-emerald-400">
+              Step {n}
+            </p>
+            <p className="mt-0.5 text-xs font-bold text-ink">{t}</p>
+            <p className="mt-0.5 text-[10px] leading-4 text-faint">{d}</p>
+          </div>
+        ))}
       </div>
 
-      {SQL_SECTIONS.map((s, i) => (
-        <section key={s.id} id={`sec-${s.id}`} className="mt-12 scroll-mt-24">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-faint">
-            Section {i + 1} of {SQL_SECTIONS.length}
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-ink">{s.title}</h2>
-          <p className="mt-1 text-sm text-muted">{s.tagline}</p>
-          <ul className="mt-4 space-y-2">
-            {s.points.map((pt, j) => (
-              <li key={j} className="flex gap-2.5 text-sm leading-6 text-body">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                {pt}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <div id="playground" className="mt-12 scroll-mt-24">
+      {/* Step 2 — the IDE */}
+      <div id="playground" className="mt-6 scroll-mt-24">
         <Link
           href={
             sp.lesson
@@ -241,17 +208,66 @@ export default async function SqlTrackPage({
         </Link>
         {!pro &&
           (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
-            <div className="mt-6">
+            <div className="mt-4">
               <StarterWall tool="Full SQL IDE — all lessons & scenarios" />
             </div>
           ) : (
-            <div className="mt-6">
+            <div className="mt-4">
               <ProWall
                 tool="Full SQL IDE — all lessons & scenarios"
-                blurb="4 guided lessons with live query checking, 10 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
+                blurb="6 guided lessons with live query checking, 14 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
               />
             </div>
           ))}
+      </div>
+
+      {/* Step 1 — course content, collapsed by default */}
+      <div className="mt-10">
+        <h2 className="text-sm font-bold text-ink">Course content</h2>
+        <p className="mt-0.5 text-xs text-muted">
+          Seven topics — expand any section for the full detail.
+        </p>
+        <div className="mt-3 space-y-2">
+          {SQL_SECTIONS.map((s, i) => (
+            <details
+              key={s.id}
+              id={`sec-${s.id}`}
+              className="group scroll-mt-24 rounded-xl border border-line bg-surface/50"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <span className="font-mono text-[10px] font-bold text-faint">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-ink">
+                    {s.title}
+                  </span>
+                  <span className="block truncate text-[11px] text-muted">
+                    {s.tagline}
+                  </span>
+                </span>
+                <svg
+                  className="h-4 w-4 shrink-0 text-faint transition-transform group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div className="border-t border-line/60 px-4 py-3">
+                <ul className="space-y-2">
+                  {s.points.map((pt, j) => (
+                    <li key={j} className="flex gap-2.5 text-sm leading-6 text-body">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          ))}
+        </div>
       </div>
 
       <ProGate
