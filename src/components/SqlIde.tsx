@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
+import confetti from "canvas-confetti";
 import { generate } from "@/components/DataLab";
 import { generateChain } from "@/lib/chain-data";
 import { SQL_CHALLENGES } from "@/lib/sql-challenges";
@@ -235,6 +236,7 @@ export default function SqlIde({
   };
   const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
   const [live, setLive] = useState<LiveCheck | null>(null);
+  const [syntaxErr, setSyntaxErr] = useState("");
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
@@ -338,6 +340,7 @@ export default function SqlIde({
     setLive(null);
     setShowHint(false);
     setIsPlan(false);
+    setSyntaxErr("");
   };
 
   const gotoStep = (i: number) => {
@@ -352,6 +355,7 @@ export default function SqlIde({
       gotoStep(sel.step + 1);
     } else {
       setSessionDoneLessons((p) => new Set(p).add(lesson.id));
+      confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -395,6 +399,26 @@ export default function SqlIde({
     return () => clearTimeout(t);
   }, [sql, sel, ready, step]);
 
+  /* ---------------- realtime syntax check (EXPLAIN — never executes) ---------------- */
+
+  useEffect(() => {
+    if (!ready || !sql.trim()) {
+      setSyntaxErr("");
+      return;
+    }
+    const t = setTimeout(() => {
+      const db = dbRef.current;
+      if (!db) return;
+      try {
+        db.exec(`EXPLAIN ${sql}`);
+        setSyntaxErr("");
+      } catch (e) {
+        setSyntaxErr(String(e).replace(/^Error:\s*/i, ""));
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [sql, ready]);
+
   /* ---------------- run query ---------------- */
 
   const run = () => {
@@ -406,6 +430,7 @@ export default function SqlIde({
     setResult(null);
     setTelemetry(null);
     setIsPlan(false);
+    setSyntaxErr("");
     try {
       const t0 = performance.now();
       const res = db.exec(sql);
@@ -431,6 +456,7 @@ export default function SqlIde({
           gotNorm.every((r, i) => r === expNorm[i]);
         setVerdict(ok ? "pass" : "fail");
         if (ok) {
+          confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 } });
           setSessionDoneChallenges((p) => new Set(p).add(challenge.id));
           fetch("/api/track", {
             method: "POST",
@@ -1064,6 +1090,20 @@ export default function SqlIde({
             </span>
           </div>
 
+          {/* assigned task banner — the objective for the current selection */}
+          <div className="flex items-start gap-2 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2">
+            <span className="mt-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
+              Task
+            </span>
+            <p className="text-[11px] leading-4 text-amber-100/90">
+              {sel.kind === "lesson" && step
+                ? step.instruction
+                : sel.kind === "challenge" && challenge
+                  ? challenge.prompt
+                  : "Free exploration — query any of the four tables. Use the data explorer or schema tab to get oriented."}
+            </p>
+          </div>
+
           {tab === "data" ? (
             /* ---------- interactive data explorer ---------- */
             <div className="flex-1 space-y-4 overflow-auto bg-[#090d16] p-4">
@@ -1252,6 +1292,12 @@ export default function SqlIde({
                   )}
                 </div>
                 <div className="relative flex-1 overflow-hidden">
+                  {/* realtime bug notify — syntax errors as you type */}
+                  {syntaxErr && tab === "editor" && (
+                    <div className="absolute right-2 top-2 z-20 max-w-[80%] rounded-md border border-rose-500/40 bg-rose-950/90 px-2.5 py-1.5 text-[10px] leading-4 text-rose-200 shadow-lg backdrop-blur">
+                      <span className="font-bold">⚠ {syntaxErr}</span>
+                    </div>
+                  )}
                   <pre
                     ref={preRef}
                     aria-hidden
