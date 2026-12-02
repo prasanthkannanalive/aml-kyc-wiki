@@ -278,7 +278,7 @@ export default function SqlIde({
       [
         {
           id: ++feedId.current,
-          time: new Date().toLocaleTimeString(),
+          time: new Date().toLocaleString(),
           kind,
           msg,
         },
@@ -289,7 +289,7 @@ export default function SqlIde({
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
   const [showHint, setShowHint] = useState(false);
-  const [showModel, setShowModel] = useState(false);
+  const [showModel, setShowModel] = useState(true);
 
   const stepIdx = sel.kind === "lesson" ? sel.step : 0;
   const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
@@ -516,7 +516,13 @@ export default function SqlIde({
     setTelemetry(null);
     setIsPlan(false);
     setSyntaxErr("");
-    logFeed("run", sql.replace(/\s+/g, " ").trim().slice(0, 110));
+    const ctx =
+      sel.kind === "lesson" && lesson
+        ? `L${sel.idx + 1}·S${sel.step + 1}`
+        : sel.kind === "challenge" && challenge
+          ? `SC${sel.idx + 1}`
+          : "scratch";
+    logFeed("run", `[${ctx}] ${sql.replace(/\s+/g, " ").trim().slice(0, 100)}`);
     try {
       const t0 = performance.now();
       const res = db.exec(sql);
@@ -971,7 +977,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                         key={i}
                         className={`rounded-lg border p-2.5 transition-colors ${
                           current
-                            ? "border-emerald-400/40 bg-emerald-400/10"
+                            ? "border-emerald-400/50 bg-emerald-400/10 ring-1 ring-emerald-400/30"
                             : "border-white/10 bg-white/[0.02]"
                         }`}
                       >
@@ -998,6 +1004,15 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                             {s.instruction}
                           </span>
                         </button>
+                        {current && !d && (
+                          <p className="mt-1.5 flex items-center gap-1.5 pl-6 font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300">
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            </span>
+                            Active task — your queries answer this checkpoint
+                          </p>
+                        )}
                         {/* per-checkpoint action */}
                         {current && (
                           <div className="mt-2 flex items-center gap-2 pl-6">
@@ -1232,8 +1247,12 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
 
           {/* assigned task banner — the objective for the current selection */}
           <div className="flex items-start gap-2 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2">
-            <span className="mt-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
-              Task
+            <span className="mt-0.5 shrink-0 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
+              {sel.kind === "lesson" && lesson
+                ? `Task · ${lesson.title} · step ${sel.step + 1}/${lesson.steps.length}`
+                : sel.kind === "challenge" && challenge
+                  ? `Task · Scenario ${sel.idx + 1} — ${challenge.title}`
+                  : "Task · Scratchpad"}
             </span>
             <p className="text-[11px] leading-4 text-amber-100/90">
               {sel.kind === "lesson" && step
