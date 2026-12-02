@@ -1245,25 +1245,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             </span>
           </div>
 
-          {/* assigned task banner — the objective for the current selection */}
-          <div className="flex items-start gap-2 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2">
-            <span className="mt-0.5 shrink-0 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
-              {sel.kind === "lesson" && lesson
-                ? `Task · ${lesson.title} · step ${sel.step + 1}/${lesson.steps.length}`
-                : sel.kind === "challenge" && challenge
-                  ? `Task · Scenario ${sel.idx + 1} — ${challenge.title}`
-                  : "Task · Scratchpad"}
-            </span>
-            <p className="text-[11px] leading-4 text-amber-100/90">
-              {sel.kind === "lesson" && step
-                ? step.instruction
-                : sel.kind === "challenge" && challenge
-                  ? challenge.prompt
-                  : "Free exploration — query any of the four tables. Use the data explorer or schema tab to get oriented."}
-            </p>
-          </div>
-
-          {/* error alert — pinned under the task banner so failures are
+          {/* error alert — pinned under the tabs so failures are
               impossible to miss, regardless of which pane is visible */}
           {err && (
             <div className="flex items-start gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-2">
@@ -1597,6 +1579,26 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 </button>
               </div>
             )}
+          </div>
+
+          {/* mission strip — the active task, parallel to the IDE output */}
+          <div className="shrink-0 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2">
+            <div className="flex items-start gap-2">
+              <span className="mt-0.5 shrink-0 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
+                {sel.kind === "lesson" && lesson
+                  ? `Mission · ${lesson.title} · step ${sel.step + 1}/${lesson.steps.length}`
+                  : sel.kind === "challenge" && challenge
+                    ? `Mission · Scenario ${sel.idx + 1} — ${challenge.title}`
+                    : "Mission · Scratchpad"}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] leading-4 text-amber-100/90">
+              {sel.kind === "lesson" && step
+                ? step.instruction
+                : sel.kind === "challenge" && challenge
+                  ? challenge.prompt
+                  : "Free exploration — query any of the four tables. Use the data explorer or schema tab to get oriented."}
+            </p>
           </div>
 
           {/* live activity feed — every action streams here */}
