@@ -222,4 +222,19 @@ export const SQL_CHALLENGES: SqlChallenge[] = [
       "Following funds to their cash-out endpoint is core blockchain investigation — the same 'tracing to exchange deposit addresses' workflow analysts run on Arkham/Nansen labels and Dune queries.",
     tryOn: { label: "Try on Nansen ↗", url: "https://www.nansen.ai" },
   },
+  {
+    id: "chain-fanin-aggregation",
+    title: "Fan-in: who collects from everyone?",
+    scenario:
+      "Your blockchain analytics vendor flagged an address receiving funds from dozens of unrelated wallets — a fan-in point where many sources converge. Exchange hot wallets and mixers both look like this. Quantify every aggregation point in the dataset before the typology report.",
+    dataset: "chain",
+    prompt:
+      "Find every address that received transfers from at least 3 distinct senders. Show the receiving address and how many distinct sources fed it, biggest fan-in first.",
+    hint: "GROUP BY to_address with COUNT(DISTINCT from_address), then HAVING >= 3.",
+    referenceSql:
+      "SELECT to_address, COUNT(DISTINCT from_address) AS sources FROM chain_transactions GROUP BY to_address HAVING COUNT(DISTINCT from_address) >= 3 ORDER BY sources DESC",
+    explain:
+      "COUNT(DISTINCT ...) inside HAVING is the fan-in detector — one address, many independent sources. This is the same aggregation heuristic behind 'mixer' and 'exchange' labels in Chainalysis/TRM clusters.",
+    tryOn: { label: "Try on Dune ↗", url: "https://dune.com" },
+  },
 ];

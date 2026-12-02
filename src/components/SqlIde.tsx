@@ -30,6 +30,7 @@ function normRows(values: unknown[][]): string[] {
 }
 
 const SCHEMA_TXT = `-- aml_core schema (SQLite dialect used in this IDE)
+-- Dune mapping: transactions ≈ bank core ledger, chain_transactions ≈ tokens.transfers
 
 transactions(
   id, ts, customer, counterparty, type, amount,
@@ -92,6 +93,7 @@ const CHALLENGE_FLAGS: Record<string, string> = {
   "same-day-burst": "Same-day transaction burst rule trigger",
   "nightly-batch": "Scheduled monitoring batch — daily digest",
   "chain-exchange-inflow": "Exchange hot-wallet inflow — cash-out point",
+  "chain-fanin-aggregation": "Fan-in aggregation — many sources converging",
 };
 const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 
@@ -120,6 +122,10 @@ const TM_PRESETS: { label: string; sql: string }[] = [
   {
     label: "Stablecoin movers",
     sql: "SELECT from_address, SUM(value) AS total_sent FROM chain_transactions WHERE token = 'USDC' GROUP BY from_address ORDER BY total_sent DESC LIMIT 10",
+  },
+  {
+    label: "Fan-in hubs",
+    sql: "SELECT to_address, COUNT(DISTINCT from_address) AS sources FROM chain_transactions GROUP BY to_address HAVING sources >= 3 ORDER BY sources DESC LIMIT 20",
   },
 ];
 

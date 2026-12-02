@@ -206,6 +206,45 @@ export const SQL_LESSONS: SqlLesson[] = [
       },
     ],
   },
+  {
+    id: "onchain-dune-sql",
+    title: "Real On-Chain SQL (Dune Dialect)",
+    blurb:
+      "On Dune your tables are tokens.transfers with block_date, block_time and from/to columns — same SQL, different names. Learn the dialect before your first real query.",
+    table: "chain_transactions",
+    steps: [
+      {
+        instruction:
+          "In Dune the decoded transfers table is tokens.transfers; here it's chain_transactions. Sanity-check the shape: show the 5 most recent transfers with time, sender, receiver, value and token.",
+        hint: "ORDER BY block_time DESC LIMIT 5 — block_time is the on-chain timestamp.",
+        check: "result",
+        referenceSql:
+          "SELECT block_time, from_address, to_address, value, token FROM chain_transactions ORDER BY block_time DESC LIMIT 5",
+      },
+      {
+        instruction:
+          "Dune analysts bucket by block_date rather than raw timestamps. Show the transfer count for each day, oldest day first.",
+        hint: "date(block_time) truncates the timestamp to a day; GROUP BY that, ORDER BY the day.",
+        check: "result",
+        referenceSql:
+          "SELECT date(block_time) AS day, COUNT(*) AS txns FROM chain_transactions GROUP BY day ORDER BY day",
+      },
+      {
+        instruction:
+          "Value bands work identically on-chain — structuring detection scans for them. List every ETH transfer between 0.5 and 2.0, oldest first.",
+        hint: "WHERE token = 'ETH' AND value BETWEEN 0.5 AND 2.0 ORDER BY block_time.",
+        check: "result",
+        referenceSql:
+          "SELECT block_time, from_address, to_address, value FROM chain_transactions WHERE token = 'ETH' AND value BETWEEN 0.5 AND 2.0 ORDER BY block_time",
+      },
+      {
+        instruction:
+          "Free exploration — write the query you'd actually run on Dune: rank addresses by total USDC received. Any valid query that returns rows counts.",
+        hint: "On Dune you'd write SELECT \"to\" ... — here the columns are to_address/value. GROUP BY to_address, SUM(value), ORDER BY total DESC.",
+        check: "runs",
+      },
+    ],
+  },
 ];
 
 /** Tiny contacts table for the intro lessons (SQLBolt-style). */
