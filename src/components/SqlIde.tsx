@@ -499,7 +499,16 @@ export default function SqlIde({
 
   const run = () => {
     const db = dbRef.current;
-    if (!db || !sql.trim() || busy) return;
+    if (!db) {
+      setErr("SQL engine is still loading — try again in a second.");
+      return;
+    }
+    if (!sql.trim()) {
+      setErr("Nothing to run — write a query in the editor first.");
+      logFeed("err", "run clicked with an empty editor");
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     setErr("");
     setVerdict("idle");
@@ -1109,7 +1118,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 <div className="mt-3 flex items-center gap-2">
                   <button
                     onClick={run}
-                    disabled={!ready || busy || !sql.trim()}
+                    disabled={!ready || busy}
                     className="rounded-md bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busy ? "Checking…" : "Run query to check"}
@@ -1234,6 +1243,26 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   : "Free exploration — query any of the four tables. Use the data explorer or schema tab to get oriented."}
             </p>
           </div>
+
+          {/* error alert — pinned under the task banner so failures are
+              impossible to miss, regardless of which pane is visible */}
+          {err && (
+            <div className="flex items-start gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-2">
+              <span className="mt-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-rose-300">
+                Error
+              </span>
+              <p className="flex-1 text-[11px] leading-4 text-rose-200">
+                {err}
+              </p>
+              <button
+                onClick={() => setErr("")}
+                className="px-1 text-xs text-rose-300/70 transition-colors hover:text-rose-200"
+                title="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
           {tab === "data" ? (
             /* ---------- interactive data explorer ---------- */
@@ -1456,7 +1485,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 <div className="flex items-center gap-2">
                   <button
                     onClick={run}
-                    disabled={!ready || busy || !sql.trim()}
+                    disabled={!ready || busy}
                     className="flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
