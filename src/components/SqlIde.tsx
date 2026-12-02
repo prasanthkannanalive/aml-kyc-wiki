@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
 import confetti from "canvas-confetti";
 import { generate } from "@/components/DataLab";
@@ -289,12 +289,31 @@ export default function SqlIde({
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
   const [showHint, setShowHint] = useState(false);
+  const [showModel, setShowModel] = useState(false);
 
   const stepIdx = sel.kind === "lesson" ? sel.step : 0;
   const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
   const step = lesson ? lesson.steps[stepIdx] : null;
   const stepKey = lesson && step ? `${lesson.id}:${stepIdx}` : "";
   const challenge = sel.kind === "challenge" ? SQL_CHALLENGES[sel.idx] : null;
+
+  /* model answer — run the step's reference query so learners can see
+     the exact expected output as a table before writing their own */
+  const expected = useMemo(() => {
+    if (sel.kind !== "lesson" || !step?.referenceSql || !ready) return null;
+    try {
+      const res = dbRef.current?.exec(step.referenceSql);
+      if (!res?.length) return null;
+      return {
+        columns: res[0].columns,
+        values: res[0].values.slice(0, 12) as unknown[][],
+        total: res[0].values.length,
+      };
+    } catch {
+      return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, stepIdx, ready]);
 
   const isLessonDone = (id: string) =>
     doneLessons.includes(id) || sessionDoneLessons.has(id);
@@ -387,6 +406,7 @@ export default function SqlIde({
     setTelemetry(null);
     setLive(null);
     setShowHint(false);
+    setShowModel(false);
     setIsPlan(false);
     setSyntaxErr("");
     setCaseOutcome(null);
@@ -1633,11 +1653,69 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             {sel.kind === "lesson" && step && (
               <div className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                  Step check
+                  Goal — step {sel.step + 1} of {lesson?.steps.length}
                 </p>
                 <p className="text-xs leading-5 text-slate-400">
                   {step.instruction}
                 </p>
+                {expected && (
+                  <div className="rounded-md border border-sky-400/25 bg-sky-400/5">
+                    <button
+                      onClick={() => setShowModel((v) => !v)}
+                      className="flex w-full items-center justify-between px-2.5 py-1.5 text-left"
+                    >
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-widest text-sky-300">
+                        Model result · {expected.total} row
+                        {expected.total === 1 ? "" : "s"}
+                      </span>
+                      <span className="text-[10px] text-sky-300/70">
+                        {showModel ? "hide ▴" : "peek ▾"}
+                      </span>
+                    </button>
+                    {showModel && (
+                      <div className="max-h-44 overflow-auto border-t border-sky-400/15">
+                        <table className="w-full text-left font-mono text-[10px]">
+                          <thead className="sticky top-0 bg-[#0a1424]">
+                            <tr>
+                              {expected.columns.map((c) => (
+                                <th
+                                  key={c}
+                                  className="border-b border-white/10 px-2 py-1 font-semibold text-sky-300"
+                                >
+                                  {c}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {expected.values.map((r, ri) => (
+                              <tr key={ri} className="border-b border-white/5">
+                                {r.map((v, ci) => (
+                                  <td
+                                    key={ci}
+                                    className="max-w-40 truncate px-2 py-1 text-slate-300"
+                                  >
+                                    {v === null ? (
+                                      <span className="text-slate-600">NULL</span>
+                                    ) : (
+                                      String(v)
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {expected.total > expected.values.length && (
+                          <p className="px-2 py-1 text-[9px] text-slate-500">
+                            +{expected.total - expected.values.length} more rows —
+                            your grid shows the full set
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {live?.err && (
                   <p className="text-[11px] text-amber-300">{live.err}</p>
                 )}
