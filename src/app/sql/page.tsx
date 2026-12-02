@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlHubTabs from "@/components/SqlHubTabs";
+import SqlLevelUp from "@/components/SqlLevelUp";
 import ChainTmLab from "@/components/ChainTmLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { ProWall, StarterWall } from "@/components/ProWall";
@@ -69,17 +70,133 @@ export default async function SqlTrackPage({
     },
   ];
 
-  const units = [
-    { name: "Guided lessons", items: lessonItems },
-    { name: "Investigation scenarios", items: challengeItems },
-    { name: "Capstone", items: finalItems },
+  /* ---------- CryptoZombies-style quest map ---------- */
+
+  type ItemKind = "lesson" | "challenge" | "final";
+  interface ModuleDef {
+    id: string;
+    title: string;
+    blurb: string;
+    items: { kind: ItemKind; id: string }[];
+  }
+
+  const MODULES: ModuleDef[] = [
+    {
+      id: "boot",
+      title: "Boot Camp — First Queries",
+      blurb: "SELECT, WHERE, ORDER BY — the queries every AML report starts with.",
+      items: [
+        { kind: "lesson", id: "select-intro" },
+        { kind: "lesson", id: "filter-sort" },
+        { kind: "challenge", id: "volume-by-customer" },
+        { kind: "challenge", id: "structuring-band" },
+      ],
+    },
+    {
+      id: "aggregate",
+      title: "Aggregate & Detect",
+      blurb: "GROUP BY, HAVING, velocity — turn raw rows into typology signals.",
+      items: [
+        { kind: "lesson", id: "first-aggregates" },
+        { kind: "challenge", id: "repeat-structurer" },
+        { kind: "challenge", id: "velocity-day" },
+        { kind: "challenge", id: "round-layering" },
+        { kind: "challenge", id: "new-counterparty" },
+        { kind: "challenge", id: "same-day-burst" },
+      ],
+    },
+    {
+      id: "kyc",
+      title: "KYC Context & Windows",
+      blurb:
+        "JOIN money to identity; window functions for streaks and running totals.",
+      items: [
+        { kind: "lesson", id: "joins-kyc" },
+        { kind: "lesson", id: "window-velocity" },
+        { kind: "challenge", id: "kyc-tier-exposure" },
+        { kind: "challenge", id: "nightly-batch" },
+      ],
+    },
+    {
+      id: "onchain",
+      title: "On-Chain Investigator",
+      blurb:
+        "DuneSQL dialect, peel chains, mixers, fan-in — real chain forensics.",
+      items: [
+        { kind: "lesson", id: "onchain-basics" },
+        { kind: "lesson", id: "onchain-dune-sql" },
+        { kind: "challenge", id: "chain-peel-trace" },
+        { kind: "challenge", id: "chain-mixer-exposure" },
+        { kind: "challenge", id: "chain-usdc-movers" },
+        { kind: "challenge", id: "chain-dormant-wake" },
+        { kind: "challenge", id: "chain-exchange-inflow" },
+        { kind: "challenge", id: "chain-fanin-aggregation" },
+      ],
+    },
+    {
+      id: "capstone",
+      title: "Capstone — Final Assessment",
+      blurb: "Prove it end-to-end across every section of the track.",
+      items: [{ kind: "final", id: "final" }],
+    },
   ];
-  const total = units.reduce((n, u) => n + u.items.length, 0);
-  const finished = units.reduce(
-    (n, u) => n + u.items.filter((i) => i.done).length,
+
+  const ITEM_XP: Record<ItemKind, number> = {
+    lesson: 100,
+    challenge: 150,
+    final: 300,
+  };
+  const MAX_XP = MODULES.reduce(
+    (n, m) => n + m.items.reduce((a, i) => a + ITEM_XP[i.kind], 0),
     0
   );
-  const pct = total ? Math.round((finished / total) * 100) : 0;
+  const RANKS = [
+    { xp: 0, title: "Probationary Analyst" },
+    { xp: 500, title: "Associate Analyst" },
+    { xp: 1200, title: "Transaction Monitoring Analyst" },
+    { xp: 2000, title: "Senior Investigator" },
+    { xp: 3000, title: "Head of Financial Crime" },
+  ];
+
+  /* resolve module item refs against the flat path items */
+  const lookup = new Map<string, PathItem>();
+  for (const it of [...lessonItems, ...challengeItems, ...finalItems])
+    lookup.set(`${it.id}`, it);
+
+  const resolvedModules = MODULES.map((m) => ({
+    ...m,
+    items: m.items
+      .map((ref) => {
+        const base = lookup.get(ref.id);
+        if (!base) return null;
+        const kind = ref.kind === "lesson" ? "lesson" : ref.kind === "challenge" ? "scenario" : "capstone";
+        return { ...base, kind, xp: ITEM_XP[ref.kind] };
+      })
+      .filter(Boolean) as (PathItem & { kind: string; xp: number })[],
+  }));
+
+  const total = resolvedModules.reduce((n, m) => n + m.items.length, 0);
+  const finished = resolvedModules.reduce(
+    (n, m) => n + m.items.filter((i) => i.done).length,
+    0
+  );
+  const earnedXp = resolvedModules.reduce(
+    (n, m) => n + m.items.reduce((a, i) => a + (i.done ? i.xp : 0), 0),
+    0
+  );
+  const rankIdx = RANKS.reduce(
+    (acc, r, i) => (earnedXp >= r.xp ? i : acc),
+    0
+  );
+  const rank = RANKS[rankIdx];
+  const nextRank = RANKS[rankIdx + 1];
+  const rankSpan = nextRank ? nextRank.xp - rank.xp : 1;
+  const rankPct = nextRank
+    ? Math.min(100, Math.round(((earnedXp - rank.xp) / rankSpan) * 100))
+    : 100;
+  const nextItem = resolvedModules
+    .flatMap((m) => m.items)
+    .find((i) => !i.done && i.kind !== "capstone");
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
@@ -91,66 +208,160 @@ export default async function SqlTrackPage({
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted">{SQL_TRACK_INTRO.body}</p>
 
-      {/* Codecademy-style course path */}
+      {/* CryptoZombies-style quest map — modules, XP, ranks */}
       <div className="mt-8 rounded-2xl border border-line bg-surface/60 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-ink">Your learning path</h2>
+        <SqlLevelUp level={rankIdx + 1} />
+
+        {/* rank + XP header */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
+              Quest map
+            </p>
+            <h2 className="mt-0.5 text-base font-bold text-ink">
+              Level {rankIdx + 1} — {rank.title}
+            </h2>
+            <p className="mt-0.5 text-[11px] text-muted">
+              {nextRank
+                ? `${earnedXp - rank.xp} / ${rankSpan} XP to ${nextRank.title}`
+                : "Max rank reached — the whole force is yours."}
+            </p>
+          </div>
           <span className="font-mono text-[11px] text-muted">
-            {finished}/{total} · {pct}%
+            {earnedXp}/{MAX_XP} XP · {finished}/{total} quests
           </span>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
           <div
-            className="h-full rounded-full bg-emerald-400 transition-all"
-            style={{ width: `${pct}%` }}
+            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"
+            style={{ width: `${Math.round((earnedXp / MAX_XP) * 100)}%` }}
           />
         </div>
-        <div className="mt-4 space-y-4">
-          {units.map((u) => (
-            <div key={u.name}>
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
-                {u.name}
-              </p>
-              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
-                {u.items.map((it) => (
-                  <li key={it.id}>
-                    <Link
-                      href={it.href}
-                      className="group flex items-center gap-2.5 rounded-lg px-1.5 py-2 transition-colors hover:bg-surface-2/60"
-                    >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
-                          it.done
-                            ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-400"
-                            : "border-line text-faint group-hover:border-emerald-400/50 group-hover:text-emerald-400"
+
+        {/* next mission CTA */}
+        {nextItem && (
+          <Link
+            href={nextItem.href}
+            className="group mt-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 transition-colors hover:border-emerald-400/70 hover:bg-emerald-400/15"
+          >
+            <span className="min-w-0">
+              <span className="block font-mono text-[9px] font-semibold uppercase tracking-widest text-emerald-400">
+                ▶ Next mission · +{nextItem.xp} XP
+              </span>
+              <span className="block truncate text-sm font-bold text-ink">
+                {nextItem.title}
+              </span>
+            </span>
+            <span className="shrink-0 text-lg text-emerald-400 transition-transform group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        )}
+
+        <div className="mt-5 space-y-4">
+          {resolvedModules.map((m, mi) => {
+            const doneCount = m.items.filter((i) => i.done).length;
+            const cleared = doneCount === m.items.length;
+            const moduleXp = m.items.reduce((a, i) => a + i.xp, 0);
+            return (
+              <div
+                key={m.id}
+                className={`rounded-xl border p-4 transition-colors ${
+                  cleared
+                    ? "border-emerald-400/40 bg-emerald-400/5"
+                    : "border-line bg-surface/40"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {/* module node — CryptoZombies level badge */}
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-mono text-sm font-bold ${
+                      cleared
+                        ? "border-emerald-400/60 bg-emerald-400/20 text-emerald-300"
+                        : "border-line bg-surface-2 text-faint"
+                    }`}
+                  >
+                    {cleared ? "★" : mi + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-ink">{m.title}</h3>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] text-faint">
+                          {moduleXp} XP
+                        </span>
+                        {cleared && (
+                          <span className="rounded-full border border-emerald-400/50 bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+                            Module cleared
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-muted">{m.blurb}</p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          cleared ? "bg-emerald-400" : "bg-sky-400/70"
                         }`}
-                      >
-                        {it.done ? "✓" : it.pro && !pro ? "🔒" : "→"}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-[13px] font-medium ${
-                            it.done ? "text-muted line-through" : "text-ink"
-                          }`}
-                        >
-                          {it.title}
-                        </span>
-                        <span className="block text-[10px] text-faint">
-                          {it.meta}
-                          {it.pro && !pro ? " · Pro" : ""}
-                        </span>
-                      </span>
-                      {it.table && (
-                        <code className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-emerald-400/90 lg:inline">
-                          {it.table}
-                        </code>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+                        style={{
+                          width: `${m.items.length ? Math.round((doneCount / m.items.length) * 100) : 0}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1 font-mono text-[10px] text-faint">
+                      {doneCount}/{m.items.length} quests
+                    </p>
+
+                    <ul className="mt-3 grid gap-x-6 sm:grid-cols-2">
+                      {m.items.map((it) => (
+                        <li key={it.id}>
+                          <Link
+                            href={it.href}
+                            className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-surface-2/60"
+                          >
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
+                                it.done
+                                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-400"
+                                  : "border-line text-faint group-hover:border-emerald-400/50 group-hover:text-emerald-400"
+                              }`}
+                            >
+                              {it.done ? "✓" : it.pro && !pro ? "🔒" : "→"}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`block truncate text-[13px] font-medium ${
+                                  it.done ? "text-muted line-through" : "text-ink"
+                                }`}
+                              >
+                                {it.title}
+                              </span>
+                              <span className="block text-[10px] text-faint">
+                                {it.kind} · {it.meta}
+                                {it.pro && !pro ? " · Pro" : ""}
+                              </span>
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-[9px] font-bold ${
+                                it.done ? "text-emerald-400/60" : "text-amber-300/80"
+                              }`}
+                            >
+                              +{it.xp}
+                            </span>
+                            {it.table && (
+                              <code className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-emerald-400/90 lg:inline">
+                                {it.table}
+                              </code>
+                            )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
         <p className="mt-4 text-[11px] text-faint">
           Progress saves when you&apos;re signed in — reload to update checkmarks.
