@@ -4,6 +4,7 @@ import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlHubTabs from "@/components/SqlHubTabs";
 import SqlLevelUp from "@/components/SqlLevelUp";
 import ChainTmLab from "@/components/ChainTmLab";
+import ChainalysisLab from "@/components/ChainalysisLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
 import { ProWall, StarterWall } from "@/components/ProWall";
 import { getSessionUser } from "@/lib/auth";
@@ -100,8 +101,8 @@ export default async function SqlTrackPage({
     {
       id: "chain-analytics-tools",
       title: "Chainalysis · TRM · Elliptic trials",
-      meta: "then drill /sql/ide",
-      href: "/sql/ide",
+      meta: "then drill the Reactor bench",
+      href: "/sql",
       done: done("sqlpass:sql-tool/chain-analytics-tools"),
       pro: true,
     },
@@ -492,6 +493,13 @@ export default async function SqlTrackPage({
               <div className="mt-6" id="tm-shift">
                 <ChainTmLab />
               </div>
+            </ProGate>
+
+            <ProGate
+              tool="Chainalysis-style investigation bench"
+              blurb="Trace wallet exposure graphs hop-by-hop and file risk verdicts like a Reactor analyst."
+            >
+              <ChainalysisLab />
             </ProGate>
           </>
         }
