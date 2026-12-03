@@ -3,6 +3,7 @@ import Link from "next/link";
 import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlHubTabs from "@/components/SqlHubTabs";
 import SqlLevelUp from "@/components/SqlLevelUp";
+import SqlLiveProgress from "@/components/SqlLiveProgress";
 import ChainTmLab from "@/components/ChainTmLab";
 import ChainalysisLab from "@/components/ChainalysisLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
@@ -136,6 +137,7 @@ export default async function SqlTrackPage({
       blurb: "GROUP BY, HAVING, velocity — turn raw rows into typology signals.",
       items: [
         { kind: "lesson", id: "first-aggregates" },
+        { kind: "lesson", id: "cte-monitoring" },
         { kind: "challenge", id: "repeat-structurer" },
         { kind: "challenge", id: "velocity-day" },
         { kind: "challenge", id: "round-layering" },
@@ -256,8 +258,20 @@ export default async function SqlTrackPage({
     .flatMap((m) => m.items)
     .find((i) => !i.done && i.kind !== "capstone");
 
+  /* Learn-tab sections → the quest-map module that practices them */
+  const SECTION_MODULE: Record<string, string> = {
+    "why-sql": "mod-boot",
+    "sql-core": "mod-boot",
+    "window-functions": "mod-kyc",
+    "aml-patterns": "mod-aggregate",
+    "blockchain-sql": "mod-onchain",
+    automation: "mod-aggregate",
+    "onchain-tools": "mod-regtool",
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
+      <SqlLiveProgress />
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
         Technical skills track
       </p>
@@ -324,7 +338,8 @@ export default async function SqlTrackPage({
             return (
               <div
                 key={m.id}
-                className={`rounded-xl border p-4 transition-colors ${
+                id={`mod-${m.id}`}
+                className={`scroll-mt-24 rounded-xl border p-4 transition-colors ${
                   cleared
                     ? "border-emerald-400/40 bg-emerald-400/5"
                     : "border-line bg-surface/40"
@@ -538,6 +553,14 @@ export default async function SqlTrackPage({
                     </svg>
                   </summary>
                   <div className="border-t border-line/60 px-4 py-3">
+                    {SECTION_MODULE[s.id] && (
+                      <Link
+                        href={`#${SECTION_MODULE[s.id]}`}
+                        className="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300 transition-colors hover:bg-emerald-400/20"
+                      >
+                        Practice this module →
+                      </Link>
+                    )}
                     <ul className="space-y-2">
                       {s.points.map((pt, j) => (
                         <li key={j} className="flex gap-2.5 text-sm leading-6 text-body">

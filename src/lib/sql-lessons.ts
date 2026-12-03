@@ -245,6 +245,37 @@ export const SQL_LESSONS: SqlLesson[] = [
       },
     ],
   },
+  {
+    id: "cte-monitoring",
+    title: "CTEs — Real Monitoring Query Patterns",
+    blurb:
+      "WITH clauses are how production TM queries are structured — build the filtered set once, name it, then analyze it like a table.",
+    table: "transactions",
+    steps: [
+      {
+        instruction:
+          "Write a CTE named daily that counts transactions per calendar day, then select everything from it, oldest day first.",
+        hint: "WITH daily AS (SELECT date(ts) AS day, COUNT(*) AS txns FROM transactions GROUP BY day) SELECT * FROM daily ORDER BY day",
+        check: "result",
+        referenceSql:
+          "WITH daily AS (SELECT date(ts) AS day, COUNT(*) AS txns FROM transactions GROUP BY day) SELECT * FROM daily ORDER BY day",
+      },
+      {
+        instruction:
+          "CTEs make detection queries readable: build a band CTE of deposits under $10,000, then count hits per customer from it — customers with 3 or more, alphabetical by customer.",
+        hint: "WITH band AS (SELECT * FROM transactions WHERE type = 'deposit' AND amount < 10000) SELECT customer, COUNT(*) AS hits FROM band GROUP BY customer HAVING hits >= 3 ORDER BY customer",
+        check: "result",
+        referenceSql:
+          "WITH band AS (SELECT * FROM transactions WHERE type = 'deposit' AND amount < 10000) SELECT customer, COUNT(*) AS hits FROM band GROUP BY customer HAVING hits >= 3 ORDER BY customer",
+      },
+      {
+        instruction:
+          "Free exploration — chain two CTEs: one filters a suspicious pattern, the next aggregates it into a report. Any valid query that returns rows counts.",
+        hint: "Try WITH flagged AS (...) SELECT ... FROM flagged GROUP BY ... — the second CTE can even read the first.",
+        check: "runs",
+      },
+    ],
+  },
 ];
 
 /** Tiny contacts table for the intro lessons (SQLBolt-style). */

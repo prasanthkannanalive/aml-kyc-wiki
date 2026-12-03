@@ -291,6 +291,7 @@ export default function SqlIde({
   const [showHint, setShowHint] = useState(false);
   const [showModel, setShowModel] = useState(true);
   const [showGuide, setShowGuide] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const stepIdx = sel.kind === "lesson" ? sel.step : 0;
   const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
@@ -432,10 +433,15 @@ export default function SqlIde({
     setDoneSteps((p) => new Set(p).add(key));
     if (sel.step + 1 < lesson.steps.length) {
       gotoStep(sel.step + 1);
+      confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
+      setToast(`✓ Step ${sel.step + 1} cleared · +10 XP`);
+      setTimeout(() => setToast(null), 2600);
     } else {
       setSessionDoneLessons((p) => new Set(p).add(lesson.id));
       logFeed("sys", `lesson complete: ${lesson.title}`);
       confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
+      setToast(`🎉 ${lesson.title} complete · +100 XP`);
+      setTimeout(() => setToast(null), 3200);
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -562,6 +568,8 @@ export default function SqlIde({
         logFeed(ok ? "ok" : "err", `verdict: ${ok ? "PASS" : "FAIL — result mismatch"}`);
         if (ok) {
           confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 } });
+          setToast(`🎯 Scenario solved · +150 XP`);
+          setTimeout(() => setToast(null), 3200);
           setSessionDoneChallenges((p) => new Set(p).add(challenge.id));
           fetch("/api/track", {
             method: "POST",
@@ -1959,6 +1967,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-rose-400">
           SQL engine failed to load: {dbErr}
         </p>
+      )}
+
+      {/* XP / completion toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 animate-bounce rounded-xl border border-emerald-400/50 bg-[#0d1322] px-4 py-2.5 font-mono text-[11px] font-bold text-emerald-300 shadow-2xl">
+          {toast}
+        </div>
       )}
 
       {/* ---------- guided walkthrough ---------- */}
