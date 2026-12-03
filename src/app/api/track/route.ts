@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       if (type === "exam") await recordProgress(user.id, `passed:${id}`);
       // SQL track: the playground only emits these after a lesson's last step
       // or a challenge's verified pass, so they are safe completion signals.
-      if (type === "quiz" && /^(sql-lesson|sql-challenge)\//.test(id)) {
+      if (type === "quiz" && /^(sql-lesson|sql-challenge|sql-tool)\//.test(id)) {
         await recordProgress(user.id, `sqlpass:${id}`);
       }
     }

@@ -70,9 +70,46 @@ export default async function SqlTrackPage({
     },
   ];
 
+  /* regulatory & tooling gap quests — external/internal resources that
+     count toward XP once opened (tracked via sql-tool/ progress keys) */
+  const toolItems: PathItem[] = [
+    {
+      id: "fatf-foundation",
+      title: "FATF & BSA/AML foundation",
+      meta: "external · fatf-gafi.org",
+      href: "https://www.fatf-gafi.org",
+      done: done("sqlpass:sql-tool/fatf-foundation"),
+      pro: true,
+    },
+    {
+      id: "travel-rule",
+      title: "FATF Travel Rule for crypto",
+      meta: "regulatory keyword",
+      href: "/interview-prep",
+      done: done("sqlpass:sql-tool/travel-rule"),
+      pro: true,
+    },
+    {
+      id: "sar-drafting",
+      title: "SAR/STR narrative drafting",
+      meta: "practice · /sar-writer",
+      href: "/sar-writer",
+      done: done("sqlpass:sql-tool/sar-drafting"),
+      pro: true,
+    },
+    {
+      id: "chain-analytics-tools",
+      title: "Chainalysis · TRM · Elliptic trials",
+      meta: "then drill /sql/ide",
+      href: "/sql/ide",
+      done: done("sqlpass:sql-tool/chain-analytics-tools"),
+      pro: true,
+    },
+  ];
+
   /* ---------- CryptoZombies-style quest map ---------- */
 
-  type ItemKind = "lesson" | "challenge" | "final";
+  type ItemKind = "lesson" | "challenge" | "tool" | "final";
   interface ModuleDef {
     id: string;
     title: string;
@@ -134,6 +171,18 @@ export default async function SqlTrackPage({
       ],
     },
     {
+      id: "regtool",
+      title: "Regulatory & Tooling Gaps",
+      blurb:
+        "The non-SQL knowledge JDs screen for — open each resource to close the gap.",
+      items: [
+        { kind: "tool", id: "fatf-foundation" },
+        { kind: "tool", id: "travel-rule" },
+        { kind: "tool", id: "sar-drafting" },
+        { kind: "tool", id: "chain-analytics-tools" },
+      ],
+    },
+    {
       id: "capstone",
       title: "Capstone — Final Assessment",
       blurb: "Prove it end-to-end across every section of the track.",
@@ -144,6 +193,7 @@ export default async function SqlTrackPage({
   const ITEM_XP: Record<ItemKind, number> = {
     lesson: 100,
     challenge: 150,
+    tool: 50,
     final: 300,
   };
   const MAX_XP = MODULES.reduce(
@@ -160,7 +210,7 @@ export default async function SqlTrackPage({
 
   /* resolve module item refs against the flat path items */
   const lookup = new Map<string, PathItem>();
-  for (const it of [...lessonItems, ...challengeItems, ...finalItems])
+  for (const it of [...lessonItems, ...challengeItems, ...finalItems, ...toolItems])
     lookup.set(`${it.id}`, it);
 
   const resolvedModules = MODULES.map((m) => ({
@@ -169,7 +219,14 @@ export default async function SqlTrackPage({
       .map((ref) => {
         const base = lookup.get(ref.id);
         if (!base) return null;
-        const kind = ref.kind === "lesson" ? "lesson" : ref.kind === "challenge" ? "scenario" : "capstone";
+        const kind =
+          ref.kind === "lesson"
+            ? "lesson"
+            : ref.kind === "challenge"
+              ? "scenario"
+              : ref.kind === "tool"
+                ? "resource"
+                : "capstone";
         return { ...base, kind, xp: ITEM_XP[ref.kind] };
       })
       .filter(Boolean) as (PathItem & { kind: string; xp: number })[],
@@ -317,6 +374,19 @@ export default async function SqlTrackPage({
                         <li key={it.id}>
                           <Link
                             href={it.href}
+                            target={it.href.startsWith("http") ? "_blank" : undefined}
+                            rel={it.href.startsWith("http") ? "noreferrer" : undefined}
+                            onClick={() => {
+                              if (it.kind === "resource")
+                                fetch("/api/track", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    type: "quiz",
+                                    id: `sql-tool/${it.id}`,
+                                  }),
+                                }).catch(() => {});
+                            }}
                             className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-surface-2/60"
                           >
                             <span
