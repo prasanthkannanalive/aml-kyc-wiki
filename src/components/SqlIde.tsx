@@ -290,6 +290,7 @@ export default function SqlIde({
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
   const [showHint, setShowHint] = useState(false);
   const [showModel, setShowModel] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
 
   const stepIdx = sel.kind === "lesson" ? sel.step : 0;
   const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
@@ -314,6 +315,15 @@ export default function SqlIde({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, stepIdx, ready]);
+
+  /* first-visit walkthrough — auto-open the guide once */
+  useEffect(() => {
+    if (!localStorage.getItem("sqlide:guide-seen")) setShowGuide(true);
+  }, []);
+  const closeGuide = () => {
+    setShowGuide(false);
+    localStorage.setItem("sqlide:guide-seen", "1");
+  };
 
   const isLessonDone = (id: string) =>
     doneLessons.includes(id) || sessionDoneLessons.has(id);
@@ -755,6 +765,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
           <span className="font-mono text-[10px] text-slate-500">
             {doneCount}/{totalItems}
           </span>
+          <button
+            onClick={() => setShowGuide(true)}
+            title="How this IDE works — guided walkthrough"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/15 font-mono text-[11px] font-bold text-slate-400 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+          >
+            ?
+          </button>
         </div>
       </div>
 
@@ -1942,6 +1959,115 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-rose-400">
           SQL engine failed to load: {dbErr}
         </p>
+      )}
+
+      {/* ---------- guided walkthrough ---------- */}
+      {showGuide && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={closeGuide}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-emerald-400/30 bg-[#0d1322] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Guided walkthrough
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-slate-100">
+                  How this IDE works — task by task
+                </h2>
+              </div>
+              <button
+                onClick={closeGuide}
+                className="rounded-md border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-5 text-[13px] leading-6 text-slate-300">
+              {/* the core loop */}
+              <section>
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                  The loop — every lesson & scenario follows this
+                </h3>
+                <ol className="mt-2 space-y-2">
+                  {[
+                    ["Pick a mission", "Left pane: Lessons are guided checkpoints; Scenarios are alert investigations; Scratchpad is free exploration."],
+                    ["Read the goal", "Each checkpoint states its objective. In the Results pane, open the Model result table to see the exact expected output before you write anything."],
+                    ["Write SQL", "The editor highlights keywords as you type and live-checks syntax — red toasts flag errors before you even hit Run."],
+                    ["Run & compare", "⌘↵ or Run Query. The Mission pane shows your rows, timing, the activity feed, and whether your output matches the goal."],
+                    ["Complete", "When the live check matches, Complete checkpoint arms → confetti, progress, and XP on the quest map."],
+                  ].map(([t, d], i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 font-mono text-[10px] font-bold text-emerald-300">
+                        {i + 1}
+                      </span>
+                      <span>
+                        <span className="font-semibold text-slate-100">{t}.</span>{" "}
+                        <span className="text-slate-400">{d}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              {/* scenarios */}
+              <section>
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-rose-300">
+                  Scenario flow — real TM work
+                </h3>
+                <ol className="mt-2 space-y-2">
+                  {[
+                    "An alert card opens with ID, severity and the rule that fired — this is your case file.",
+                    "Investigate with SQL until your query reproduces the expected result set — the verdict card grades PASS/FAIL live.",
+                    "On PASS, file the outcome: True Positive generates a copy-ready SAR draft; False Positive closes the case.",
+                  ].map((d, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="mt-0.5 font-mono text-[10px] font-bold text-rose-300">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-slate-400">{d}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              {/* power tools */}
+              <section>
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-300">
+                  Power tools in the Editor pane
+                </h3>
+                <ul className="mt-2 space-y-1.5 text-slate-400">
+                  <li>· <span className="text-slate-200">Data explorer</span> — pick a table, columns and filters; it writes real SQL into the editor for you.</li>
+                  <li>· <span className="text-slate-200">TM presets</span> — one-click monitoring queries (structuring sweep, peel-chain tracer, mixer exposure…).</li>
+                  <li>· <span className="text-slate-200">Explain Plan</span> — see how SQLite will execute your query, step by step.</li>
+                  <li>· <span className="text-slate-200">Exports</span> — copy results as JSON or download CSV from the Results header.</li>
+                  <li>· <span className="text-slate-200">Activity feed</span> — every run, error, plan and export streams in with timestamps and the task that prompted it.</li>
+                  <li>· <span className="text-slate-200">Schema tab</span> — all four tables and their columns at a glance.</li>
+                </ul>
+              </section>
+
+              <p className="rounded-lg border border-emerald-400/25 bg-emerald-400/5 p-3 text-[12px] leading-5 text-emerald-100/90">
+                <span className="font-semibold">Pro tip:</span> stuck on a
+                checkpoint? Reveal the Hint first, peek at the Model result
+                table second, and only then look at the reference-style
+                queries in the Data explorer presets. Real analysts iterate —
+                so should you.
+              </p>
+            </div>
+
+            <button
+              onClick={closeGuide}
+              className="mt-6 w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+            >
+              Got it — start querying
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
