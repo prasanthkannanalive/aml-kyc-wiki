@@ -17,6 +17,8 @@ export interface SqlLesson {
   blurb: string;
   /** which table the lesson works on */
   table: "contacts" | "transactions" | "chain_transactions";
+  /** Codecademy-style concept card shown above the checkpoints */
+  guide?: { concept: string; syntax: string; example: string };
   steps: LessonStep[];
 }
 
@@ -26,6 +28,13 @@ export const SQL_LESSONS: SqlLesson[] = [
     title: "SELECT Queries Introduction",
     blurb: "The SELECT statement is the workhorse — every AML query starts here.",
     table: "contacts",
+    guide: {
+      concept:
+        "SELECT chooses which columns to return; FROM chooses the table. * means every column.",
+      syntax: "SELECT column1, column2 FROM table_name;",
+      example:
+        "SELECT name, email FROM contacts; — the contact list for a portfolio review.",
+    },
     steps: [
       {
         instruction:
@@ -55,6 +64,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     title: "Filtering & Sorting",
     blurb: "WHERE narrows rows; ORDER BY ranks them. The bread and butter of alert review.",
     table: "contacts",
+    guide: {
+      concept:
+        "WHERE keeps only rows matching a condition; ORDER BY sorts the result. Together they turn a raw table into a ranked worklist.",
+      syntax:
+        "SELECT cols FROM table WHERE condition ORDER BY column [ASC|DESC];",
+      example:
+        "SELECT name, country FROM contacts WHERE role = 'Analyst' ORDER BY name;",
+    },
     steps: [
       {
         instruction:
@@ -85,6 +102,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     title: "First Aggregates on the Ledger",
     blurb: "COUNT and SUM turn rows into the numbers an MLRO actually asks for.",
     table: "transactions",
+    guide: {
+      concept:
+        "Aggregates collapse many rows into one number — COUNT counts rows, SUM totals amounts. GROUP BY decides the buckets.",
+      syntax:
+        "SELECT customer, SUM(amount) FROM transactions GROUP BY customer;",
+      example:
+        "Total volume per customer — the first question every TM analyst asks.",
+    },
     steps: [
       {
         instruction:
@@ -116,6 +141,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     title: "Querying the Chain",
     blurb: "The same SQL patterns, now against Dune-style on-chain tables.",
     table: "chain_transactions",
+    guide: {
+      concept:
+        "On-chain tables record token transfers between addresses — no customer names, just wallets, values and timestamps.",
+      syntax:
+        "SELECT from_address, to_address, value FROM chain_transactions;",
+      example:
+        "Every transfer in and out of a subject wallet — the raw material of a blockchain investigation.",
+    },
     steps: [
       {
         instruction:
@@ -147,6 +180,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     blurb:
       "Transactions hold amounts; the customers table holds risk tiers. JOIN is how an analyst connects money to identity.",
     table: "transactions",
+    guide: {
+      concept:
+        "JOIN links two tables on a shared key — here transactions.customer = customers.name — so money gets a risk tier.",
+      syntax:
+        "SELECT t.amount, c.kyc_tier FROM transactions t JOIN customers c ON t.customer = c.name;",
+      example:
+        "High-risk-tier customers moving the most money — EDD review candidates.",
+    },
     steps: [
       {
         instruction:
@@ -179,6 +220,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     blurb:
       "ROW_NUMBER, RANK and LAG see patterns GROUP BY can't — ranks, streaks and running totals per customer.",
     table: "transactions",
+    guide: {
+      concept:
+        "Window functions compute values across rows without collapsing them — RANK, LAG and running SUMs expose velocity patterns.",
+      syntax:
+        "SUM(amount) OVER (PARTITION BY customer ORDER BY ts)",
+      example:
+        "Each customer's running total over time — a sudden jump flags structuring or fraud.",
+    },
     steps: [
       {
         instruction:
@@ -212,6 +261,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     blurb:
       "On Dune your tables are tokens.transfers with block_date, block_time and from/to columns — same SQL, different names. Learn the dialect before your first real query.",
     table: "chain_transactions",
+    guide: {
+      concept:
+        "DuneSQL is standard SQL over decoded chain tables — same SELECT and GROUP BY, but tables like tokens.transfers and columns like block_date.",
+      syntax:
+        "SELECT date(block_time) AS day, COUNT(*) FROM chain_transactions GROUP BY day;",
+      example:
+        "On Dune this reads tokens.transfers — here the same pattern runs on chain_transactions.",
+    },
     steps: [
       {
         instruction:
@@ -251,6 +308,14 @@ export const SQL_LESSONS: SqlLesson[] = [
     blurb:
       "WITH clauses are how production TM queries are structured — build the filtered set once, name it, then analyze it like a table.",
     table: "transactions",
+    guide: {
+      concept:
+        "A CTE (WITH … AS) names an intermediate result so complex detection queries read top-down like a case file.",
+      syntax:
+        "WITH band AS (SELECT * FROM t WHERE amount < 10000) SELECT customer, COUNT(*) FROM band GROUP BY customer;",
+      example:
+        "Filter suspicious deposits once, then aggregate — the shape of every production monitoring query.",
+    },
     steps: [
       {
         instruction:

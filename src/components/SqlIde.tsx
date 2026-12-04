@@ -1035,6 +1035,24 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   </p>
                 </div>
 
+                {/* concept guide — Codecademy-style: learn the idea before the drill */}
+                {lesson.guide && (
+                  <div className="mt-2 rounded-lg border border-sky-400/20 bg-sky-400/5 p-3">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-sky-300">
+                      Concept
+                    </p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-300">
+                      {lesson.guide.concept}
+                    </p>
+                    <pre className="mt-2 overflow-x-auto rounded border border-white/10 bg-[#080b12] p-2 font-mono text-[10px] leading-4 text-emerald-300">
+                      {lesson.guide.syntax}
+                    </pre>
+                    <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+                      AML example — {lesson.guide.example}
+                    </p>
+                  </div>
+                )}
+
                 {/* checkpoint steps */}
                 <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
                   Checkpoints
@@ -1576,6 +1594,18 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   >
                     Explain Plan
                   </button>
+                  <button
+                    onClick={() => {
+                      setSql("");
+                      setErr("");
+                      logFeed("sys", "editor reset to blank");
+                    }}
+                    disabled={!sql.trim()}
+                    title="Clear the editor back to a blank slate"
+                    className="rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Reset
+                  </button>
                   {sel.kind === "lesson" && step && live?.goal && (
                     <button
                       onClick={completeStep}
@@ -1596,7 +1626,6 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                       <span>{telemetry.rows} rows</span>
                     </>
                   )}
-                  {!ready && !dbErr && <span>loading engine…</span>}
                 </div>
               </div>
             </>
@@ -1652,24 +1681,25 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             )}
           </div>
 
-          {/* mission strip — the active task, parallel to the IDE output */}
-          <div className="shrink-0 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2">
-            <div className="flex items-start gap-2">
-              <span className="mt-0.5 shrink-0 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
-                {sel.kind === "lesson" && lesson
-                  ? `Mission · ${lesson.title} · step ${sel.step + 1}/${lesson.steps.length}`
-                  : sel.kind === "challenge" && challenge
-                    ? `Mission · Scenario ${sel.idx + 1} — ${challenge.title}`
-                    : "Mission · Scratchpad"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[11px] leading-4 text-amber-100/90">
-              {sel.kind === "lesson" && step
-                ? step.instruction
+          {/* mission strip — context label only; the task text lives in the
+              curriculum pane so this column stays dedicated to output */}
+          <div className="flex shrink-0 items-center gap-2 border-b border-amber-400/20 bg-amber-400/5 px-4 py-1.5">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-amber-300">
+              {sel.kind === "lesson" && lesson
+                ? `Mission · ${lesson.title} · step ${sel.step + 1}/${lesson.steps.length}`
                 : sel.kind === "challenge" && challenge
-                  ? challenge.prompt
-                  : "Free exploration — query any of the four tables. Use the data explorer or schema tab to get oriented."}
-            </p>
+                  ? `Mission · Scenario ${sel.idx + 1} — ${challenge.title}`
+                  : "Mission · Scratchpad"}
+            </span>
+            <span className="ml-auto font-mono text-[9px] text-amber-200/50">
+              {sel.kind === "lesson" && lesson
+                ? lesson.table.replace("_", " ")
+                : sel.kind === "challenge" && challenge
+                  ? challenge.dataset === "bank"
+                    ? "bank ledger"
+                    : "on-chain table"
+                  : "all tables"}
+            </span>
           </div>
 
           {/* live activity feed — every action streams here */}
@@ -1724,11 +1754,9 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             )}
             {!result && !err && (
               <p className="m-4 text-xs leading-5 text-slate-500">
-                {ready
-                  ? sel.kind === "lesson" && step?.hint
-                    ? `Try: ${step.hint}`
-                    : "Write a query and hit Run — or pick a lesson/scenario on the left."
-                  : "Loading SQL engine…"}
+                {sel.kind === "lesson" && step?.hint
+                  ? `Try: ${step.hint}`
+                  : "Write a query and hit Run — or pick a lesson/scenario on the left."}
               </p>
             )}
             {result && (
@@ -1774,10 +1802,8 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             {sel.kind === "lesson" && step && (
               <div className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                  Goal — step {sel.step + 1} of {lesson?.steps.length}
-                </p>
-                <p className="text-xs leading-5 text-slate-400">
-                  {step.instruction}
+                  Expected result — step {sel.step + 1} of{" "}
+                  {lesson?.steps.length}
                 </p>
                 {expected && (
                   <div className="rounded-md border border-sky-400/25 bg-sky-400/5">
@@ -1864,6 +1890,19 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   <p className="rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] leading-5 text-amber-200">
                     💡 {step.hint}
                   </p>
+                )}
+                {/* Get Unstuck — last resort: reveal the reference query */}
+                {step.referenceSql && (
+                  <button
+                    onClick={() => {
+                      setSql(step.referenceSql!);
+                      setShowHint(false);
+                      logFeed("sys", "solution revealed — study it, then try variations");
+                    }}
+                    className="text-[11px] font-medium text-slate-500 underline decoration-dotted underline-offset-2 transition-colors hover:text-slate-300"
+                  >
+                    Completely stuck? View solution →
+                  </button>
                 )}
               </div>
             )}
@@ -2028,8 +2067,9 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
       </div>
 
       {!ready && !dbErr && (
-        <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-slate-500">
-          Loading SQL engine (sql.js + wasm)…
+        <p className="flex items-center justify-center gap-2 border-t border-white/10 bg-[#0a0f1a] px-4 py-1.5 text-center font-mono text-[10px] text-slate-500">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+          SQLite engine loading — you can keep typing
         </p>
       )}
       {dbErr && (

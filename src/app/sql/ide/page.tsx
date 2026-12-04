@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SqlIde from "@/components/SqlIde";
+import ReaderMode from "@/components/ReaderMode";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { isProPlan } from "@/components/ProGate";
@@ -27,7 +28,9 @@ export default async function SqlIdePage({
       .map((k) => k.slice(prefix.length));
 
   return (
-    <div className="flex h-screen flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
+    <>
+      <ReaderMode />
+      <div className="flex h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       {/* slim top bar — back to track + context */}
       <div className="mx-auto mb-3 flex max-w-[1700px] items-center justify-between gap-3">
         <div className="flex items-center gap-3 text-xs">
@@ -61,6 +64,7 @@ export default async function SqlIdePage({
           pro={pro}
         />
       </div>
-    </div>
+      </div>
+    </>
   );
 }

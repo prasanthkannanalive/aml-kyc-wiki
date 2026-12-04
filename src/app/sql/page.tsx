@@ -4,6 +4,7 @@ import ModuleQuiz from "@/components/ModuleQuiz";
 import SqlHubTabs from "@/components/SqlHubTabs";
 import SqlLevelUp from "@/components/SqlLevelUp";
 import SqlLiveProgress from "@/components/SqlLiveProgress";
+import SqlQuestItem from "@/components/SqlQuestItem";
 import ChainTmLab from "@/components/ChainTmLab";
 import ChainalysisLab from "@/components/ChainalysisLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
@@ -431,58 +432,17 @@ export default async function SqlTrackPage({
                     <ul className="mt-3 grid gap-x-6 sm:grid-cols-2">
                       {m.items.map((it) => (
                         <li key={it.id}>
-                          <Link
+                          <SqlQuestItem
                             href={it.href}
-                            target={it.href.startsWith("http") ? "_blank" : undefined}
-                            rel={it.href.startsWith("http") ? "noreferrer" : undefined}
-                            onClick={() => {
-                              if (it.kind === "resource")
-                                fetch("/api/track", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({
-                                    type: "quiz",
-                                    id: `sql-tool/${it.id}`,
-                                  }),
-                                }).catch(() => {});
-                            }}
-                            className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-surface-2/60"
-                          >
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
-                                it.done
-                                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-400"
-                                  : "border-line text-faint group-hover:border-emerald-400/50 group-hover:text-emerald-400"
-                              }`}
-                            >
-                              {it.done ? "✓" : it.pro && !pro ? "🔒" : "→"}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span
-                                className={`block truncate text-[13px] font-medium ${
-                                  it.done ? "text-muted line-through" : "text-ink"
-                                }`}
-                              >
-                                {it.title}
-                              </span>
-                              <span className="block text-[10px] text-faint">
-                                {it.kind} · {it.meta}
-                                {it.pro && !pro ? " · Pro" : ""}
-                              </span>
-                            </span>
-                            <span
-                              className={`shrink-0 font-mono text-[9px] font-bold ${
-                                it.done ? "text-emerald-400/60" : "text-amber-300/80"
-                              }`}
-                            >
-                              +{it.xp}
-                            </span>
-                            {it.table && (
-                              <code className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-emerald-400/90 lg:inline">
-                                {it.table}
-                              </code>
-                            )}
-                          </Link>
+                            title={it.title}
+                            kind={it.kind}
+                            meta={it.meta}
+                            xp={it.xp ?? 0}
+                            done={it.done}
+                            locked={!!it.pro && !pro}
+                            table={it.table}
+                            trackId={it.kind === "resource" ? it.id : undefined}
+                          />
                         </li>
                       ))}
                     </ul>
