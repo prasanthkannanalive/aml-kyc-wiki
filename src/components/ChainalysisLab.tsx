@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 
 /* ------------------------------------------------------------------ */
@@ -25,6 +25,8 @@ interface GNode {
   kind: Kind;
   /** total USD-ish volume touching this node */
   volume: number;
+  /** analytics tags a real Reactor/KYT label would show on the address */
+  tags?: string[];
 }
 
 interface GEdge {
@@ -92,7 +94,7 @@ const CASES: GCase[] = [
     risk: "MEDIUM",
     typologies: ["Mixer exposure", "Structuring band"],
     nodes: [
-      { id: "subj", addr: "0xCust7f2a91", kind: "user", volume: 58000 },
+      { id: "subj", addr: "0xCust7f2a91", kind: "user", volume: 58000, tags: ["sub-threshold deposit pattern"] },
       { id: "bin", addr: "0xBinanceHot14", kind: "exchange", volume: 412000 },
       { id: "tor", addr: "0xTornadoCash9", kind: "mixer", volume: 88000 },
       { id: "uni", addr: "0xUniswapV3Pool", kind: "defi", volume: 1540000 },
@@ -152,9 +154,9 @@ const CASES: GCase[] = [
       "An OTC desk wallet dormant for three weeks woke up and pushed a burst of round-amount transfers, one hop from a sanctioned cluster. Investigate before the desk's banking partner asks questions.",
     subject: "0xDeskDormant7",
     risk: "HIGH",
-    typologies: ["Dormant reactivation", "Sanctions exposure", "Peel-chain layering"],
+    typologies: ["Dormant reactivation", "Sanctions exposure", "Peel-chain layering", "Round-amount layering", "Exchange cash-out"],
     nodes: [
-      { id: "subj", addr: "0xDeskDormant7", kind: "user", volume: 145000 },
+      { id: "subj", addr: "0xDeskDormant7", kind: "user", volume: 145000, tags: ["dormant 21 days", "round-amount bursts"] },
       { id: "sdn", addr: "0xSDN-listed-entity", kind: "sanctioned", volume: 38000 },
       { id: "p1", addr: "0xPeelA1f", kind: "unknown", volume: 52000 },
       { id: "p2", addr: "0xPeelB2e", kind: "unknown", volume: 47000 },
@@ -178,6 +180,121 @@ const CASES: GCase[] = [
 ];
 
 const MAX_TRACES = 8;
+
+/* ------------------------------------------------------------------ */
+/* Realtime typology signals — inferred from the visible subgraph the  */
+/* same way Reactor/KYT auto-flags patterns as the graph expands.      */
+/* ------------------------------------------------------------------ */
+
+/** Address-tag → typology mapping (what an analytics label would imply). */
+const TAG_RULES: [RegExp, string][] = [
+  [/sub-?threshold|structuring/i, "Structuring band"],
+  [/dormant/i, "Dormant reactivation"],
+  [/round/i, "Round-amount layering"],
+];
+
+interface Signal {
+  typo: string;
+  why: string;
+}
+
+function detectTypologies(
+  g: GCase,
+  vis: Set<string>,
+  traced: Set<string>
+): Signal[] {
+  const out = new Map<string, string>();
+  const push = (typo: string, why: string) => {
+    if (!out.has(typo)) out.set(typo, why);
+  };
+  const nodes = g.nodes.filter((n) => vis.has(n.id));
+  // an edge is "observable" when both ends are visible and at least one
+  // end has been traced — mirrors what the analyst can actually see
+  const edges = g.edges.filter(
+    (e) =>
+      vis.has(e.from) &&
+      vis.has(e.to) &&
+      (traced.has(e.from) || traced.has(e.to))
+  );
+  // kind/tags only count once the node is traced (unmasked)
+  const identified = (id: string) => traced.has(id);
+  const kindOf = (id: string) =>
+    identified(id) ? g.nodes.find((n) => n.id === id)?.kind : "unknown";
+  const rawKind = (id: string) => g.nodes.find((n) => n.id === id)?.kind;
+
+  // address tags — only on traced nodes (the subject is always traced,
+  // so its analytics labels are legitimately visible from the start)
+  for (const n of nodes)
+    if (identified(n.id))
+      for (const t of n.tags ?? [])
+        for (const [re, typo] of TAG_RULES)
+          if (re.test(t)) push(typo, `address tag: “${t}”`);
+
+  // entity-kind exposures — only once the cluster is unmapped
+  if (nodes.some((n) => n.kind === "mixer" && identified(n.id)))
+    push("Mixer exposure", "mixer cluster unmasks inside the traced graph");
+  if (nodes.some((n) => n.kind === "sanctioned" && identified(n.id)))
+    push("Sanctions exposure", "SDN-listed entity unmasks in the graph");
+
+  // fan-in: ≥3 distinct counterparties funding the same hub — only
+  // meaningful on exchange/mixer nodes, not ordinary user wallets
+  for (const n of nodes) {
+    const k = rawKind(n.id);
+    if (k !== "exchange" && k !== "mixer") continue;
+    const senders = new Set(edges.filter((e) => e.to === n.id).map((e) => e.from));
+    if (senders.size >= 3)
+      push(
+        "Fan-in aggregation",
+        `${senders.size} counterparties converge on ${short(n.addr)}`
+      );
+  }
+
+  // peel-chain: an intermediate forwarding ≥70% of what it received.
+  // Mixers are excluded — a mixer forwarding funds is mixer exposure,
+  // not a peel chain (the mixer IS the obfuscation hop).
+  for (const m of nodes) {
+    if (m.id === g.subject || rawKind(m.id) === "mixer") continue;
+    for (const i of edges.filter((e) => e.to === m.id))
+      for (const o of edges.filter((e) => e.from === m.id)) {
+        if (o.to === i.from) continue;
+        if (i.value >= 5000 && o.value / i.value >= 0.7)
+          push(
+            "Peel-chain layering",
+            `${short(m.addr)} forwarded ${Math.round((o.value / i.value) * 100)}% hop-over-hop`
+          );
+      }
+  }
+
+  // exchange cash-out: a traced non-subject exchange receiving external funds
+  for (const n of nodes) {
+    if (n.kind !== "exchange" || n.id === g.subject || !identified(n.id))
+      continue;
+    const ext = edges.some(
+      (e) => e.to === n.id && kindOf(e.from) !== "exchange"
+    );
+    if (ext)
+      push(
+        "Exchange cash-out",
+        `${short(n.addr)} receives funds routed through intermediaries`
+      );
+  }
+
+  // round-amount layering: ≥3 observable transfers of exact thousands ≥10k.
+  // Skipped for exchange subjects — hot wallets naturally aggregate
+  // round-amount deposits, which isn't itself a typology there.
+  if (rawKind(g.subject) !== "exchange") {
+    const round = edges.filter(
+      (e) => e.value >= 10000 && e.value % 1000 === 0
+    );
+    if (round.length >= 3)
+      push(
+        "Round-amount layering",
+        `${round.length} round-amount transfers visible in the graph`
+      );
+  }
+
+  return [...out.entries()].map(([typo, why]) => ({ typo, why }));
+}
 
 export default function ChainalysisLab() {
   const [caseIdx, setCaseIdx] = useState(0);
@@ -224,6 +341,27 @@ export default function ChainalysisLab() {
 
   const tracesLeft = MAX_TRACES - (traced.size - 1);
 
+  /* realtime typology signals over the visible subgraph */
+  const visIds = useMemo(
+    () => new Set(visibleNodes.map((n) => n.id)),
+    [visibleNodes]
+  );
+  const signals = useMemo(
+    () => detectTypologies(g, visIds, traced),
+    [g, visIds, traced]
+  );
+  const seenSigs = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const fresh = signals.filter((s) => !seenSigs.current.has(s.typo));
+    if (fresh.length) {
+      fresh.forEach((s) => seenSigs.current.add(s.typo));
+      setLog((l) => [
+        ...l,
+        `⚡ Signal: ${fresh.map((s) => s.typo).join(", ")} detected in visible graph.`,
+      ]);
+    }
+  }, [signals]);
+
   const switchCase = (i: number) => {
     setCaseIdx(i);
     const c = CASES[i];
@@ -234,6 +372,7 @@ export default function ChainalysisLab() {
     setRisk("");
     setPicked(new Set());
     setVerdict(null);
+    seenSigs.current = new Set();
   };
 
   const trace = (id: string) => {
@@ -431,6 +570,32 @@ export default function ChainalysisLab() {
                   </button>
                 ))}
               </div>
+            </div>
+            {/* realtime typology signals — auto-detected from the visible graph */}
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Live signals{" "}
+                <span className="font-normal normal-case text-faint">
+                  — auto-detected, update as you trace
+                </span>
+              </p>
+              {signals.length ? (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {signals.map((s) => (
+                    <span
+                      key={s.typo}
+                      title={s.why}
+                      className="cursor-help rounded-full border border-amber-400/50 bg-amber-400/10 px-2 py-1 text-[9px] font-semibold text-amber-200"
+                    >
+                      ⚡ {s.typo}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-[10px] text-faint">
+                  No signals yet — trace deeper to expose patterns.
+                </p>
+              )}
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
