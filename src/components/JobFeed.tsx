@@ -18,7 +18,7 @@ interface LiveJob {
   location: string;
   url: string;
   postedAt: string;
-  source: "remotive" | "remoteok";
+  source: "remotive" | "remoteok" | "jobicy";
   tags: string[];
 }
 
@@ -177,9 +177,9 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
             ))}
           </ul>
           <p className="mt-2.5 text-[10px] text-faint">
-            Remote/global layer via Remotive + RemoteOK APIs — filtered to
-            AML/KYC/compliance keywords. India reqs are in the curated feed
-            below.
+            Remote/global layer via Jobicy + Remotive + RemoteOK APIs —
+            filtered to AML/KYC/compliance keywords. India reqs are in the
+            curated feed below.
           </p>
         </div>
       )}

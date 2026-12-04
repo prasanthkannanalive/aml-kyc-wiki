@@ -14,7 +14,7 @@ export interface LiveJob {
   location: string;
   url: string;
   postedAt: string;
-  source: "remotive" | "remoteok";
+  source: "remotive" | "remoteok" | "jobicy";
   tags: string[];
 }
 
@@ -69,6 +69,33 @@ async function remotive(): Promise<LiveJob[]> {
   return out;
 }
 
+async function jobicy(): Promise<LiveJob[]> {
+  const tags = ["compliance", "legal", "risk", "fraud", "kyc"];
+  const out: LiveJob[] = [];
+  for (const tag of tags) {
+    try {
+      const data = await fetchJson(
+        `https://jobicy.com/api/v2/remote-jobs?count=50&tag=${tag}`
+      );
+      for (const j of data.jobs ?? []) {
+        const hay = `${j.jobTitle ?? ""} ${j.jobIndustry ?? ""} ${j.jobType ?? ""} ${(j.jobDescription ?? "").slice(0, 400)}`;
+        if (!KEYWORDS.test(hay) || HARD_EXCLUDE.test(j.jobTitle ?? "")) continue;
+        out.push({
+          id: `jy-${j.id}`,
+          title: j.jobTitle,
+          company: j.companyName,
+          location: j.jobGeo || "Remote",
+          url: j.url,
+          postedAt: (j.pubDate ?? "").slice(0, 10),
+          source: "jobicy",
+          tags: [tag, j.jobIndustry, j.jobType].filter(Boolean).slice(0, 6),
+        });
+      }
+    } catch {}
+  }
+  return out;
+}
+
 async function remoteok(): Promise<LiveJob[]> {
   try {
     const data = await fetchJson("https://remoteok.com/api");
@@ -96,10 +123,10 @@ async function remoteok(): Promise<LiveJob[]> {
 }
 
 export async function GET() {
-  const [rv, ro] = await Promise.all([remotive(), remoteok()]);
+  const [rv, ro, jy] = await Promise.all([remotive(), remoteok(), jobicy()]);
   // dedupe by normalized title+company, newest first
   const seen = new Set<string>();
-  const jobs = [...rv, ...ro]
+  const jobs = [...jy, ...rv, ...ro]
     .filter((j) => {
       const k = `${j.title}|${j.company}`.toLowerCase().replace(/[^a-z0-9]+/g, "");
       if (seen.has(k)) return false;
