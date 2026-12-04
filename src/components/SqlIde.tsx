@@ -1714,7 +1714,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <section
           className={`${
             pane === 2 ? "flex-1" : "hidden "
-          }flex min-h-0 w-full shrink-0 flex-col bg-[#0b101c] lg:flex-none lg:w-[430px]`}
+          }flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-[#0b101c] lg:flex-none lg:w-[430px]`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
             <div className="flex items-center gap-2">
