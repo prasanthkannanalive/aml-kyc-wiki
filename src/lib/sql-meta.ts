@@ -8,6 +8,10 @@ export const SQL_RANKS = [
   { xp: 3000, title: "Head of Financial Crime" },
 ];
 
+/** Total XP available across the whole track (lessons + scenarios +
+ *  resources + capstone). Mirrors the quest-map MAX_XP. */
+export const SQL_MAX_XP = 3600;
+
 /** XP earned from recorded sqlpass progress keys. */
 export function sqlXpFromProgress(progress: Record<string, string>): number {
   let xp = 0;
@@ -29,7 +33,9 @@ export function sqlRank(xp: number) {
     title: rank.title,
     level: idx + 1,
     label: `Lv ${idx + 1} · ${rank.title}`,
+    rankXp: rank.xp,
     nextTitle: next?.title ?? null,
+    nextXp: next?.xp ?? null,
     xpToNext: next ? next.xp - xp : 0,
   };
 }

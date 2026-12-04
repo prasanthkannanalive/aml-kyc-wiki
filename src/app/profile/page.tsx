@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
 import { getProgress, getQuizStats, getSyncMeta, getPayments } from "@/lib/db";
+import { sqlRank, sqlXpFromProgress, SQL_MAX_XP } from "@/lib/sql-meta";
 import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
@@ -80,6 +81,38 @@ export default async function ProfilePage() {
   const totalCh = perCourse.reduce((s, p) => s + p.total, 0);
   const totalRead = perCourse.reduce((s, p) => s + p.read, 0);
   const pct = totalCh ? Math.round((totalRead / totalCh) * 100) : 0;
+
+  /* SQL for AML/KYC track — rank, XP and streak from sqlpass progress */
+  const sqlXp = sqlXpFromProgress(progress);
+  const sqlR = sqlRank(sqlXp);
+  const sqlQuests = Object.keys(progress).filter((k) =>
+    k.startsWith("sqlpass:")
+  ).length;
+  const sqlDays = new Set(
+    Object.entries(progress)
+      .filter(([k]) => k.startsWith("sqlpass:"))
+      .map(([, ts]) => {
+        const t = new Date(ts).getTime();
+        return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
+      })
+      .filter(Boolean)
+  );
+  let sqlStreak = 0;
+  {
+    const d = new Date();
+    const today = d.toISOString().slice(0, 10);
+    if (!sqlDays.has(today)) d.setDate(d.getDate() - 1);
+    while (sqlDays.has(d.toISOString().slice(0, 10))) {
+      sqlStreak++;
+      d.setDate(d.getDate() - 1);
+    }
+  }
+  const sqlNextPct = sqlR.nextXp
+    ? Math.min(
+        100,
+        Math.round(((sqlXp - sqlR.rankXp) / (sqlR.nextXp - sqlR.rankXp)) * 100)
+      )
+    : 100;
 
   // weak areas: aggregate per-question stats by section (fallback: course)
   const areaMap = new Map<string, { c: number; w: number; course?: string }>();
@@ -155,6 +188,47 @@ export default async function ProfilePage() {
           </div>
           <div className="mt-1 text-xs text-muted">Courses</div>
         </div>
+      </div>
+
+      {/* SQL for AML/KYC track — rank, XP and streak */}
+      <div className="mt-6 rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/10 to-transparent p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Technical track
+            </p>
+            <h2 className="mt-0.5 text-base font-bold text-ink">
+              {sqlR.label}
+            </h2>
+          </div>
+          <Link
+            href="/sql"
+            className="text-xs font-semibold text-emerald-400 hover:underline"
+          >
+            Open quest map →
+          </Link>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"
+            style={{ width: `${Math.round((sqlXp / SQL_MAX_XP) * 100)}%` }}
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+          <span>
+            {sqlXp}/{SQL_MAX_XP} XP
+            {sqlR.nextTitle ? ` · ${sqlR.xpToNext} XP to ${sqlR.nextTitle}` : " · max rank"}
+          </span>
+          <span className="font-mono">
+            {sqlQuests} quest{sqlQuests === 1 ? "" : "s"}
+            {sqlStreak > 0 ? ` · 🔥 ${sqlStreak}-day streak` : ""}
+          </span>
+        </div>
+        {sqlNextPct < 100 && sqlR.nextTitle && (
+          <p className="mt-1 text-[10px] text-faint">
+            {sqlNextPct}% through {sqlR.title} → {sqlR.nextTitle}
+          </p>
+        )}
       </div>
 
       {/* live milestone tracker — coverage bar with the 10% discount flag */}

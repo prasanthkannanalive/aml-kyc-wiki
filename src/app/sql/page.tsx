@@ -5,6 +5,7 @@ import SqlHubTabs from "@/components/SqlHubTabs";
 import SqlLevelUp from "@/components/SqlLevelUp";
 import SqlLiveProgress from "@/components/SqlLiveProgress";
 import SqlQuestItem from "@/components/SqlQuestItem";
+import SqlCertButton from "@/components/SqlCertButton";
 import ChainTmLab from "@/components/ChainTmLab";
 import ChainalysisLab from "@/components/ChainalysisLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
@@ -593,13 +594,14 @@ export default async function SqlTrackPage({
                   investigation scenarios and the final assessment. Retake the
                   capstone below anytime, or keep practicing in the IDE.
                 </p>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium">
                   <Link href="/sql/ide" className="text-emerald-400 hover:underline">
                     Open the IDE →
                   </Link>
                   <Link href="/tech" className="text-emerald-400 hover:underline">
                     See the role breakdown →
                   </Link>
+                  <SqlCertButton />
                 </div>
               </div>
             )}
