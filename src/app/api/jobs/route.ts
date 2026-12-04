@@ -22,7 +22,7 @@ const KEYWORDS =
   /\b(aml|kyc|kyb|financial crime|compliance|transaction monitoring|sanctions|investigations?|fraud|counterpart(y|ies)|risk operations|risk analyst|regulatory|grc|governance|internal audit|legal counsel|policy)\b/i;
 
 const HARD_EXCLUDE =
-  /\b(engineer|developer|software|data scien|machine learning|designer|marketing|sales|nurse|teacher|driver|chef|warehouse|construction|copywriter|content creator|wordpress|patient care|service desk|office assistant|inside sales)\b/i;
+  /\b(engineer|developer|software|data scien|machine learning|designer|marketing|sales|nurse|teacher|driver|chef|warehouse|construction|copywriter|content creator|wordpress|patient care|service desk|office assistant|inside sales|personal injury|paralegal|immigration)\b/i;
 
 async function fetchJson(url: string, headers: Record<string, string> = {}) {
   const res = await fetch(url, {
