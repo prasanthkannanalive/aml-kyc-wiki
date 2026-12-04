@@ -78,7 +78,7 @@ async function jobicy(): Promise<LiveJob[]> {
         `https://jobicy.com/api/v2/remote-jobs?count=50&tag=${tag}`
       );
       for (const j of data.jobs ?? []) {
-        const hay = `${j.jobTitle ?? ""} ${j.jobIndustry ?? ""} ${j.jobType ?? ""} ${(j.jobDescription ?? "").slice(0, 400)}`;
+        const hay = `${j.jobTitle ?? ""} ${j.jobIndustry ?? ""} ${j.jobType ?? ""}`;
         if (!KEYWORDS.test(hay) || HARD_EXCLUDE.test(j.jobTitle ?? "")) continue;
         out.push({
           id: `jy-${j.id}`,
