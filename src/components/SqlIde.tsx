@@ -1185,93 +1185,6 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   </div>
                 )}
 
-                {/* checkpoint steps */}
-                <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  Checkpoints
-                </p>
-                <ol className="mt-2 space-y-2">
-                  {lesson.steps.map((s, i) => {
-                    const d = doneSteps.has(`${lesson.id}:${i}`);
-                    const current = i === sel.step;
-                    return (
-                      <li
-                        key={i}
-                        className={`rounded-lg border p-2.5 transition-colors ${
-                          current
-                            ? "border-emerald-400/50 bg-emerald-400/10 ring-1 ring-emerald-400/30"
-                            : "border-white/10 bg-white/[0.02]"
-                        }`}
-                      >
-                        <button
-                          onClick={() => gotoStep(i)}
-                          className="flex w-full items-start gap-2 text-left"
-                        >
-                          <span
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
-                              d
-                                ? "bg-emerald-400 text-zinc-950"
-                                : current
-                                  ? "border border-emerald-400 text-emerald-300"
-                                  : "border border-slate-600 text-slate-500"
-                            }`}
-                          >
-                            {d ? "✓" : i + 1}
-                          </span>
-                          <span
-                            className={`text-[11px] leading-5 ${
-                              current ? "text-slate-100" : "text-slate-400"
-                            }`}
-                          >
-                            {s.instruction}
-                          </span>
-                        </button>
-                        {current && !d && (
-                          <p className="mt-1.5 flex items-center gap-1.5 pl-6 font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300">
-                            <span className="relative flex h-1.5 w-1.5">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                            </span>
-                            Active task — your queries answer this checkpoint
-                          </p>
-                        )}
-                        {/* per-checkpoint action */}
-                        {current && (
-                          <div className="mt-2 flex items-center gap-2 pl-6">
-                            {d ? (
-                              <span className="text-[10px] font-medium text-emerald-400">
-                                ✓ Complete
-                              </span>
-                            ) : live?.goal ? (
-                              <button
-                                onClick={completeStep}
-                                className="rounded bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-slate-950 transition-colors hover:bg-emerald-400"
-                              >
-                                Complete checkpoint
-                              </button>
-                            ) : (
-                              <span className="text-[10px] text-slate-500">
-                                Write the query, then it checks itself
-                              </span>
-                            )}
-                            {s.hint && (
-                              <button
-                                onClick={() => setShowHint((v) => !v)}
-                                className="text-[10px] font-medium text-emerald-400/80 hover:text-emerald-300"
-                              >
-                                {showHint ? "Hide hint" : "Hint"}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                        {current && showHint && s.hint && (
-                          <p className="mt-1.5 rounded border border-amber-400/30 bg-amber-400/10 p-2 pl-6 text-[10px] leading-4 text-amber-200">
-                            💡 {s.hint}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
 
                 {/* prev / next nav */}
                 <div className="mt-3 flex items-center justify-between">
@@ -2228,6 +2141,98 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               </p>
             )}
           </div>
+
+          {/* checkpoints — task list lives at the foot of the results column */}
+          {sel.kind === "lesson" && lesson && (
+            <div className="max-h-56 shrink-0 overflow-y-auto border-t border-white/10 bg-[#0a0f1c] px-4 py-3">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                Checkpoints · step {sel.step + 1}/{lesson.steps.length}
+              </p>
+              <ol className="mt-2 space-y-2">
+                  {lesson.steps.map((s, i) => {
+                    const d = doneSteps.has(`${lesson.id}:${i}`);
+                    const current = i === sel.step;
+                    return (
+                      <li
+                        key={i}
+                        className={`rounded-lg border p-2.5 transition-colors ${
+                          current
+                            ? "border-emerald-400/50 bg-emerald-400/10 ring-1 ring-emerald-400/30"
+                            : "border-white/10 bg-white/[0.02]"
+                        }`}
+                      >
+                        <button
+                          onClick={() => gotoStep(i)}
+                          className="flex w-full items-start gap-2 text-left"
+                        >
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                              d
+                                ? "bg-emerald-400 text-zinc-950"
+                                : current
+                                  ? "border border-emerald-400 text-emerald-300"
+                                  : "border border-slate-600 text-slate-500"
+                            }`}
+                          >
+                            {d ? "✓" : i + 1}
+                          </span>
+                          <span
+                            className={`text-[11px] leading-5 ${
+                              current ? "text-slate-100" : "text-slate-400"
+                            }`}
+                          >
+                            {s.instruction}
+                          </span>
+                        </button>
+                        {current && !d && (
+                          <p className="mt-1.5 flex items-center gap-1.5 pl-6 font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300">
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            </span>
+                            Active task — your queries answer this checkpoint
+                          </p>
+                        )}
+                        {/* per-checkpoint action */}
+                        {current && (
+                          <div className="mt-2 flex items-center gap-2 pl-6">
+                            {d ? (
+                              <span className="text-[10px] font-medium text-emerald-400">
+                                ✓ Complete
+                              </span>
+                            ) : live?.goal ? (
+                              <button
+                                onClick={completeStep}
+                                className="rounded bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+                              >
+                                Complete checkpoint
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-slate-500">
+                                Write the query, then it checks itself
+                              </span>
+                            )}
+                            {s.hint && (
+                              <button
+                                onClick={() => setShowHint((v) => !v)}
+                                className="text-[10px] font-medium text-emerald-400/80 hover:text-emerald-300"
+                              >
+                                {showHint ? "Hide hint" : "Hint"}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {current && showHint && s.hint && (
+                          <p className="mt-1.5 rounded border border-amber-400/30 bg-amber-400/10 p-2 pl-6 text-[10px] leading-4 text-amber-200">
+                            💡 {s.hint}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ol>
+            </div>
+          )}
         </section>
       </div>
 
