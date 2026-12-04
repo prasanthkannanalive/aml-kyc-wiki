@@ -37,8 +37,12 @@ export async function POST(req: NextRequest) {
       if (type === "exam") await recordProgress(user.id, `passed:${id}`);
       // SQL track: the playground only emits these after a lesson's last step
       // or a challenge's verified pass, so they are safe completion signals.
+      // sql-tool/ resource quests are Pro-gated like the rest of the track.
       if (type === "quiz" && /^(sql-lesson|sql-challenge|sql-tool)\//.test(id)) {
-        await recordProgress(user.id, `sqlpass:${id}`);
+        const isTool = id.startsWith("sql-tool/");
+        if (!isTool || user.plan === "pro" || user.plan === "team") {
+          await recordProgress(user.id, `sqlpass:${id}`);
+        }
       }
     }
 

@@ -191,6 +191,7 @@ type Sel =
 interface LiveCheck {
   err?: string;
   goal?: boolean;
+  hint?: string;
 }
 
 export default function SqlIde({
@@ -198,12 +199,15 @@ export default function SqlIde({
   initialChallengeId,
   doneLessons,
   doneChallenges,
+  rankLabel,
   pro = true,
 }: {
   initialLessonId?: string;
   initialChallengeId?: string;
   doneLessons: string[];
   doneChallenges: string[];
+  /** Analyst rank computed from server progress (e.g. "Lv 2 · Associate Analyst"). */
+  rankLabel?: string;
   /** Free users get the scratchpad + first lesson; everything else is Pro. */
   pro?: boolean;
 }) {
@@ -285,6 +289,30 @@ export default function SqlIde({
         ...p,
       ].slice(0, 40)
     );
+
+  /* persist the activity feed across reloads (last 30 entries) */
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("sqlide:feed");
+      if (raw) {
+        const saved = JSON.parse(raw) as FeedItem[];
+        if (Array.isArray(saved) && saved.length) {
+          setFeed(saved.slice(0, 40));
+          feedId.current = Math.max(...saved.map((f) => f.id), 0);
+        }
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem("sqlide:feed", JSON.stringify(feed.slice(0, 30)));
+      } catch {}
+    }, 600);
+    return () => clearTimeout(t);
+  }, [feed]);
+
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
@@ -476,7 +504,14 @@ export default function SqlIde({
             );
           setLive({ goal: ok });
         } else {
-          setLive({ goal: r.values.length > 0 });
+          // "runs" steps: require a real table read — SELECT 1 alone must not pass
+          const readsTable = /\bfrom\b/i.test(sql);
+          setLive({
+            goal: readsTable && r.values.length > 0,
+            ...(readsTable
+              ? {}
+              : { hint: "Add a FROM clause — the query must read a table." }),
+          });
         }
       } catch {
         setLive({ err: "Syntax or runtime error — check the query." });
@@ -755,6 +790,14 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
           </span>
         </div>
         <div className="flex items-center gap-3">
+          {rankLabel && (
+            <span
+              title="Analyst rank — earned XP across the SQL track"
+              className="hidden rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 sm:inline"
+            >
+              {rankLabel}
+            </span>
+          )}
           {!pro && (
             <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
               FREE PREVIEW
@@ -816,6 +859,9 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             →
           </button>
         </div>
+        <p className="border-b border-white/10 bg-[#0d1322] px-3 pb-1.5 text-[9px] text-slate-600 lg:hidden">
+          Three panes — Curriculum · Editor · Results. Slide or tap to switch.
+        </p>
 
         {/* ---------- left: curriculum sidebar ---------- */}
         <aside
@@ -1794,6 +1840,9 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 {live?.err && (
                   <p className="text-[11px] text-amber-300">{live.err}</p>
                 )}
+                {live?.hint && !live.goal && (
+                  <p className="text-[11px] text-slate-500">{live.hint}</p>
+                )}
                 {live?.goal ? (
                   <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] font-medium text-emerald-300">
                     ✓ Goal matched — hit &quot;Complete step&quot; below the editor.
@@ -1856,16 +1905,36 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     </p>
                   )}
 
-                  {/* recommended next step */}
+                  {/* analyst debrief — what a real investigator does next */}
                   <div className="mt-2.5 space-y-1 rounded border border-white/10 bg-slate-900/80 p-2.5 text-[11px] text-slate-400">
                     <div className="font-medium text-slate-300">
-                      Recommended next step:
-                    </div>
-                    <div>
                       {verdict === "pass"
-                        ? "Pattern confirmed — document the finding and move to the next scenario."
-                        : "Adjust the WHERE/GROUP BY/HAVING clauses to match the typology, then re-run."}
+                        ? "Case notes — what a real analyst writes next:"
+                        : "Recommended next step:"}
                     </div>
+                    {verdict === "pass" ? (
+                      <ul className="list-inside list-disc space-y-0.5">
+                        {(challenge.dataset === "chain"
+                          ? [
+                              "Export the counterparty cluster addresses into the SAR exhibit.",
+                              "Note hop depth and % forwarded in the chain-of-funds section.",
+                              "Tag deposit addresses for travel-rule / VASP follow-up.",
+                            ]
+                          : [
+                              "Attach this query + row count to the case narrative as evidence.",
+                              "Cite the typology (structuring / funneling / dormancy) in the SAR.",
+                              "Set a review window — recurring patterns escalate faster.",
+                            ]
+                        ).map((n) => (
+                          <li key={n}>{n}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div>
+                        Adjust the WHERE/GROUP BY/HAVING clauses to match the
+                        typology, then re-run.
+                      </div>
+                    )}
                   </div>
 
                   {/* action row */}

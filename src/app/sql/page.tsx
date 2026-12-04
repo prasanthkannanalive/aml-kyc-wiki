@@ -267,6 +267,28 @@ export default async function SqlTrackPage({
     .flatMap((m) => m.items)
     .find((i) => !i.done && i.kind !== "capstone");
 
+  /* streak + weekly activity — progress values are ISO timestamps */
+  const sqlEntries = Object.entries(progress).filter(([k]) =>
+    k.startsWith("sqlpass:")
+  );
+  const weekAgo = Date.now() - 7 * 864e5;
+  const questsThisWeek = sqlEntries.filter(
+    ([, ts]) => new Date(ts).getTime() > weekAgo
+  ).length;
+  const doneDays = new Set(
+    sqlEntries.map(([, ts]) => new Date(ts).toISOString().slice(0, 10))
+  );
+  let streak = 0;
+  {
+    const d = new Date();
+    if (!doneDays.has(d.toISOString().slice(0, 10)))
+      d.setDate(d.getDate() - 1); // streak survives until end of today
+    while (doneDays.has(d.toISOString().slice(0, 10))) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+  }
+
   /* Learn-tab sections → the quest-map module that practices them */
   const SECTION_MODULE: Record<string, string> = {
     "why-sql": "mod-boot",
@@ -312,6 +334,18 @@ export default async function SqlTrackPage({
             {earnedXp}/{MAX_XP} XP · {finished}/{total} quests
           </span>
         </div>
+        {(streak > 0 || questsThisWeek > 0) && (
+          <p className="mt-2 font-mono text-[11px] text-slate-400">
+            {streak > 0 && (
+              <span className="mr-3 text-amber-300">
+                🔥 {streak}-day streak
+              </span>
+            )}
+            {questsThisWeek > 0 && (
+              <span>{questsThisWeek} quest{questsThisWeek === 1 ? "" : "s"} this week</span>
+            )}
+          </p>
+        )}
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
           <div
             className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"

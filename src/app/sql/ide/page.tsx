@@ -4,6 +4,7 @@ import SqlIde from "@/components/SqlIde";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { isProPlan } from "@/components/ProGate";
+import { sqlRank, sqlXpFromProgress } from "@/lib/sql-meta";
 
 export const metadata: Metadata = {
   title: "SQL IDE — AML/KYC Wiki",
@@ -56,6 +57,7 @@ export default async function SqlIdePage({
           initialChallengeId={sp.challenge}
           doneLessons={doneIds("sqlpass:sql-lesson/")}
           doneChallenges={doneIds("sqlpass:sql-challenge/")}
+          rankLabel={sqlRank(sqlXpFromProgress(progress)).label}
           pro={pro}
         />
       </div>
