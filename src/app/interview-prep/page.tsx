@@ -66,11 +66,33 @@ function buildJobSections(job: JobPost): InterviewSection[] {
 export default async function InterviewPrepPage({
   searchParams,
 }: {
-  searchParams: Promise<{ job?: string }>;
+  searchParams: Promise<{ job?: string; company?: string }>;
 }) {
   const sp = await searchParams;
   const job = sp.job ? JOB_FEED.find((j) => j.id === sp.job) : undefined;
   const jobSections = job ? buildJobSections(job) : null;
+
+  /* company playbook — aggregate every live posting from one employer into a
+     single tailored deck (Barclays, JPMorgan, TCS, Guidehouse…) */
+  const company = sp.company?.trim();
+  const companyJobs = company
+    ? JOB_FEED.filter((j) => j.company.toLowerCase() === company.toLowerCase())
+    : [];
+  const companySections =
+    !job && companyJobs.length
+      ? buildJobSections({
+          ...companyJobs[0],
+          id: `company-${company!.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          title: `${company} — ${companyJobs.length} open role${companyJobs.length === 1 ? "" : "s"}`,
+          responsibilities: companyJobs
+            .flatMap((j) => j.responsibilities)
+            .slice(0, 6),
+          watchFor: [...new Set(companyJobs.flatMap((j) => j.watchFor))].slice(0, 10),
+        })
+      : null;
+  const companies = [...new Set(JOB_FEED.map((j) => j.company))]
+    .sort((a, b) => JOB_FEED.filter((j) => j.company === b).length - JOB_FEED.filter((j) => j.company === a).length)
+    .slice(0, 10);
   const count = interviewSections.reduce((n, s) => n + s.items.length, 0);
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
@@ -80,7 +102,53 @@ export default async function InterviewPrepPage({
         processes and distinctions interviewers actually probe. Search or tap a
         question to reveal the answer.
       </p>
-      <ViewTracker type="interview" id={job?.id ?? "all"} />
+      <ViewTracker type="interview" id={job?.id ?? company ?? "all"} />
+
+      {/* company playbooks — curated decks per employer on the live feed */}
+      <div className="mt-6 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 font-mono text-[9px] font-bold uppercase tracking-widest text-faint">
+          Company playbooks:
+        </span>
+        {companies.map((c) => (
+          <Link
+            key={c}
+            href={`/interview-prep?company=${encodeURIComponent(c)}`}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              company?.toLowerCase() === c.toLowerCase()
+                ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+                : "border-line text-muted hover:border-emerald-400/40 hover:text-ink"
+            }`}
+          >
+            {c}
+          </Link>
+        ))}
+      </div>
+
+      {/* company playbook — tailored deck across all of this employer's reqs */}
+      {companySections && company && (
+        <section className="mt-8 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-sky-400/10 to-transparent p-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-sky-300">
+            Company playbook · {companyJobs.length} live req{companyJobs.length === 1 ? "" : "s"}
+          </p>
+          <h2 className="mt-1 text-xl font-bold text-ink">
+            Interview deck for {company}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Built from every {company} posting on the feed — shared keywords plus
+            questions generated from their combined responsibilities.
+          </p>
+          <div className="mt-6">
+            <MockInterview sections={companySections} />
+          </div>
+          <div className="mt-6">
+            <InterviewBrowser sections={companySections} />
+          </div>
+          <p className="mt-6 border-t border-line/60 pt-4 text-[11px] text-faint">
+            Deck built from {companySections.reduce((n, s) => n + s.items.length, 0)}{" "}
+            questions across {companyJobs.length} {company} reqs. The full bank is below.
+          </p>
+        </section>
+      )}
 
       {/* per-role mock — arrives from a job-feed card */}
       {job && jobSections && (

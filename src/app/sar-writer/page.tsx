@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 export const metadata: Metadata = {
   title: "SAR Writing Practice — AML/KYC Wiki",
   description:
-    "Draft suspicious-activity report narratives from real case briefs and get fact-coverage scoring plus a model answer to compare.",
+    "Draft suspicious-activity report narratives from real case briefs and get rubric scoring — Five Ws, objectivity, figures, KYC variance — plus a model answer to compare.",
 };
 
 export default function SarWriterPage() {
@@ -19,8 +19,9 @@ export default function SarWriterPage() {
       <h1 className="mt-2 text-3xl font-bold tracking-tight">SAR narrative writing</h1>
       <p className="mt-3 max-w-2xl text-muted">
         The most-judged skill in AML work. Each exercise gives you a case brief —
-        write the narrative an FIU analyst would file, then check your fact
-        coverage against the model answer.
+        write the narrative an FIU analyst would file, then get a rubric score
+        across the five grading dimensions plus fact coverage against the model
+        answer.
       </p>
       <div className="mt-8">
         <ProGate
@@ -31,9 +32,9 @@ export default function SarWriterPage() {
         </ProGate>
       </div>
       <p className="mt-6 text-xs leading-5 text-faint">
-        Scoring checks factual coverage (who/what/when/where/why) — it can&apos;t
-        judge prose quality, so always compare against the model narrative.
-        Real SARs go to your FIU, not the public.
+        Scoring is a rule-based rubric (keyword coverage, figures, tone flags) —
+        it can&apos;t judge prose quality, so always compare against the model
+        narrative. Real SARs go to your FIU, not the public.
       </p>
     </div>
   );

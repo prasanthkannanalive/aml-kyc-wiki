@@ -163,6 +163,10 @@ export default async function ProfilePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {user.email.endsWith("@sso.local") ? "Signed in via Logto" : user.email}
+            {" · "}
+            <Link href="/portfolio" className="font-medium text-emerald-400 hover:underline">
+              Proof-of-work portfolio →
+            </Link>
           </p>
           {user.email.endsWith("@sso.local") && (
             <p className="mt-1 text-xs text-faint">

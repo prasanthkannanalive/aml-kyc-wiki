@@ -16,6 +16,35 @@ export default function SarWriter() {
   const coverage = ex ? Math.round((hits.length / ex.keywords.length) * 100) : 0;
   const wordCount = draft.trim() ? draft.trim().split(/\s+/).length : 0;
 
+  /* rubric scorer — heuristic version of the FIU grading rubric.
+     fiveWs(30) fact coverage · objectivity(20) · figures/chronology(25)
+     · kyc-variance(15) · action(10) */
+  const rubric = useMemo(() => {
+    if (!ex || wordCount < 20) return null;
+    const fiveWs = Math.round(coverage * 0.3);
+    const banned = ["guilty", "criminal", "fraudster", "definitely", "obviously", "clearly a", "is a money launderer"];
+    const objPenalty = banned.filter((b) => lower.includes(b)).length * 7;
+    const objectivity = Math.max(0, 20 - objPenalty);
+    const nums = (draft.match(/\d[\d,.$]*/g) ?? []).length;
+    const chronology = Math.min(25, nums * 4 + (/(between|from|to|until|within|after|prior|before|during)/.test(lower) ? 5 : 0));
+    const kycTerms = /(declared|stated|expected|profile|occupation|revenue|income|source of funds|consistent with|variance|unusual for)/.test(lower);
+    const kyc = kycTerms ? 15 : 4;
+    const actionTerms = /(report|filed|filing|recommend|escalat|declin|suspend|monitor|referred|pending)/.test(lower);
+    const action = actionTerms ? 10 : 3;
+    const total = fiveWs + objectivity + chronology + kyc + action;
+    return {
+      total,
+      status: total >= 75 ? "REGULATOR_READY" : total >= 45 ? "NEEDS_REVISION" : "REJECTED",
+      parts: [
+        { label: "Five Ws + How — facts & reasoning", score: fiveWs, max: 30, tip: hits.length < ex.keywords.length ? `Missing facts: ${ex.keywords.filter((k) => !hits.includes(k)).slice(0, 5).join(", ")}` : "All key facts covered" },
+        { label: "Objectivity & tone", score: objectivity, max: 20, tip: objPenalty ? "Avoid accusatory language — state facts and suspicion, not verdicts" : "Factual, non-accusatory tone" },
+        { label: "Chronology & figures", score: chronology, max: 25, tip: nums < 4 ? "Include exact amounts, dates and counts" : "Dates and amounts present" },
+        { label: "KYC vs activity variance", score: kyc, max: 15, tip: kycTerms ? "Profile-vs-activity contrast present" : "Contrast declared profile against observed behaviour" },
+        { label: "Action & recommendation", score: action, max: 10, tip: actionTerms ? "Action stated" : "State what was done and what happens next" },
+      ],
+    };
+  }, [ex, lower, hits, coverage, wordCount]);
+
   const start = (e: SarExercise) => {
     setEx(e);
     setDraft("");
@@ -91,6 +120,37 @@ export default function SarWriter() {
 
         {checked && (
           <div className="mt-4 space-y-3">
+            {/* rubric verdict */}
+            {rubric && (
+              <div className="rounded-xl border border-line bg-surface/50 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-ink">Rubric score</p>
+                  <span className={`font-mono text-sm font-bold ${
+                    rubric.total >= 75 ? "text-emerald-400" : rubric.total >= 45 ? "text-amber-400" : "text-red-400"
+                  }`}>
+                    {rubric.total}/100 · {rubric.status.replace(/_/g, " ")}
+                  </span>
+                </div>
+                <div className="mt-2 space-y-1.5">
+                  {rubric.parts.map((p) => (
+                    <div key={p.label}>
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <span className="text-muted">{p.label}</span>
+                        <span className="font-mono text-faint">{p.score}/{p.max}</span>
+                      </div>
+                      <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-line/40">
+                        <div
+                          className={`h-full rounded-full ${p.score / p.max >= 0.7 ? "bg-emerald-400" : p.score / p.max >= 0.4 ? "bg-amber-400" : "bg-red-400"}`}
+                          style={{ width: `${(p.score / p.max) * 100}%` }}
+                        />
+                      </div>
+                      <p className="mt-0.5 text-[9.5px] text-faint">{p.tip}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="rounded-xl border border-line bg-surface/50 p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-ink">Fact coverage</p>
