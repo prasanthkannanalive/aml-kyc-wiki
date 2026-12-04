@@ -9,7 +9,12 @@ import SqlCertButton from "@/components/SqlCertButton";
 import ChainTmLab from "@/components/ChainTmLab";
 import ChainalysisLab from "@/components/ChainalysisLab";
 import ProGate, { isProPlan } from "@/components/ProGate";
-import { ProWall, StarterWall } from "@/components/ProWall";
+import ProToolMenu from "@/components/ProToolMenu";
+import {
+  CHAINALYSIS_MENU,
+  SQL_IDE_MENU,
+  TM_LAB_MENU,
+} from "@/lib/sql-tool-menus";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { SQL_LESSONS } from "@/lib/sql-lessons";
@@ -444,24 +449,28 @@ export default async function SqlTrackPage({
                   </svg>
                 </span>
               </Link>
-              {!pro &&
-                (user && !Object.keys(progress).some((k) => k.startsWith("mquizpass:")) ? (
-                  <div className="mt-4">
-                    <StarterWall tool="Full SQL IDE — all lessons & scenarios" />
-                  </div>
-                ) : (
-                  <div className="mt-4">
-                    <ProWall
-                      tool="Full SQL IDE — all lessons & scenarios"
-                      blurb="6 guided lessons with live query checking, 14 AML investigation scenarios on bank and on-chain data, and the live blockchain TM feed."
-                    />
-                  </div>
-                ))}
+              {!pro && (
+                <div className="mt-4">
+                  <ProToolMenu
+                    config={{
+                      ...SQL_IDE_MENU,
+                      stage:
+                        user &&
+                        !Object.keys(progress).some((k) =>
+                          k.startsWith("mquizpass:")
+                        )
+                          ? "starter"
+                          : "pro",
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <ProGate
               tool="On-chain TM lab"
               blurb="Watch a live blockchain feed and flag suspicious transactions like a monitoring analyst."
+              menu={TM_LAB_MENU}
             >
               <div className="mt-6" id="tm-shift">
                 <ChainTmLab />
@@ -471,6 +480,7 @@ export default async function SqlTrackPage({
             <ProGate
               tool="Chainalysis-style investigation bench"
               blurb="Trace wallet exposure graphs hop-by-hop and file risk verdicts like a Reactor analyst."
+              menu={CHAINALYSIS_MENU}
             >
               <ChainalysisLab />
             </ProGate>

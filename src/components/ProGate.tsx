@@ -1,6 +1,9 @@
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { ProWall, StarterWall } from "@/components/ProWall";
+import ProToolMenu, {
+  type ToolMenuConfig,
+} from "@/components/ProToolMenu";
 import type { ReactNode } from "react";
 
 export function isProPlan(plan?: string): boolean {
@@ -19,21 +22,31 @@ function hasPassedModuleCheck(progress: Record<string, string>): boolean {
  * yet passed a module check see a "start free" prompt instead — the
  * paywall only appears after their first module check. Guests still see
  * the upgrade wall since they cannot accumulate progress anyway.
+ *
+ * Pass `menu` to render the richer preview-menu card (what's inside +
+ * prerequisites + free entry point) instead of the plain wall.
  */
 export default async function ProGate({
   tool,
   blurb,
+  menu,
   children,
 }: {
   tool: string;
   blurb: string;
+  menu?: Omit<ToolMenuConfig, "stage">;
   children: ReactNode;
 }) {
   const user = await getSessionUser();
   if (isProPlan(user?.plan)) return <>{children}</>;
   if (user) {
     const progress = await getProgress(user.id);
-    if (!hasPassedModuleCheck(progress)) return <StarterWall tool={tool} />;
+    if (!hasPassedModuleCheck(progress)) {
+      if (menu)
+        return <ProToolMenu config={{ ...menu, stage: "starter" }} />;
+      return <StarterWall tool={tool} />;
+    }
   }
+  if (menu) return <ProToolMenu config={{ ...menu, stage: "pro" }} />;
   return <ProWall tool={tool} blurb={blurb} />;
 }
