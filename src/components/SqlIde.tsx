@@ -296,7 +296,7 @@ export default function SqlIde({
       onPointerDown={dragPane(side)}
       onDoubleClick={resetPanes}
       title="Drag to resize · double-click to reset"
-      className="hidden w-1.5 shrink-0 cursor-col-resize bg-white/[0.04] transition-colors hover:bg-emerald-400/40 lg:block"
+      className="hidden w-2 shrink-0 cursor-col-resize bg-white/10 transition-colors hover:bg-emerald-400/50 md:block"
     />
   );
   const [dLimit, setDLimit] = useState(50);
@@ -1019,7 +1019,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
       </div>
 
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row"
         style={
           {
             "--sql-lw": `${paneW.left}px`,
@@ -1028,7 +1028,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         }
       >
         {/* mobile/tablet pane slider — one pane at a time below lg */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-3 py-2 lg:hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-3 py-2 md:hidden">
           <button
             onClick={() => setPane((pane + PANES.length - 1) % PANES.length)}
             aria-label="Previous pane"
@@ -1059,7 +1059,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             →
           </button>
         </div>
-        <p className="border-b border-white/10 bg-[#0d1322] px-3 pb-1.5 text-[9px] text-slate-600 lg:hidden">
+        <p className="border-b border-white/10 bg-[#0d1322] px-3 pb-1.5 text-[9px] text-slate-600 md:hidden">
           Three panes — Curriculum · Editor · Results. Slide or tap to switch.
         </p>
 
@@ -1067,7 +1067,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <aside
           className={`${
             pane === 0 ? "min-h-0 flex-1" : "hidden "
-          }w-full shrink-0 overflow-y-auto border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[var(--sql-lw)] lg:flex-none lg:border-b-0 lg:border-r`}
+          }w-full shrink-0 overflow-y-auto border-b border-white/10 bg-[#0d1322] p-4 md:block md:w-[var(--sql-lw)] md:flex-none md:border-b-0 md:border-r`}
         >
           {/* section header — mirrors the mockup's "SECTION n OF m" block */}
           <div className="rounded-lg border border-white/10 bg-[#090e1a] p-3">
@@ -1413,7 +1413,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <section
           className={`${
             pane === 1 ? "" : "hidden "
-          }flex min-h-0 min-w-0 flex-1 flex-col border-b border-white/10 lg:flex lg:border-b-0 lg:border-r`}
+          }flex min-h-0 min-w-0 flex-1 flex-col border-b border-white/10 md:flex md:border-b-0 md:border-r`}
         >
           {/* tabs */}
           <div className="flex items-center gap-1 border-b border-white/10 bg-[#0d1322] px-2 pt-1">
@@ -1784,7 +1784,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <section
           className={`${
             pane === 2 ? "flex-1" : "hidden "
-          }flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-[#0b101c] lg:flex-none lg:w-[var(--sql-rw)]`}
+          }flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-[#0b101c] md:flex md:flex-none md:w-[var(--sql-rw)]`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
             <div className="flex items-center gap-2">
