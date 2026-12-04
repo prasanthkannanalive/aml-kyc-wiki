@@ -114,6 +114,25 @@ export default function InterviewPrepPage() {
               .
             </p>
           </div>
+          <div className="rounded-xl border border-line bg-surface/40 p-4">
+            <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-400">
+              05 · Credential signal
+            </p>
+            <h3 className="mt-1 text-sm font-bold text-ink">
+              ACAMS / CAME certification
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Not mandatory, but an added advantage on nearly every senior JD —
+              it signals committed AML craft. Even sitting the mock exam once
+              gives you honest talking points about exam-style scenarios.
+            </p>
+            <Link
+              href="/cert-mocks"
+              className="mt-2 inline-block text-[11px] font-medium text-emerald-400 hover:underline"
+            >
+              Try the certification mocks →
+            </Link>
+          </div>
         </div>
       </section>
 

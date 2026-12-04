@@ -107,6 +107,14 @@ export default async function SqlTrackPage({
       done: done("sqlpass:sql-tool/chain-analytics-tools"),
       pro: true,
     },
+    {
+      id: "cert-prep",
+      title: "ACAMS / CAME certification prep",
+      meta: "credential signal · /cert-mocks",
+      href: "/cert-mocks",
+      done: done("sqlpass:sql-tool/cert-prep"),
+      pro: true,
+    },
   ];
 
   /* ---------- CryptoZombies-style quest map ---------- */
@@ -183,6 +191,7 @@ export default async function SqlTrackPage({
         { kind: "tool", id: "travel-rule" },
         { kind: "tool", id: "sar-drafting" },
         { kind: "tool", id: "chain-analytics-tools" },
+        { kind: "tool", id: "cert-prep" },
       ],
     },
     {
