@@ -39,6 +39,7 @@ export default function CareerReadiness({
   serverStats?: SyncStats;
 }) {
   const [local, setLocal] = useState<SyncStats | null>(null);
+  const [showAllRoles, setShowAllRoles] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setLocal(loadLocal()), 0);
@@ -65,6 +66,16 @@ export default function CareerReadiness({
 
   const totalDone = perCourse.reduce((s, c) => s + c.done, 0);
   const totalCh = perCourse.reduce((s, c) => s + c.total, 0);
+
+  // rank roles by readiness — show the closest-to-ready first, collapse the rest
+  const ranked = useMemo(
+    () =>
+      careerRoles
+        .map((r) => ({ r, pct: Math.min(100, Math.round((stats / r.readyAt) * 100)) }))
+        .sort((a, b) => b.pct - a.pct),
+    [stats]
+  );
+  const visibleRoles = showAllRoles ? ranked : ranked.slice(0, 3);
 
   return (
     <div className="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6">
@@ -96,10 +107,9 @@ export default function CareerReadiness({
         {(merged?.arcadeStreak ?? 0) > 0 ? ` · arcade streak ${merged?.arcadeStreak}d` : ""}
       </p>
 
-      {/* role readiness */}
+      {/* role readiness — closest-to-ready first, rest behind a toggle */}
       <div className="mt-6 space-y-3">
-        {careerRoles.map((r) => {
-          const pct = Math.min(100, Math.round((stats / r.readyAt) * 100));
+        {visibleRoles.map(({ r, pct }) => {
           const ready = stats >= r.readyAt;
           const keyPct = r.keyCourse
             ? (() => {
@@ -134,6 +144,16 @@ export default function CareerReadiness({
           );
         })}
       </div>
+      {careerRoles.length > 3 && (
+        <button
+          onClick={() => setShowAllRoles((v) => !v)}
+          className="mt-3 text-xs font-medium text-emerald-400 hover:underline"
+        >
+          {showAllRoles
+            ? "Show closest roles only ↑"
+            : `View full ladder — all ${careerRoles.length} roles ↓`}
+        </button>
+      )}
 
       {!loggedIn && (
         <p className="mt-4 text-xs text-muted">

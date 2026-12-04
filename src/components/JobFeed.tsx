@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DISCIPLINES,
@@ -53,17 +53,58 @@ function daysBetween(a: string, b: string) {
   );
 }
 
+const LS_KEY = "jobfeed:filters:v1";
+const PAGE_SIZE = 6;
+
+interface SavedFilters {
+  q?: string;
+  region?: string;
+  mode?: string;
+  kind?: string;
+  exp?: string;
+  disc?: string;
+}
+
 export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("All");
   const [mode, setMode] = useState<string>("All");
   const [kind, setKind] = useState<string>("All");
   const [exp, setExp] = useState<string>("All");
-  const [disc, setDisc] = useState<string>(
-    initialDisc && initialDisc in DISCIPLINES ? initialDisc : "All"
-  );
+  const [disc, setDisc] = useState<string>("All");
+  const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [live, setLive] = useState<LiveJob[] | null>(null);
+  const loadedRef = useRef(false);
+
+  // restore last-used filters once (initialDisc from ?disc= wins over saved)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const s = JSON.parse(raw) as SavedFilters;
+        if (s.q) setQ(s.q);
+        if (s.region) setRegion(s.region);
+        if (s.mode) setMode(s.mode);
+        if (s.kind) setKind(s.kind);
+        if (s.exp) setExp(s.exp);
+        if (s.disc && s.disc in DISCIPLINES) setDisc(s.disc);
+      }
+    } catch {}
+    if (initialDisc && initialDisc in DISCIPLINES) setDisc(initialDisc);
+    loadedRef.current = true;
+  }, [initialDisc]);
+
+  // persist filters as they change
+  useEffect(() => {
+    if (!loadedRef.current) return;
+    try {
+      localStorage.setItem(
+        LS_KEY,
+        JSON.stringify({ q, region, mode, kind, exp, disc })
+      );
+    } catch {}
+  }, [q, region, mode, kind, exp, disc]);
 
   useEffect(() => {
     fetch("/api/jobs")
@@ -91,6 +132,16 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
       return true;
     }).sort((a, b) => b.postedAt.localeCompare(a.postedAt));
   }, [q, region, mode, kind, exp, disc]);
+
+  const discCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: JOB_FEED.length };
+    for (const d of Object.keys(DISCIPLINES) as Discipline[])
+      counts[d] = JOB_FEED.filter((j) => disciplineOf(j) === d).length;
+    return counts;
+  }, []);
+
+  const visibleJobs = showAll ? jobs : jobs.slice(0, PAGE_SIZE);
+  const activeDiscMeta = disc !== "All" ? DISCIPLINES[disc as Discipline] : null;
 
   const selectCls =
     "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-body outline-none focus:border-emerald-400/50";
@@ -125,12 +176,6 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
           <option value="direct">Direct</option>
           <option value="referral">Referral</option>
         </select>
-        <select value={disc} onChange={(e) => setDisc(e.target.value)} className={selectCls}>
-          <option value="All">All disciplines</option>
-          {(Object.keys(DISCIPLINES) as Discipline[]).map((d) => (
-            <option key={d} value={d}>{DISCIPLINES[d].label}</option>
-          ))}
-        </select>
         <select value={exp} onChange={(e) => setExp(e.target.value)} className={selectCls}>
           <option value="All">Any experience</option>
           <option value="0-2">0–2 yrs</option>
@@ -138,6 +183,42 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
           <option value="5+">5+ yrs</option>
         </select>
       </div>
+
+      {/* discipline chips — the careers-page discipline cards merged into the feed */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <button
+          onClick={() => setDisc("All")}
+          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+            disc === "All"
+              ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+              : "border-line text-muted hover:border-emerald-400/40 hover:text-ink"
+          }`}
+        >
+          All · {discCounts.All}
+        </button>
+        {(Object.keys(DISCIPLINES) as Discipline[]).map((d) => (
+          <button
+            key={d}
+            onClick={() => setDisc(d)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              disc === d
+                ? "border-violet-400/60 bg-violet-400/15 text-violet-300"
+                : "border-line text-muted hover:border-violet-400/40 hover:text-ink"
+            }`}
+          >
+            {DISCIPLINES[d].label} · {discCounts[d]}
+          </button>
+        ))}
+      </div>
+      {activeDiscMeta && (
+        <p className="mt-2 rounded-lg border border-violet-400/20 bg-violet-400/5 px-3 py-2 text-[11.5px] leading-5 text-muted">
+          <span className="font-semibold text-violet-300">{activeDiscMeta.label}:</span>{" "}
+          {activeDiscMeta.blurb}{" "}
+          <Link href={activeDiscMeta.tool.href} className="font-medium text-emerald-400 hover:underline">
+            Prep: {activeDiscMeta.tool.label} →
+          </Link>
+        </p>
+      )}
 
       <p className="mt-3 font-mono text-[11px] text-faint">
         {jobs.length} curated role{jobs.length === 1 ? "" : "s"}
@@ -185,7 +266,7 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
       )}
 
       <div className="mt-3 space-y-3">
-        {jobs.map((j) => {
+        {visibleJobs.map((j) => {
           const isNew = daysBetween(j.postedAt, today) <= 7;
           const closed = j.lastDate ? j.lastDate < today : false;
           const daysLeft = j.lastDate ? daysBetween(today, j.lastDate) : null;
@@ -290,6 +371,16 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
             </article>
           );
         })}
+        {jobs.length > PAGE_SIZE && (
+          <button
+            onClick={() => setShowAll((v) => !v)}
+            className="w-full rounded-xl border border-line bg-surface/40 py-2.5 text-[12px] font-semibold text-emerald-400 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/5"
+          >
+            {showAll
+              ? "Show fewer roles ↑"
+              : `Show all ${jobs.length} roles ↓`}
+          </button>
+        )}
         {jobs.length === 0 && (
           <p className="rounded-xl border border-line bg-surface/40 p-6 text-center text-sm text-muted">
             No openings match those filters — try widening the region or
