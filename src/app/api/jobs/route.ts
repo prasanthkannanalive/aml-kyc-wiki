@@ -19,10 +19,10 @@ export interface LiveJob {
 }
 
 const KEYWORDS =
-  /\b(aml|kyc|kyb|financial crime|compliance|transaction monitoring|sanctions|investigations?|fraud|counterpart(y|ies)|risk operations|regulatory)\b/i;
+  /\b(aml|kyc|kyb|financial crime|compliance|transaction monitoring|sanctions|investigations?|fraud|counterpart(y|ies)|risk operations|risk analyst|regulatory|grc|governance|internal audit|legal counsel|policy)\b/i;
 
 const HARD_EXCLUDE =
-  /\b(engineer|developer|software|data scien|machine learning|designer|marketing|sales|nurse|teacher|driver|chef|warehouse|construction)\b/i;
+  /\b(engineer|developer|software|data scien|machine learning|designer|marketing|sales|nurse|teacher|driver|chef|warehouse|construction|copywriter|content creator|wordpress|patient care|service desk|office assistant|inside sales)\b/i;
 
 async function fetchJson(url: string, headers: Record<string, string> = {}) {
   const res = await fetch(url, {
@@ -35,7 +35,15 @@ async function fetchJson(url: string, headers: Record<string, string> = {}) {
 }
 
 async function remotive(): Promise<LiveJob[]> {
-  const searches = ["compliance", "financial crime", "kyc"];
+  const searches = [
+    "compliance",
+    "financial crime",
+    "kyc",
+    "risk analyst",
+    "regulatory",
+    "fraud",
+    "grc",
+  ];
   const out: LiveJob[] = [];
   for (const s of searches) {
     try {
