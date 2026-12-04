@@ -15,6 +15,12 @@ import { getProgress } from "@/lib/db";
 import { SQL_LESSONS } from "@/lib/sql-lessons";
 import { SQL_CHALLENGES } from "@/lib/sql-challenges";
 import { SQL_SECTIONS, SQL_FINAL, SQL_TRACK_INTRO } from "@/lib/sql-track";
+import {
+  ITEM_XP,
+  MODULES,
+  TIER_META,
+  type SqlTier,
+} from "@/lib/sql-questmap";
 
 export const metadata: Metadata = {
   title: "SQL & Data Skills for AML/KYC — AML/KYC Wiki",
@@ -31,6 +37,8 @@ interface PathItem {
   pro?: boolean;
   /** dataset/table this item works on — shown as a practical chip */
   table?: string;
+  /** Beginner / Intermediate / Advanced tier within its module */
+  tier?: SqlTier;
 }
 
 export default async function SqlTrackPage({
@@ -121,95 +129,6 @@ export default async function SqlTrackPage({
 
   /* ---------- CryptoZombies-style quest map ---------- */
 
-  type ItemKind = "lesson" | "challenge" | "tool" | "final";
-  interface ModuleDef {
-    id: string;
-    title: string;
-    blurb: string;
-    items: { kind: ItemKind; id: string }[];
-  }
-
-  const MODULES: ModuleDef[] = [
-    {
-      id: "boot",
-      title: "Boot Camp — First Queries",
-      blurb: "SELECT, WHERE, ORDER BY — the queries every AML report starts with.",
-      items: [
-        { kind: "lesson", id: "select-intro" },
-        { kind: "lesson", id: "filter-sort" },
-        { kind: "challenge", id: "volume-by-customer" },
-        { kind: "challenge", id: "structuring-band" },
-      ],
-    },
-    {
-      id: "aggregate",
-      title: "Aggregate & Detect",
-      blurb: "GROUP BY, HAVING, velocity — turn raw rows into typology signals.",
-      items: [
-        { kind: "lesson", id: "first-aggregates" },
-        { kind: "lesson", id: "cte-monitoring" },
-        { kind: "challenge", id: "repeat-structurer" },
-        { kind: "challenge", id: "velocity-day" },
-        { kind: "challenge", id: "round-layering" },
-        { kind: "challenge", id: "new-counterparty" },
-        { kind: "challenge", id: "same-day-burst" },
-      ],
-    },
-    {
-      id: "kyc",
-      title: "KYC Context & Windows",
-      blurb:
-        "JOIN money to identity; window functions for streaks and running totals.",
-      items: [
-        { kind: "lesson", id: "joins-kyc" },
-        { kind: "lesson", id: "window-velocity" },
-        { kind: "challenge", id: "kyc-tier-exposure" },
-        { kind: "challenge", id: "nightly-batch" },
-      ],
-    },
-    {
-      id: "onchain",
-      title: "On-Chain Investigator",
-      blurb:
-        "DuneSQL dialect, peel chains, mixers, fan-in — real chain forensics.",
-      items: [
-        { kind: "lesson", id: "onchain-basics" },
-        { kind: "lesson", id: "onchain-dune-sql" },
-        { kind: "challenge", id: "chain-peel-trace" },
-        { kind: "challenge", id: "chain-mixer-exposure" },
-        { kind: "challenge", id: "chain-usdc-movers" },
-        { kind: "challenge", id: "chain-dormant-wake" },
-        { kind: "challenge", id: "chain-exchange-inflow" },
-        { kind: "challenge", id: "chain-fanin-aggregation" },
-      ],
-    },
-    {
-      id: "regtool",
-      title: "Regulatory & Tooling Gaps",
-      blurb:
-        "The non-SQL knowledge JDs screen for — open each resource to close the gap.",
-      items: [
-        { kind: "tool", id: "fatf-foundation" },
-        { kind: "tool", id: "travel-rule" },
-        { kind: "tool", id: "sar-drafting" },
-        { kind: "tool", id: "chain-analytics-tools" },
-        { kind: "tool", id: "cert-prep" },
-      ],
-    },
-    {
-      id: "capstone",
-      title: "Capstone — Final Assessment",
-      blurb: "Prove it end-to-end across every section of the track.",
-      items: [{ kind: "final", id: "final" }],
-    },
-  ];
-
-  const ITEM_XP: Record<ItemKind, number> = {
-    lesson: 100,
-    challenge: 150,
-    tool: 50,
-    final: 300,
-  };
   const MAX_XP = MODULES.reduce(
     (n, m) => n + m.items.reduce((a, i) => a + ITEM_XP[i.kind], 0),
     0
@@ -241,9 +160,13 @@ export default async function SqlTrackPage({
               : ref.kind === "tool"
                 ? "resource"
                 : "capstone";
-        return { ...base, kind, xp: ITEM_XP[ref.kind] };
+        return { ...base, kind, xp: ITEM_XP[ref.kind], tier: ref.tier };
       })
-      .filter(Boolean) as (PathItem & { kind: string; xp: number })[],
+      .filter(Boolean) as (PathItem & {
+        kind: string;
+        xp: number;
+        tier: SqlTier;
+      })[],
   }));
 
   const total = resolvedModules.reduce((n, m) => n + m.items.length, 0);
@@ -416,6 +339,36 @@ export default async function SqlTrackPage({
                       </div>
                     </div>
                     <p className="mt-0.5 text-[11px] text-muted">{m.blurb}</p>
+                    {/* tier progress — Beginner / Intermediate / Advanced,
+                        all three must be cleared to finish the module */}
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {(["beginner", "intermediate", "advanced"] as SqlTier[]).map(
+                        (t) => {
+                          const tItems = m.items.filter((i) => i.tier === t);
+                          if (!tItems.length) return null;
+                          const tDone = tItems.filter((i) => i.done).length;
+                          const tClear = tDone === tItems.length;
+                          return (
+                            <span
+                              key={t}
+                              title={`${TIER_META[t].label}: ${tDone}/${tItems.length} quests — clear all three tiers to finish the module`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${
+                                tClear
+                                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+                                  : TIER_META[t].chip
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  tClear ? "bg-emerald-400" : TIER_META[t].dot
+                                }`}
+                              />
+                              {TIER_META[t].short} {tDone}/{tItems.length}
+                            </span>
+                          );
+                        }
+                      )}
+                    </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
                       <div
                         className={`h-full rounded-full transition-all ${
@@ -442,6 +395,7 @@ export default async function SqlTrackPage({
                             done={it.done}
                             locked={!!it.pro && !pro}
                             table={it.table}
+                            tier={it.tier}
                             trackId={it.kind === "resource" ? it.id : undefined}
                           />
                         </li>

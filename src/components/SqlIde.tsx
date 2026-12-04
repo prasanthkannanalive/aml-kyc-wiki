@@ -7,6 +7,12 @@ import { generate } from "@/components/DataLab";
 import { generateChain } from "@/lib/chain-data";
 import { SQL_CHALLENGES } from "@/lib/sql-challenges";
 import { CONTACTS, SQL_LESSONS } from "@/lib/sql-lessons";
+import {
+  lowerTierPrereqs,
+  questModuleOf,
+  questTierOf,
+  TIER_META,
+} from "@/lib/sql-questmap";
 
 const SEED = 42;
 
@@ -27,6 +33,15 @@ interface QueryResult {
 
 function normRows(values: unknown[][]): string[] {
   return values.map((r) => r.map((v) => String(v)).join("|")).sort();
+}
+
+/** sql.js exec returns one entry per result-producing statement — for
+ *  multi-statement scripts the analyst's answer is the LAST one. */
+function primaryResult(
+  res: { columns: string[]; values: unknown[][] }[]
+): { columns: string[]; values: unknown[][] } | undefined {
+  const withCols = res.filter((r) => r.columns.length > 0);
+  return withCols.length ? withCols[withCols.length - 1] : res[0];
 }
 
 const SCHEMA_TXT = `-- aml_core schema (SQLite dialect used in this IDE)
@@ -390,6 +405,78 @@ export default function SqlIde({
   const stepKey = lesson && step ? `${lesson.id}:${stepIdx}` : "";
   const challenge = sel.kind === "challenge" ? SQL_CHALLENGES[sel.idx] : null;
 
+  /* ---------- drafts + per-lesson step progress persist locally ---------- */
+
+  const draftsRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    try {
+      draftsRef.current = JSON.parse(
+        localStorage.getItem("sqlide:drafts") || "{}"
+      );
+    } catch {}
+  }, []);
+
+  /** Stable key identifying what the editor is currently editing. */
+  const draftKeyFor = (s: Sel): string => {
+    if (s.kind === "lesson") {
+      const l = SQL_LESSONS[s.idx];
+      return l ? `L:${l.id}:${s.step}` : "";
+    }
+    if (s.kind === "challenge") {
+      const c = SQL_CHALLENGES[s.idx];
+      return c ? `C:${c.id}` : "";
+    }
+    return s.kind === "scratch" ? "S" : "";
+  };
+  const selDraftKey = draftKeyFor(sel);
+
+  /* restore the draft for whatever was selected on load */
+  const draftRestored = useRef(false);
+  useEffect(() => {
+    if (draftRestored.current || !selDraftKey) return;
+    draftRestored.current = true;
+    const d = draftsRef.current[selDraftKey];
+    if (d) setSql(d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selDraftKey]);
+
+  /* autosave the editor contents per quest/step */
+  useEffect(() => {
+    if (!selDraftKey) return;
+    const t = setTimeout(() => {
+      draftsRef.current[selDraftKey] = sql;
+      try {
+        localStorage.setItem("sqlide:drafts", JSON.stringify(draftsRef.current));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [sql, selDraftKey]);
+
+  /* completed checkpoint indices persist per lesson — load all once so
+     switching lessons never races a save against a not-yet-loaded set */
+  useEffect(() => {
+    const all = new Set<string>();
+    for (const l of SQL_LESSONS) {
+      try {
+        const raw = localStorage.getItem(`sqlide:steps:${l.id}`);
+        if (raw)
+          for (const i of JSON.parse(raw) as number[]) all.add(`${l.id}:${i}`);
+      } catch {}
+    }
+    setDoneSteps(all);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (sel.kind !== "lesson" || !lesson) return;
+    const idxs = [...doneSteps]
+      .filter((k) => k.startsWith(`${lesson.id}:`))
+      .map((k) => Number(k.split(":")[1]));
+    try {
+      localStorage.setItem(`sqlide:steps:${lesson.id}`, JSON.stringify(idxs));
+    } catch {}
+  }, [doneSteps, sel.kind, lesson]);
+
   /* model answer — run the step's reference query so learners can see
      the exact expected output as a table before writing their own */
   const expected = useMemo(() => {
@@ -421,6 +508,28 @@ export default function SqlIde({
     doneLessons.includes(id) || sessionDoneLessons.has(id);
   const isChallengeDone = (id: string) =>
     doneChallenges.includes(id) || sessionDoneChallenges.has(id);
+
+  /* ---------- tier gating — Beginner → Intermediate → Advanced ---------- */
+
+  const questDone = (id: string) => isLessonDone(id) || isChallengeDone(id);
+  /** lower-tier IDE quests in the same module must all be cleared first */
+  const tierLocked = (id: string) =>
+    lowerTierPrereqs(id).some((p) => !questDone(p));
+  const selItemId =
+    sel.kind === "lesson" ? lesson?.id : sel.kind === "challenge" ? challenge?.id : null;
+  const selTierLocked = !!selItemId && tierLocked(selItemId);
+
+  /* ---------- sequential checkpoint access ---------- */
+
+  const firstUndoneStep = lesson
+    ? lesson.steps.findIndex((_, i) => !doneSteps.has(`${lesson.id}:${i}`))
+    : -1;
+  /** a step is reachable once every earlier step is done (or it's next up) */
+  const stepReachable = (i: number) =>
+    !lesson ||
+    doneSteps.has(`${lesson.id}:${i}`) ||
+    firstUndoneStep === -1 ||
+    i === firstUndoneStep;
 
   /* ---------------- engine bootstrap ---------------- */
 
@@ -500,8 +609,13 @@ export default function SqlIde({
 
   const pick = (s: Sel) => {
     if (isLocked(s)) return;
+    if (s.kind === "lesson" || s.kind === "challenge") {
+      const id =
+        s.kind === "lesson" ? SQL_LESSONS[s.idx]?.id : SQL_CHALLENGES[s.idx]?.id;
+      if (id && tierLocked(id)) return; // clear lower tiers first
+    }
     setSel(s);
-    setSql("");
+    setSql(draftsRef.current[draftKeyFor(s)] ?? "");
     setResult(null);
     setErr("");
     setVerdict("idle");
@@ -515,7 +629,8 @@ export default function SqlIde({
   };
 
   const gotoStep = (i: number) => {
-    if (sel.kind === "lesson") pick({ kind: "lesson", idx: sel.idx, step: i });
+    if (sel.kind === "lesson" && stepReachable(i))
+      pick({ kind: "lesson", idx: sel.idx, step: i });
   };
 
   const completeStep = () => {
@@ -523,7 +638,9 @@ export default function SqlIde({
     const key = `${lesson.id}:${sel.step}`;
     setDoneSteps((p) => new Set(p).add(key));
     if (sel.step + 1 < lesson.steps.length) {
-      gotoStep(sel.step + 1);
+      // pick directly — doneSteps hasn't re-rendered yet, so gotoStep's
+      // reachability guard would still see this step as undone
+      pick({ kind: "lesson", idx: sel.idx, step: sel.step + 1 });
       confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
       setToast(`✓ Step ${sel.step + 1} cleared · +10 XP`);
       setTimeout(() => setToast(null), 2600);
@@ -553,18 +670,18 @@ export default function SqlIde({
       if (!db) return;
       try {
         const res = db.exec(sql);
-        if (!res.length) {
+        const r = primaryResult(res);
+        if (!r) {
           setLive({ err: "Query produced no result set." });
           return;
         }
-        const r = res[0];
         if (step.check === "result" && step.referenceSql) {
-          const exp = db.exec(step.referenceSql)[0];
+          const exp = primaryResult(db.exec(step.referenceSql));
+          const expNorm = normRows(exp?.values ?? []);
           const ok =
-            normRows(r.values).length === normRows(exp?.values ?? []).length &&
-            normRows(r.values).every(
-              (v, i) => v === normRows(exp?.values ?? [])[i]
-            );
+            r.columns.length === (exp?.columns.length ?? -1) &&
+            normRows(r.values).length === expNorm.length &&
+            normRows(r.values).every((v, i) => v === expNorm[i]);
           setLive({ goal: ok });
         } else {
           // "runs" steps: require a real table read — SELECT 1 alone must not pass
@@ -641,25 +758,29 @@ export default function SqlIde({
       const t0 = performance.now();
       const res = db.exec(sql);
       const ms = Math.max(1, Math.round(performance.now() - t0));
-      if (!res.length || !res[0].values.length) {
+      const resultSets = res.filter((r) => r.columns.length > 0).length;
+      if (resultSets > 1)
+        logFeed("sys", `${resultSets} result sets — showing the last`);
+      const got = primaryResult(res);
+      if (!got || !got.values.length) {
         setTelemetry({ ms, rows: 0 });
-        setResult({ columns: res[0]?.columns ?? [], values: [] });
+        setResult({ columns: got?.columns ?? [], values: [] });
         setErr("Query ran but returned no rows.");
         logFeed("ok", `0 rows · ${ms}ms`);
         setBusy(false);
         return;
       }
-      const got = res[0];
       setTelemetry({ ms, rows: got.values.length });
       setResult({ columns: got.columns, values: got.values });
       logFeed("ok", `${got.values.length} rows · ${ms}ms`);
       if (window.innerWidth < 1024) setPane(2); // mobile: jump to results
 
       if (sel.kind === "challenge" && challenge) {
-        const exp = db.exec(challenge.referenceSql)[0];
+        const exp = primaryResult(db.exec(challenge.referenceSql));
         const gotNorm = normRows(got.values);
         const expNorm = normRows(exp?.values ?? []);
         const ok =
+          got.columns.length === (exp?.columns.length ?? -1) &&
           gotNorm.length === expNorm.length &&
           gotNorm.every((r, i) => r === expNorm[i]);
         setVerdict(ok ? "pass" : "fail");
@@ -1108,6 +1229,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               />
             </div>
           </div>
+          {selTierLocked && selItemId && (
+            <p className="mt-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[10px] leading-4 text-amber-200">
+              🔒 {TIER_META[questTierOf(selItemId) ?? "advanced"].label} quest
+              — clear the Beginner/Intermediate quests in &quot;
+              {questModuleOf(selItemId)?.title ?? "this module"}&quot; first.
+            </p>
+          )}
           <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
             Curriculum
           </p>
@@ -1131,13 +1259,23 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             {SQL_LESSONS.map((l, i) => {
               const done = isLessonDone(l.id);
               const active = sel.kind === "lesson" && sel.idx === i;
-              const locked = isLocked({ kind: "lesson", idx: i, step: 0 });
+              const proLocked = isLocked({ kind: "lesson", idx: i, step: 0 });
+              const tLocked = !done && tierLocked(l.id);
+              const locked = proLocked || tLocked;
+              const tier = questTierOf(l.id);
+              const tierMeta = tier ? TIER_META[tier] : null;
               return (
                 <button
                   key={l.id}
                   onClick={() => pick({ kind: "lesson", idx: i, step: 0 })}
                   disabled={locked}
-                  title={locked ? "Pro — unlock with upgrade" : undefined}
+                  title={
+                    tLocked
+                      ? `${tierMeta?.label} quest — clear the lower tiers in "${questModuleOf(l.id)?.title ?? "this module"}" first`
+                      : proLocked
+                        ? "Pro — unlock with upgrade"
+                        : undefined
+                  }
                   className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     active
                       ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
@@ -1163,6 +1301,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     <span className="block truncate font-medium">{l.title}</span>
                     <span className="block text-[10px] text-slate-500">
                       {l.steps.length} steps
+                      {tierMeta && (
+                        <span
+                          className={`ml-1.5 rounded-full border px-1.5 py-px font-mono text-[8px] font-bold uppercase tracking-wider ${tierMeta.chip}`}
+                        >
+                          {tierMeta.short}
+                        </span>
+                      )}
                     </span>
                   </span>
                 </button>
@@ -1174,13 +1319,23 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             {SQL_CHALLENGES.map((c, i) => {
               const done = isChallengeDone(c.id);
               const active = sel.kind === "challenge" && sel.idx === i;
-              const locked = isLocked({ kind: "challenge", idx: i });
+              const proLocked = isLocked({ kind: "challenge", idx: i });
+              const tLocked = !done && tierLocked(c.id);
+              const locked = proLocked || tLocked;
+              const tier = questTierOf(c.id);
+              const tierMeta = tier ? TIER_META[tier] : null;
               return (
                 <button
                   key={c.id}
                   onClick={() => pick({ kind: "challenge", idx: i })}
                   disabled={locked}
-                  title={locked ? "Pro — unlock with upgrade" : undefined}
+                  title={
+                    tLocked
+                      ? `${tierMeta?.label} quest — clear the lower tiers in "${questModuleOf(c.id)?.title ?? "this module"}" first`
+                      : proLocked
+                        ? "Pro — unlock with upgrade"
+                        : undefined
+                  }
                   className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     active
                       ? "border-emerald-400/60 bg-emerald-400/10 text-slate-100"
@@ -1206,6 +1361,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     <span className="block truncate font-medium">{c.title}</span>
                     <span className="block text-[10px] text-slate-500">
                       {c.dataset === "bank" ? "bank ledger" : "on-chain"}
+                      {tierMeta && (
+                        <span
+                          className={`ml-1.5 rounded-full border px-1.5 py-px font-mono text-[8px] font-bold uppercase tracking-wider ${tierMeta.chip}`}
+                        >
+                          {tierMeta.short}
+                        </span>
+                      )}
                     </span>
                   </span>
                 </button>
@@ -1705,6 +1867,32 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     ref={taRef}
                     value={sql}
                     onChange={(e) => setSql(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Tab") return;
+                      e.preventDefault();
+                      const t = e.currentTarget;
+                      const s = t.selectionStart;
+                      const en = t.selectionEnd;
+                      if (e.shiftKey) {
+                        // dedent: strip up to 2 leading spaces per selected line
+                        const ls = sql.lastIndexOf("\n", s - 1) + 1;
+                        const le = sql.indexOf("\n", en);
+                        const end = le === -1 ? sql.length : le;
+                        const dedented = sql
+                          .slice(ls, end)
+                          .replace(/^( {1,2})/gm, "");
+                        setSql(sql.slice(0, ls) + dedented + sql.slice(end));
+                        requestAnimationFrame(() => {
+                          t.selectionStart = s;
+                          t.selectionEnd = s;
+                        });
+                        return;
+                      }
+                      setSql(sql.slice(0, s) + "  " + sql.slice(en));
+                      requestAnimationFrame(() => {
+                        t.selectionStart = t.selectionEnd = s + 2;
+                      });
+                    }}
                     onScroll={syncEditorScroll}
                     spellCheck={false}
                     wrap="off"
@@ -2222,6 +2410,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   {lesson.steps.map((s, i) => {
                     const d = doneSteps.has(`${lesson.id}:${i}`);
                     const current = i === sel.step;
+                    const reachable = stepReachable(i);
                     return (
                       <li
                         key={i}
@@ -2229,11 +2418,17 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                           current
                             ? "border-emerald-400/50 bg-emerald-400/10 ring-1 ring-emerald-400/30"
                             : "border-white/10 bg-white/[0.02]"
-                        }`}
+                        } ${reachable ? "" : "opacity-50"}`}
                       >
                         <button
                           onClick={() => gotoStep(i)}
-                          className="flex w-full items-start gap-2 text-left"
+                          disabled={!reachable}
+                          title={
+                            reachable
+                              ? undefined
+                              : "Clear the earlier checkpoints first"
+                          }
+                          className="flex w-full items-start gap-2 text-left disabled:cursor-not-allowed"
                         >
                           <span
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TIER_META, type SqlTier } from "@/lib/sql-questmap";
 
 /** Quest-map row — client component so resource quests can fire /api/track
  *  on click (server components can't attach event handlers). */
@@ -13,6 +14,7 @@ export default function SqlQuestItem({
   done,
   locked,
   table,
+  tier,
   trackId,
 }: {
   href: string;
@@ -24,6 +26,8 @@ export default function SqlQuestItem({
   /** Pro-only item viewed by a free user */
   locked: boolean;
   table?: string;
+  /** Beginner / Intermediate / Advanced tier within its module */
+  tier?: SqlTier;
   /** when set, clicking records sql-tool/<trackId> progress */
   trackId?: string;
 }) {
@@ -62,6 +66,11 @@ export default function SqlQuestItem({
         </span>
         <span className="block text-[10px] text-faint">
           {kind} · {meta}
+          {tier && (
+            <span className={`ml-1.5 ${TIER_META[tier].chip} rounded-full border px-1.5 py-px font-mono text-[8px] font-bold uppercase tracking-wider`}>
+              {TIER_META[tier].short}
+            </span>
+          )}
           {locked ? " · Pro" : ""}
         </span>
       </span>
