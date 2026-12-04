@@ -619,3 +619,95 @@ export const JOB_REGIONS = [
   "Delhi NCR",
   "Remote",
 ] as const;
+
+/* ---------------- compliance disciplines ---------------- */
+
+export type Discipline =
+  | "transaction-monitoring"
+  | "kyc-onboarding"
+  | "sanctions-screening"
+  | "financial-crime-ops"
+  | "fraud-operations"
+  | "regulatory-compliance"
+  | "crypto-compliance";
+
+export const DISCIPLINES: Record<
+  Discipline,
+  { label: string; blurb: string; tool: { label: string; href: string } }
+> = {
+  "transaction-monitoring": {
+    label: "Transaction Monitoring",
+    blurb:
+      "Alert queues, typology investigation, SAR/STR decisions — the core AML ops role.",
+    tool: { label: "SQL IDE + TM labs", href: "/sql" },
+  },
+  "kyc-onboarding": {
+    label: "KYC / Onboarding",
+    blurb:
+      "CDD/EDD execution, onboarding and remediation, UBO verification, periodic reviews.",
+    tool: { label: "KYC certification course", href: "/courses/kyc-cdd-tm-analyst" },
+  },
+  "sanctions-screening": {
+    label: "Sanctions & Screening",
+    blurb:
+      "Watchlist, PEP and adverse-media alert resolution; customer and payment screening.",
+    tool: { label: "Screening queries — SQL IDE", href: "/sql/ide" },
+  },
+  "financial-crime-ops": {
+    label: "Financial Crime Operations",
+    blurb:
+      "FIU intake, case management, SLA queues, investigations coordination — the ops layer above the alert queue.",
+    tool: { label: "Job simulation — case queues", href: "/job-simulation" },
+  },
+  "fraud-operations": {
+    label: "Fraud Operations",
+    blurb:
+      "Fraud alert review, disputes and escalation — adjacent to AML, often the same team.",
+    tool: { label: "Alert sandbox", href: "/sandbox" },
+  },
+  "regulatory-compliance": {
+    label: "Regulatory Compliance",
+    blurb:
+      "Policy, regulatory reporting, exam support and non-FC compliance operations.",
+    tool: { label: "Filing guides", href: "/filing" },
+  },
+  "crypto-compliance": {
+    label: "Crypto / VASP Compliance",
+    blurb:
+      "Travel Rule, VASP obligations and on-chain investigations — the fastest-growing niche.",
+    tool: { label: "On-chain SQL + Reactor bench", href: "/sql" },
+  },
+};
+
+/** Which discipline each curated posting belongs to. */
+export const JOB_DISCIPLINE: Record<string, Discipline> = {
+  "barclays-fcs-chennai": "sanctions-screening",
+  "corpay-tm-chennai": "financial-crime-ops",
+  "corpay-jr-reg-chennai": "regulatory-compliance",
+  "sc-fcc-chennai": "financial-crime-ops",
+  "guidehouse-tm-chennai": "transaction-monitoring",
+  "accenture-kcc-chennai": "kyc-onboarding",
+  "ntt-data-banking-chennai": "transaction-monitoring",
+  "capgemini-tm-chennai": "transaction-monitoring",
+  "tcs-aml-chennai": "kyc-onboarding",
+  "wipro-aml-trainer": "transaction-monitoring",
+  "sundaram-aml-chennai": "transaction-monitoring",
+  "db-tm-bengaluru": "transaction-monitoring",
+  "jpm-gfcc-hyd": "transaction-monitoring",
+  "gs-fcc-hyd": "transaction-monitoring",
+  "cba-fcc-bengaluru": "financial-crime-ops",
+  "barclays-alert-gurgaon": "transaction-monitoring",
+  "modulr-fc-mumbai": "transaction-monitoring",
+  "bitfinex-tm-remote": "crypto-compliance",
+  "bitpay-fc-remote": "crypto-compliance",
+  "aml-rightsource-remote": "transaction-monitoring",
+  "aml-incubator-remote": "transaction-monitoring",
+  "zepz-fc-remote": "financial-crime-ops",
+  "tazapay-onboarding-chennai": "kyc-onboarding",
+  "infosys-kyc-walkin-chennai": "kyc-onboarding",
+  "hcl-aml-walkin-chennai": "kyc-onboarding",
+};
+
+export function disciplineOf(job: JobPost): Discipline {
+  return JOB_DISCIPLINE[job.id] ?? "transaction-monitoring";
+}

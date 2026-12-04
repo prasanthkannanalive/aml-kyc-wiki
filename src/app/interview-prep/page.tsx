@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { interviewSections } from "@/lib/content";
+import { interviewSections, type InterviewQA, type InterviewSection } from "@/lib/content";
+import { JOB_FEED, type JobPost } from "@/lib/job-feed";
 import InterviewBrowser from "@/components/InterviewBrowser";
 import QuizMode from "@/components/QuizMode";
 import MockInterview from "@/components/MockInterview";
@@ -12,7 +13,64 @@ export const metadata: Metadata = {
     "AML/KYC interview questions and crisp answers — money laundering, KYC/CDD, sanctions screening, reporting and transaction monitoring alerts.",
 };
 
-export default function InterviewPrepPage() {
+/** Build a question deck tailored to a specific job posting — bank questions
+ *  whose text matches the JD's keywords, plus questions synthesised from its
+ *  actual responsibilities. */
+function buildJobSections(job: JobPost): InterviewSection[] {
+  const terms = new Set<string>();
+  for (const w of job.watchFor) terms.add(w.toLowerCase());
+  for (const w of `${job.title} ${job.company}`.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+    terms.add(w);
+
+  const scored: { item: InterviewQA; section: InterviewSection; score: number }[] = [];
+  for (const s of interviewSections)
+    for (const i of s.items) {
+      const hay = `${i.q} ${i.a} ${s.title}`.toLowerCase();
+      let sc = 0;
+      for (const t of terms) if (hay.includes(t)) sc++;
+      if (sc > 0) scored.push({ item: i, section: s, score: sc });
+    }
+  scored.sort((a, b) => b.score - a.score);
+
+  const bySlug = new Map<string, InterviewQA[]>();
+  for (const p of scored.slice(0, 18)) {
+    const arr = bySlug.get(p.section.slug) ?? [];
+    arr.push(p.item);
+    bySlug.set(p.section.slug, arr);
+  }
+  const sections: InterviewSection[] = [];
+  for (const s of interviewSections) {
+    const items = bySlug.get(s.slug);
+    if (items?.length)
+      sections.push({ ...s, title: `${s.title} — relevant to ${job.company}` });
+  }
+
+  const roleItems: InterviewQA[] = job.responsibilities.slice(0, 4).map((r) => ({
+    q: `The ${job.title} JD at ${job.company} lists: "${r}". How would you handle it — walk me through your approach.`,
+    a: `Strong answers name the process, the control and the documentation: what you'd check first, which typology or regulation applies, how you'd escalate, and what you'd write in the case file. Rehearse this exact motion in the ${job.prep.label} (${job.prep.href}).`,
+    level: "L2",
+  }));
+  roleItems.push({
+    q: `Why ${job.company} — and why this ${job.title} role specifically?`,
+    a: `Anchor to the JD's own language: the team, the product, the regulatory scope. Then connect one concrete skill you've practised to a responsibility in the posting.`,
+  });
+  sections.unshift({
+    slug: "this-role",
+    title: `This role — ${job.company}`,
+    description: `Tailored to the ${job.title} posting.`,
+    items: roleItems,
+  });
+  return sections.length ? sections : interviewSections;
+}
+
+export default async function InterviewPrepPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ job?: string }>;
+}) {
+  const sp = await searchParams;
+  const job = sp.job ? JOB_FEED.find((j) => j.id === sp.job) : undefined;
+  const jobSections = job ? buildJobSections(job) : null;
   const count = interviewSections.reduce((n, s) => n + s.items.length, 0);
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
@@ -22,7 +80,46 @@ export default function InterviewPrepPage() {
         processes and distinctions interviewers actually probe. Search or tap a
         question to reveal the answer.
       </p>
-      <ViewTracker type="interview" id="all" />
+      <ViewTracker type="interview" id={job?.id ?? "all"} />
+
+      {/* per-role mock — arrives from a job-feed card */}
+      {job && jobSections && (
+        <section className="mt-8 rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Mock interview · tailored to this posting
+          </p>
+          <h2 className="mt-1 text-xl font-bold text-ink">
+            {job.title} — {job.company}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {job.location} · {job.expMin === job.expMax ? `${job.expMin}+ yrs` : `${job.expMin}–${job.expMax} yrs`} ·{" "}
+            {job.watchFor.slice(0, 4).join(" · ")}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3 text-[12px]">
+            <Link href={job.prep.href} className="font-medium text-emerald-400 hover:underline">
+              Drill this role: {job.prep.label} →
+            </Link>
+            <a href={job.source.url} target="_blank" rel="noreferrer" className="font-medium text-muted hover:text-ink">
+              Original posting ↗
+            </a>
+            <Link href="/careers" className="font-medium text-muted hover:text-ink">
+              ← All openings
+            </Link>
+          </div>
+          <div className="mt-6">
+            <MockInterview sections={jobSections} />
+          </div>
+          <div className="mt-6">
+            <InterviewBrowser sections={jobSections} />
+          </div>
+          <p className="mt-6 border-t border-line/60 pt-4 text-[11px] text-faint">
+            Deck built from {jobSections.reduce((n, s) => n + s.items.length, 0)}{" "}
+            questions — the bank items matching this JD&apos;s keywords plus
+            questions generated from its responsibilities. The full bank is
+            below.
+          </p>
+        </section>
+      )}
 
       {/* skill-gap checklist — the topics JDs ask for that Q&A alone won't cover */}
       <section className="mt-8 rounded-2xl border border-line bg-surface/60 p-5">

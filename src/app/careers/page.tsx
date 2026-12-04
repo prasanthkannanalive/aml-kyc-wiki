@@ -10,6 +10,12 @@ import CareerReadiness from "@/components/CareerReadiness";
 import CertificationGuide from "@/components/CertificationGuide";
 import JobFeed from "@/components/JobFeed";
 import ViewTracker from "@/components/ViewTracker";
+import {
+  DISCIPLINES,
+  JOB_FEED,
+  disciplineOf,
+  type Discipline,
+} from "@/lib/job-feed";
 
 export const metadata: Metadata = {
   title: "AML/KYC Careers — Roles, Requirements & Certifications",
@@ -18,7 +24,14 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function CareersPage() {
+export default async function CareersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ disc?: string }>;
+}) {
+  const sp = await searchParams;
+  const activeDisc =
+    sp.disc && sp.disc in DISCIPLINES ? (sp.disc as Discipline) : null;
   const user = await getSessionUser();
   const progress = user ? await getProgress(user.id) : {};
   const syncMeta = user ? await getSyncMeta(user.id) : null;
@@ -174,8 +187,54 @@ export default async function CareersPage() {
         </div>
       </section>
 
-      {/* live openings feed — curated real postings with dates + prep links */}
+      {/* compliance disciplines — the adjacent fields beyond the alert queue */}
       <section className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight">
+          Financial crime &amp; compliance — the disciplines
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          &ldquo;AML analyst&rdquo; is only one seat at the table. These are the
+          neighbouring disciplines employers hire for — each with its own JD
+          language, progression path and skills screen. Pick one to filter the
+          openings feed below.
+        </p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(Object.keys(DISCIPLINES) as Discipline[]).map((d) => {
+            const meta = DISCIPLINES[d];
+            const count = JOB_FEED.filter((j) => disciplineOf(j) === d).length;
+            const active = activeDisc === d;
+            return (
+              <Link
+                key={d}
+                href={`/careers?disc=${d}#open-roles`}
+                className={`group rounded-xl border p-4 transition-colors ${
+                  active
+                    ? "border-emerald-400/60 bg-emerald-400/10"
+                    : "border-line bg-surface/60 hover:border-emerald-400/30"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-ink group-hover:text-emerald-300">
+                    {meta.label}
+                  </h3>
+                  <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9px] font-bold text-faint">
+                    {count} open
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11.5px] leading-5 text-muted">
+                  {meta.blurb}
+                </p>
+                <p className="mt-2.5 text-[10.5px] font-medium text-emerald-400/90">
+                  Prep: {meta.tool.label} →
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* live openings feed — curated real postings with dates + prep links */}
+      <section id="open-roles" className="mt-12 scroll-mt-24">
         <h2 className="text-2xl font-bold tracking-tight">Open roles right now</h2>
         <p className="mt-1 text-sm text-muted">
           Curated from live postings — Chennai, other Indian hubs and remote.
@@ -184,12 +243,13 @@ export default async function CareersPage() {
           matches the JD. Filter by region, mode, type and experience.
         </p>
         <div className="mt-5">
-          <JobFeed />
+          <JobFeed initialDisc={activeDisc ?? undefined} />
         </div>
         <p className="mt-3 text-[11px] leading-5 text-faint">
-          This is a curated feed, not a live scrape — reqs open and close
-          daily. The portals section above is the always-on source; check the
-          original posting before applying, and walk-in dates move fast.
+          India reqs are hand-curated and verified against the source; the
+          remote layer above is pulled live from public job APIs. Req close
+          dates move fast — always confirm on the original posting, and
+          walk-in dates especially.
         </p>
       </section>
 

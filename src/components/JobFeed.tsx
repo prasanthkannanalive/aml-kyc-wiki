@@ -1,8 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { JOB_FEED, JOB_REGIONS, type JobPost } from "@/lib/job-feed";
+import {
+  DISCIPLINES,
+  JOB_FEED,
+  JOB_REGIONS,
+  disciplineOf,
+  type Discipline,
+  type JobPost,
+} from "@/lib/job-feed";
+
+interface LiveJob {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  postedAt: string;
+  source: "remotive" | "remoteok";
+  tags: string[];
+}
 
 const KIND_LABEL: Record<JobPost["kind"], string> = {
   portal: "Portal",
@@ -35,13 +53,24 @@ function daysBetween(a: string, b: string) {
   );
 }
 
-export default function JobFeed() {
+export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("All");
   const [mode, setMode] = useState<string>("All");
   const [kind, setKind] = useState<string>("All");
   const [exp, setExp] = useState<string>("All");
+  const [disc, setDisc] = useState<string>(
+    initialDisc && initialDisc in DISCIPLINES ? initialDisc : "All"
+  );
   const [open, setOpen] = useState<string | null>(null);
+  const [live, setLive] = useState<LiveJob[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/jobs")
+      .then((r) => r.json())
+      .then((d) => setLive(d.jobs ?? []))
+      .catch(() => setLive([]));
+  }, []);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -54,13 +83,14 @@ export default function JobFeed() {
       if (exp === "0-2" && !(j.expMin <= 2 && j.expMax <= 4)) return false;
       if (exp === "2-5" && !(j.expMin >= 1 && j.expMax <= 6)) return false;
       if (exp === "5+" && j.expMax < 5) return false;
+      if (disc !== "All" && disciplineOf(j) !== disc) return false;
       if (needle) {
         const hay = `${j.title} ${j.company} ${j.location} ${j.watchFor.join(" ")}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     }).sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-  }, [q, region, mode, kind, exp]);
+  }, [q, region, mode, kind, exp, disc]);
 
   const selectCls =
     "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-body outline-none focus:border-emerald-400/50";
@@ -95,6 +125,12 @@ export default function JobFeed() {
           <option value="direct">Direct</option>
           <option value="referral">Referral</option>
         </select>
+        <select value={disc} onChange={(e) => setDisc(e.target.value)} className={selectCls}>
+          <option value="All">All disciplines</option>
+          {(Object.keys(DISCIPLINES) as Discipline[]).map((d) => (
+            <option key={d} value={d}>{DISCIPLINES[d].label}</option>
+          ))}
+        </select>
         <select value={exp} onChange={(e) => setExp(e.target.value)} className={selectCls}>
           <option value="All">Any experience</option>
           <option value="0-2">0–2 yrs</option>
@@ -104,9 +140,49 @@ export default function JobFeed() {
       </div>
 
       <p className="mt-3 font-mono text-[11px] text-faint">
-        {jobs.length} open role{jobs.length === 1 ? "" : "s"} · sorted newest
-        first · verify on the source — reqs close fast
+        {jobs.length} curated role{jobs.length === 1 ? "" : "s"}
+        {live && live.length > 0 && ` · ${live.length} live remote`} · sorted
+        newest first · verify on the source — reqs close fast
       </p>
+
+      {/* live remote openings — fetched from public job APIs */}
+      {live && live.length > 0 && (
+        <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-4">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            ⚡ Live remote openings — pulled just now
+          </p>
+          <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
+            {live.slice(0, 12).map((j) => (
+              <li key={j.id}>
+                <a
+                  href={j.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex items-start gap-2.5 rounded-lg border border-line/60 bg-surface/50 px-3 py-2.5 transition-colors hover:border-emerald-400/40"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-semibold text-ink group-hover:text-emerald-300">
+                      {j.title}
+                    </span>
+                    <span className="block truncate text-[10.5px] text-muted">
+                      {j.company} · {j.location}
+                      {j.postedAt && ` · ${fmtDate(j.postedAt)}`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full border border-emerald-400/30 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-emerald-300">
+                    live
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2.5 text-[10px] text-faint">
+            Remote/global layer via Remotive + RemoteOK APIs — filtered to
+            AML/KYC/compliance keywords. India reqs are in the curated feed
+            below.
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 space-y-3">
         {jobs.map((j) => {
@@ -145,6 +221,9 @@ export default function JobFeed() {
                     </span>
                     <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-muted">
                       {j.workMode}
+                    </span>
+                    <span className="rounded-full border border-violet-400/30 bg-violet-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-violet-300">
+                      {DISCIPLINES[disciplineOf(j)].label}
                     </span>
                   </div>
                   <h3 className="mt-1.5 text-[15px] font-bold text-ink">{j.title}</h3>
@@ -200,6 +279,12 @@ export default function JobFeed() {
                 </a>
                 <Link href={j.prep.href} className="font-medium text-emerald-400 hover:underline">
                   Prep: {j.prep.label} →
+                </Link>
+                <Link
+                  href={`/interview-prep?job=${j.id}`}
+                  className="font-medium text-sky-300 hover:underline"
+                >
+                  Mock interview for this role →
                 </Link>
               </div>
             </article>
