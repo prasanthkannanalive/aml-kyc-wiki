@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
 import confetti from "canvas-confetti";
 import { generate } from "@/components/DataLab";
@@ -239,6 +239,66 @@ export default function SqlIde({
   /** tables created by CSV import — name → column list */
   const [importedCols, setImportedCols] = useState<Record<string, string[]>>({});
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /* resizable panes — curriculum width + results width, persisted */
+  const [paneW, setPaneW] = useState({ left: 330, right: 430 });
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("sqlide:pane-w");
+      if (raw) {
+        const p = JSON.parse(raw) as { left?: number; right?: number };
+        setPaneW({
+          left: Math.min(560, Math.max(240, p.left ?? 330)),
+          right: Math.min(620, Math.max(320, p.right ?? 430)),
+        });
+      }
+    } catch {}
+  }, []);
+  const persistPanes = (w: { left: number; right: number }) => {
+    try {
+      localStorage.setItem("sqlide:pane-w", JSON.stringify(w));
+    } catch {}
+  };
+  const dragPane =
+    (side: "left" | "right") => (e: ReactPointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = paneW[side];
+      let last = startW;
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX;
+        const w =
+          side === "left"
+            ? Math.min(560, Math.max(240, startW + dx))
+            : Math.min(620, Math.max(320, startW - dx));
+        last = w;
+        setPaneW((p) => ({ ...p, [side]: w }));
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        persistPanes(
+          side === "left"
+            ? { left: last, right: paneW.right }
+            : { left: paneW.left, right: last }
+        );
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    };
+  const resetPanes = () => {
+    setPaneW({ left: 330, right: 430 });
+    persistPanes({ left: 330, right: 430 });
+  };
+  const paneDivider = (side: "left" | "right") => (
+    <div
+      key={side}
+      onPointerDown={dragPane(side)}
+      onDoubleClick={resetPanes}
+      title="Drag to resize · double-click to reset"
+      className="hidden w-1.5 shrink-0 cursor-col-resize bg-white/[0.04] transition-colors hover:bg-emerald-400/40 lg:block"
+    />
+  );
   const [dLimit, setDLimit] = useState(50);
   /* optional WHERE filter */
   const [wCol, setWCol] = useState("");
@@ -958,7 +1018,15 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+      <div
+        className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
+        style={
+          {
+            "--sql-lw": `${paneW.left}px`,
+            "--sql-rw": `${paneW.right}px`,
+          } as CSSProperties
+        }
+      >
         {/* mobile/tablet pane slider — one pane at a time below lg */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d1322] px-3 py-2 lg:hidden">
           <button
@@ -999,7 +1067,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
         <aside
           className={`${
             pane === 0 ? "min-h-0 flex-1" : "hidden "
-          }w-full shrink-0 overflow-y-auto border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[330px] lg:flex-none lg:border-b-0 lg:border-r`}
+          }w-full shrink-0 overflow-y-auto border-b border-white/10 bg-[#0d1322] p-4 lg:block lg:w-[var(--sql-lw)] lg:flex-none lg:border-b-0 lg:border-r`}
         >
           {/* section header — mirrors the mockup's "SECTION n OF m" block */}
           <div className="rounded-lg border border-white/10 bg-[#090e1a] p-3">
@@ -1339,6 +1407,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             )}
           </div>
         </aside>
+        {paneDivider("left")}
 
         {/* ---------- center: editor ---------- */}
         <section
@@ -1709,12 +1778,13 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             </>
           )}
         </section>
+        {paneDivider("right")}
 
         {/* ---------- right: results ---------- */}
         <section
           className={`${
             pane === 2 ? "flex-1" : "hidden "
-          }flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-[#0b101c] lg:flex-none lg:w-[430px]`}
+          }flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-[#0b101c] lg:flex-none lg:w-[var(--sql-rw)]`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1322] px-4 py-2.5">
             <div className="flex items-center gap-2">
