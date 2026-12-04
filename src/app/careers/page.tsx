@@ -65,6 +65,114 @@ export default async function CareersPage() {
         />
       </div>
 
+      {/* where the jobs are posted — portals, boards, walk-ins */}
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight">
+          Where AML ops jobs actually get posted
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Alert-investigation roles rarely appear on generic job boards under
+          obvious names — they hide inside compliance, financial-crime and
+          banking-operations categories. These are the portals worth watching,
+          and how to catch walk-ins and drives.
+        </p>
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          {/* high-volume India portals */}
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              High-volume India portals
+            </p>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-body">
+              {[
+                ["Naukri.com", "https://www.naukri.com", "Largest India volume — search \"transaction monitoring\", \"AML analyst\", \"financial crime\", \"alert investigation\" + city."],
+                ["LinkedIn", "https://www.linkedin.com/jobs", "Set alerts for the exact JD title — \"Process Associate TMS\", \"TM Analyst\", \"Alert Management\" — and turn on #OpenToWork for recruiter inbound."],
+                ["Foundit (Monster India)", "https://www.foundit.in", "Same filters as Naukri; catches reqs the big two miss."],
+                ["Instahyre + Cutshort", "https://www.instahyre.com", "Compliance & risk roles at startups/fintechs — less noise, faster loops."],
+                ["TimesJobs + Shine", "https://www.timesjobs.com", "Backup volume; good for walk-in aggregations."],
+              ].map(([name, url, tip]) => (
+                <li key={name} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                  <span>
+                    <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:text-emerald-400">
+                      {name}
+                    </a>
+                    <span className="block text-xs leading-5 text-muted">{tip}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* niche + remote boards */}
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-sky-400">
+              Niche &amp; remote boards
+            </p>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-body">
+              {[
+                ["We Work Remotely + RemoteOK", "https://weworkremotely.com", "Fintech compliance roles — filter \"finance\" / \"compliance\"."],
+                ["CryptoJobsList + web3.career", "https://cryptojobslist.com", "VASP/crypto compliance — where blockchain-analytics skills pay off most."],
+                ["Wellfound (AngelList)", "https://wellfound.com", "Startup compliance hires — SAR drafting + TM rules at fintechs."],
+                ["AML RightSource + AML Incubator careers", "https://amlrightsource.com", "Entry-level remote investigator roles — some train from zero."],
+                ["Company career pages", "https://guidehouse.wd1.myworkdayjobs.com", "Guidehouse, NTT DATA, Capgemini, Accenture, TCS DLF, Genpact, Barclays, Deutsche, JPM, GS — follow each directly; agency reposts lag by days."],
+              ].map(([name, url, tip]) => (
+                <li key={name} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                  <span>
+                    <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:text-sky-400">
+                      {name}
+                    </a>
+                    <span className="block text-xs leading-5 text-muted">{tip}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* walk-ins, drives, referrals */}
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+              Walk-ins, drives &amp; referrals
+            </p>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-body">
+              {[
+                ["apna.co + Freshersworld", "https://apna.co", "Blue-collar-style app with ops/compliance walk-in drives — entry-level TM associate roles appear here first."],
+                ["College placement cells", "—", "Chennai clusters (SSN, Loyola, SRM, Anna University) get TCS/Accenture/Genpact/Guidehouse drive notifications before they hit portals."],
+                ["Staffing agencies", "https://www.randstad.in", "TeamLease, Quess, Randstad, Adecco, Teamware, MANITEC — banks outsource alert queues to these; they hire continuously."],
+                ["Employee referrals", "—", "The highest-conversion channel for bank FCC roles — message analysts on LinkedIn; most reqs never reach portals."],
+                ["IBPS / PSU notifications", "https://www.ibps.in", "SBI, BoB, Canara etc. hire compliance officers via IBPS/SO circulars — different track, worth monitoring."],
+              ].map(([name, url, tip]) => (
+                <li key={name} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+                  <span>
+                    {url === "—" ? (
+                      <span className="font-semibold text-ink">{name}</span>
+                    ) : (
+                      <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:text-amber-300">
+                        {name}
+                      </a>
+                    )}
+                    <span className="block text-xs leading-5 text-muted">{tip}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-4 text-xs leading-5 text-emerald-100/90">
+          <span className="font-semibold">Alert setup that works:</span> on
+          LinkedIn and Naukri, save searches for{" "}
+          <span className="font-mono">transaction monitoring</span>,{" "}
+          <span className="font-mono">alert investigation</span>,{" "}
+          <span className="font-mono">financial crime analyst</span> and{" "}
+          <span className="font-mono">AML associate</span> across Chennai,
+          Hyderabad, Bengaluru, Mumbai and Remote — fresh postings for this
+          role family appear daily, and early applicants get the interview.
+        </div>
+      </section>
+
       {/* decision chain */}
       <section className="mt-12">
         <h2 className="text-2xl font-bold tracking-tight">Who makes the final call</h2>
