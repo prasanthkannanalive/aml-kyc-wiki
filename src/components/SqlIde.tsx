@@ -236,6 +236,9 @@ export default function SqlIde({
   /* data explorer state */
   const [dTable, setDTable] = useState("transactions");
   const [dCols, setDCols] = useState<string[]>(TABLE_COLS.transactions);
+  /** tables created by CSV import — name → column list */
+  const [importedCols, setImportedCols] = useState<Record<string, string[]>>({});
+  const fileRef = useRef<HTMLInputElement>(null);
   const [dLimit, setDLimit] = useState(50);
   /* optional WHERE filter */
   const [wCol, setWCol] = useState("");
@@ -627,9 +630,14 @@ export default function SqlIde({
 
   /* ---------------- data explorer ---------------- */
 
+  const colsFor = (t: string) => importedCols[t] ?? TABLE_COLS[t] ?? [];
+  const dataTables = TABLES.concat(
+    Object.keys(importedCols).filter((t) => !(t in TABLE_COLS))
+  );
+
   const switchDataTable = (t: string) => {
     setDTable(t);
-    setDCols(TABLE_COLS[t]);
+    setDCols(colsFor(t));
     setWCol("");
     setWVal("");
     setWCol2("");
@@ -697,6 +705,130 @@ export default function SqlIde({
       setTab("editor");
     } catch (e) {
       const m = String(e).replace(/^Error:\s*/i, "");
+      setErr(m);
+      logFeed("err", m);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ---------------- CSV import — real data bridge ---------------- */
+
+  /** RFC-4180-ish CSV parser: quoted fields, "" escapes, embedded commas/newlines. */
+  const parseCsv = (text: string): string[][] => {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let field = "";
+    let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else inQ = false;
+        } else field += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ",") {
+        row.push(field);
+        field = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field);
+        field = "";
+        if (row.some((f) => f.trim() !== "")) rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    if (field !== "" || row.length) {
+      row.push(field);
+      if (row.some((f) => f.trim() !== "")) rows.push(row);
+    }
+    return rows;
+  };
+
+  const NUM_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
+  const cleanIdent = (s: string, fallback: string) => {
+    const v = s
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 40);
+    return /^[a-z_]/.test(v) ? v : `${fallback}_${v || "col"}`.slice(0, 40);
+  };
+
+  /** Load a CSV export (Dune, Cryo, TM extract…) as a queryable table. */
+  const importCsv = async (file: File) => {
+    const db = dbRef.current;
+    if (!db || !ready) {
+      setErr("Engine still loading — try the import again in a moment.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    try {
+      const rows = parseCsv(await file.text());
+      if (rows.length < 2)
+        throw new Error("CSV needs a header row plus at least one data row.");
+      const seen = new Map<string, number>();
+      const cols = rows[0].map((h, i) => {
+        let c = cleanIdent(h, `col${i + 1}`) || `col${i + 1}`;
+        const n = seen.get(c) ?? 0;
+        seen.set(c, n + 1);
+        return n ? `${c}_${n + 1}` : c;
+      });
+      const data = rows
+        .slice(1)
+        .filter((r) => r.some((c) => c.trim() !== ""))
+        .slice(0, 2000);
+      if (!data.length) throw new Error("No data rows found in the file.");
+      // per-column type: REAL only if every non-empty value is numeric
+      const types = cols.map((_, ci) => {
+        const vals = data
+          .map((r) => (r[ci] ?? "").trim())
+          .filter((v) => v !== "");
+        return vals.length && vals.every((v) => NUM_RE.test(v))
+          ? "REAL"
+          : "TEXT";
+      });
+      const tbl =
+        cleanIdent(file.name.replace(/\.[^.]+$/, ""), "imported") || "imported";
+      const qcol = (c: string) => `"${c}"`;
+      db.run(`DROP TABLE IF EXISTS "${tbl}"`);
+      db.run(
+        `CREATE TABLE "${tbl}" (${cols.map((c, i) => `${qcol(c)} ${types[i]}`).join(", ")})`
+      );
+      for (let i = 0; i < data.length; i += 100) {
+        const chunk = data.slice(i, i + 100);
+        const values = chunk
+          .map(
+            (r) =>
+              `(${cols
+                .map((_, ci) => {
+                  const v = (r[ci] ?? "").trim();
+                  if (v === "") return "NULL";
+                  if (types[ci] === "REAL" && NUM_RE.test(v)) return v;
+                  return `'${v.replace(/'/g, "''")}'`;
+                })
+                .join(",")})`
+          )
+          .join(",");
+        db.run(`INSERT INTO "${tbl}" (${cols.map(qcol).join(",")}) VALUES ${values}`);
+      }
+      setImportedCols((p) => ({ ...p, [tbl]: cols }));
+      setDTable(tbl);
+      setDCols(cols);
+      setSql(`SELECT * FROM "${tbl}" LIMIT 20`);
+      setTab("editor");
+      setResult(null);
+      logFeed(
+        "data",
+        `csv import: ${data.length} rows × ${cols.length} cols → table '${tbl}'`
+      );
+      confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
+    } catch (e) {
+      const m = `CSV import failed: ${String(e).replace(/^Error:\s*/i, "")}`;
       setErr(m);
       logFeed("err", m);
     } finally {
@@ -1379,12 +1511,45 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 </div>
               </div>
 
+              {/* real-data bridge — import a CSV export as a queryable table */}
+              <div className="rounded-lg border border-violet-400/25 bg-violet-400/5 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-violet-300">
+                      🌐 Real data — import a CSV export
+                    </p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                      Dune, Cryo or any TM extract loads as a table you can query —
+                      e.g. run structuring detection on actual chain transfers.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    disabled={!ready || busy}
+                    className="rounded-md border border-violet-400/40 bg-violet-400/10 px-3 py-1.5 text-[11px] font-bold text-violet-200 transition-colors hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy ? "Importing…" : "Import CSV"}
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void importCsv(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              </div>
+
               <div>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
                   1 · Pick a table
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {TABLES.map((t) => (
+                  {dataTables.map((t) => (
                     <button
                       key={t}
                       onClick={() => switchDataTable(t)}
@@ -1405,7 +1570,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   2 · Pick columns
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {TABLE_COLS[dTable].map((c) => {
+                  {colsFor(dTable).map((c) => {
                     const on = dCols.includes(c);
                     return (
                       <button
@@ -1458,7 +1623,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                         className="rounded-md border border-white/10 bg-[#0b111e] px-1.5 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
                       >
                         <option value="">column…</option>
-                        {TABLE_COLS[dTable].map((c) => (
+                        {colsFor(dTable).map((c) => (
                           <option key={c} value={c}>
                             {c}
                           </option>

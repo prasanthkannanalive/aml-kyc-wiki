@@ -3,6 +3,7 @@ import Link from "next/link";
 import { courses, leaderboard, totalChapters } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 import { getAllProgress, getAllStats, getChallengeBoard, getUsers } from "@/lib/db";
+import { sqlRank, sqlXpFromProgress } from "@/lib/sql-meta";
 import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
@@ -175,6 +176,24 @@ export default async function LeaderboardPage() {
     .sort((a, b) => b.streak - a.streak || b.week - a.week);
   const streakRows = streakAll.slice(0, 8);
 
+  /* ---------- SQL for AML/KYC analysts — ranked by track XP ---------- */
+  const sqlRows = Object.entries(progress)
+    .map(([uid, p]) => {
+      const xp = sqlXpFromProgress(p);
+      if (!xp) return null;
+      return {
+        uid,
+        name: nameFor.get(uid) ?? `Reader ${uid.slice(0, 6)}`,
+        xp,
+        rank: sqlRank(xp).label,
+        quests: Object.keys(p).filter((k) => k.startsWith("sqlpass:")).length,
+      };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+    .sort((a, b) => b.xp - a.xp)
+    .slice(0, 8);
+  const maxSqlXp = Math.max(1, ...sqlRows.map((r) => r.xp));
+
   /* ---------- explorer points — split by category ----------
      Learning: chapter reads ×5 · Completion: done marks ×15 ·
      Momentum: streak days ×3 + this-week events ×1 */
@@ -312,6 +331,66 @@ export default async function LeaderboardPage() {
                     </td>
                     <td className="px-5 py-4 text-right font-mono text-base font-bold text-ink">
                       {r.total}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* SQL for AML/KYC analysts — quest-map XP ranking */}
+      {sqlRows.length > 0 && (
+        <>
+          <h2 className="mt-12 text-2xl font-bold tracking-tight">
+            Top SQL Analysts
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Ranked by XP earned across the{" "}
+            <Link href="/sql" className="text-emerald-400 hover:underline">
+              SQL for AML/KYC track
+            </Link>{" "}
+            — lessons, investigation scenarios, resource quests and the capstone.
+          </p>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3.5 font-medium">#</th>
+                  <th className="px-5 py-3.5 font-medium">Analyst</th>
+                  <th className="hidden px-5 py-3.5 text-right font-medium sm:table-cell">Quests</th>
+                  <th className="w-40 px-5 py-3.5 font-medium">XP</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {sqlRows.map((r, i) => (
+                  <tr key={r.uid} className="transition-colors hover:bg-surface-2/50">
+                    <td className="px-5 py-4">
+                      <span className={`text-lg font-bold ${i < 3 ? "text-amber-300" : "text-faint"}`}>
+                        {i + 1}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={r.name} size={26} />
+                        <span>
+                          <span className="font-medium text-ink">{r.name}</span>
+                          <span className="block font-mono text-[10px] text-emerald-300/80">
+                            {r.rank}
+                          </span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="hidden px-5 py-4 text-right font-mono text-slate-300 sm:table-cell">
+                      {r.quests}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Bar pct={(r.xp / maxSqlXp) * 100} className="bg-gradient-to-r from-emerald-400 to-amber-300" />
+                    </td>
+                    <td className="px-5 py-4 text-right font-mono text-base font-bold text-ink">
+                      {r.xp}
                     </td>
                   </tr>
                 ))}
