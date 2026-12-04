@@ -49,6 +49,22 @@ const TIERS = [
     highlight: true,
   },
   {
+    name: "Sprint Pass",
+    price: "₹599",
+    period: "one-time · 30 days",
+    tagline: "For an active application or exam window",
+    cta: { label: "Start 30-day sprint", href: "#get-pro" },
+    features: [
+      "Everything in Pro for 30 days",
+      "Job simulation, sandbox & SAR writer",
+      "SQL IDE + cert mocks unlocked",
+      "No auto-renewal — access simply ends",
+      "Ideal before walk-ins & interviews",
+    ],
+    missing: [],
+    highlight: false,
+  },
+  {
     name: "Team",
     price: "₹4,999",
     period: "per seat / year",
@@ -71,6 +87,10 @@ const FAQ = [
   {
     q: "How do I pay for Pro?",
     a: "Pay securely via Razorpay — ₹999/month or ₹7,999/year. UPI, credit/debit cards, netbanking and wallets are all accepted, and Pro activates instantly when the payment succeeds. You can also redeem a one-time code if you have one.",
+  },
+  {
+    q: "What's the Sprint Pass?",
+    a: "A one-time ₹599 payment for 30 days of full Pro access — built for an active application window, upcoming interview or exam date. No subscription and no auto-renewal; access simply ends after 30 days.",
   },
   {
     q: "Can I cancel anytime?",
@@ -102,7 +122,7 @@ export default async function PricingPage() {
       </div>
       <ViewTracker type="search" id="pricing" />
 
-      <div className="mt-10 grid gap-5 md:grid-cols-3">
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {TIERS.map((t) => (
           <div
             key={t.name}

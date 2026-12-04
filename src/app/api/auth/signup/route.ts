@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, touchLogin } from "@/lib/db";
+import { createUser, getUserByEmail, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -30,6 +30,8 @@ export async function POST(req: NextRequest) {
       hash,
       passwordSet: true,
     });
+    // 7-day reverse trial — full Pro, no card; lapses to free automatically
+    await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
     await setSessionCookie(user.id);
     await touchLogin(user.id);
     return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name } });

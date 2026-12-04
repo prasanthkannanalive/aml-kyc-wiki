@@ -9,7 +9,7 @@ import {
 } from "@/lib/razorpay";
 import { setProUntil, setTeamPurchase, setUserPlan, upsertPayment } from "@/lib/db";
 
-const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
+const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999, sprint30: 599 };
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -101,6 +101,8 @@ export async function POST(req: Request) {
   if (orderPlan === "team") {
     const seats = Math.max(1, Math.floor(Number(order?.notes?.seats) || 5));
     await setTeamPurchase(user.id, seats);
+  } else if (orderPlan === "sprint30") {
+    await setProUntil(user.id, new Date(Date.now() + 30 * 864e5).toISOString());
   } else {
     await setUserPlan(user.id, "pro");
   }

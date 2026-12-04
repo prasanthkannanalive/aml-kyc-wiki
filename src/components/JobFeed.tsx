@@ -54,7 +54,30 @@ function daysBetween(a: string, b: string) {
 }
 
 const LS_KEY = "jobfeed:filters:v1";
+const TRACK_KEY = "jobtracker:v1";
 const PAGE_SIZE = 6;
+
+type TrackStage = "saved" | "applied" | "interviewing";
+const STAGE_ORDER: (TrackStage | null)[] = [null, "saved", "applied", "interviewing"];
+const STAGE_LABEL: Record<TrackStage, string> = {
+  saved: "Saved",
+  applied: "Applied",
+  interviewing: "Interviewing",
+};
+
+/** Auto-generated 7-day prep kit for a posting — the checklist a candidate
+ *  actually needs between "saved" and "interview". */
+function prepKitFor(j: JobPost): { day: string; label: string; href: string }[] {
+  const disc = DISCIPLINES[disciplineOf(j)];
+  const kit = [
+    { day: "Day 1–2", label: `Learn the discipline — ${disc.label}`, href: disc.tool.href },
+    { day: "Day 2–3", label: j.prep.label, href: j.prep.href },
+    { day: "Day 3–4", label: "Drill this role's questions", href: `/interview-prep?job=${j.id}` },
+    { day: "Day 4–5", label: "Certification mock for the credential", href: "/cert-mocks" },
+    { day: "Day 5–7", label: "Timed job simulation — full analyst shift", href: "/job-simulation" },
+  ];
+  return kit;
+}
 
 interface SavedFilters {
   q?: string;
@@ -74,8 +97,11 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
   const [disc, setDisc] = useState<string>("All");
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [kitOpen, setKitOpen] = useState<string | null>(null);
+  const [tracker, setTracker] = useState<Record<string, TrackStage>>({});
   const [live, setLive] = useState<LiveJob[] | null>(null);
   const loadedRef = useRef(false);
+  const trackerLoadedRef = useRef(false);
 
   // restore last-used filters once (initialDisc from ?disc= wins over saved)
   useEffect(() => {
@@ -105,6 +131,47 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
       );
     } catch {}
   }, [q, region, mode, kind, exp, disc]);
+
+  // restore saved-job tracker once
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(TRACK_KEY);
+      if (raw) setTracker(JSON.parse(raw) as Record<string, TrackStage>);
+    } catch {}
+    trackerLoadedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!trackerLoadedRef.current) return;
+    try {
+      localStorage.setItem(TRACK_KEY, JSON.stringify(tracker));
+    } catch {}
+  }, [tracker]);
+
+  const cycleStage = (id: string) => {
+    setTracker((t) => {
+      const cur = t[id] ?? null;
+      const next = STAGE_ORDER[(STAGE_ORDER.indexOf(cur) + 1) % STAGE_ORDER.length];
+      const nt = { ...t };
+      if (next) nt[id] = next;
+      else delete nt[id];
+      return nt;
+    });
+  };
+
+  // external filters — the careers role-diagnostic dispatches this event
+  useEffect(() => {
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<Record<string, string>>).detail ?? {};
+      if (d.exp) setExp(d.exp);
+      if (d.disc) setDisc(d.disc);
+      if (d.region) setRegion(d.region);
+      if (d.q !== undefined) setQ(d.q);
+      setShowAll(false);
+    };
+    window.addEventListener("jobfeed:filters", h);
+    return () => window.removeEventListener("jobfeed:filters", h);
+  }, []);
 
   useEffect(() => {
     fetch("/api/jobs")
@@ -222,6 +289,8 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
 
       <p className="mt-3 font-mono text-[11px] text-faint">
         {jobs.length} curated role{jobs.length === 1 ? "" : "s"}
+        {Object.keys(tracker).length > 0 &&
+          ` · ${Object.keys(tracker).length} tracked`}
         {live && live.length > 0 && ` · ${live.length} live remote`} · sorted
         newest first · verify on the source — reqs close fast
       </p>
@@ -349,6 +418,28 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                 </ul>
               )}
 
+              {/* 7-day prep kit — generated from the JD's discipline + prep link */}
+              <button
+                onClick={() => setKitOpen(kitOpen === j.id ? null : j.id)}
+                className="mt-2 ml-3 text-[11px] font-medium text-sky-300/90 hover:text-sky-300"
+              >
+                {kitOpen === j.id ? "Hide prep kit ▴" : "7-day prep kit ▾"}
+              </button>
+              {kitOpen === j.id && (
+                <ol className="mt-2 space-y-1.5 rounded-lg border border-sky-400/20 bg-sky-400/5 p-3">
+                  {prepKitFor(j).map((k) => (
+                    <li key={k.day + k.label} className="flex items-baseline gap-2 text-[12px]">
+                      <span className="w-14 shrink-0 font-mono text-[9px] font-bold uppercase tracking-wide text-sky-300">
+                        {k.day}
+                      </span>
+                      <Link href={k.href} className="text-body hover:text-emerald-300 hover:underline">
+                        {k.label} →
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/50 pt-2.5 text-[11px]">
                 <a
                   href={j.source.url}
@@ -367,6 +458,22 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                 >
                   Mock interview for this role →
                 </Link>
+                {/* application tracker — click cycles saved → applied → interviewing */}
+                <button
+                  onClick={() => cycleStage(j.id)}
+                  title="Click to advance: saved → applied → interviewing → clear"
+                  className={`ml-auto rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
+                    tracker[j.id] === "interviewing"
+                      ? "border-violet-400/60 bg-violet-400/15 text-violet-300"
+                      : tracker[j.id] === "applied"
+                        ? "border-sky-400/60 bg-sky-400/15 text-sky-300"
+                        : tracker[j.id] === "saved"
+                          ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-300"
+                          : "border-line text-faint hover:border-emerald-400/40 hover:text-emerald-300"
+                  }`}
+                >
+                  {tracker[j.id] ? `${STAGE_LABEL[tracker[j.id]]} ✓` : "+ Track"}
+                </button>
               </div>
             </article>
           );

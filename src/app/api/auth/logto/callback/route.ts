@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, touchLogin, updateUserName } from "@/lib/db";
+import { createUser, getUserByEmail, setProUntil, touchLogin, updateUserName } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { exchangeCode, logtoEnabled } from "@/lib/logto";
 
@@ -53,6 +53,8 @@ export async function GET(req: NextRequest) {
         salt,
         hash,
       });
+      // 7-day reverse trial — full Pro, no card; lapses to free automatically
+      await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
     } else if (
       user.name === email.split("@")[0] ||
       user.name.startsWith("logto.")

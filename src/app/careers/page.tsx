@@ -10,6 +10,7 @@ import CareerReadiness from "@/components/CareerReadiness";
 import CareerLadderTabs from "@/components/CareerLadderTabs";
 import CertificationGuide from "@/components/CertificationGuide";
 import JobFeed from "@/components/JobFeed";
+import RoleDiagnostic from "@/components/RoleDiagnostic";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -87,11 +88,14 @@ export default async function CareersPage({
       </nav>
 
       <section id="readiness" className="mt-8 scroll-mt-32">
-        <CareerReadiness
-          perCourse={perCourse}
-          loggedIn={!!user}
-          serverStats={syncMetaToStats(syncMeta)}
-        />
+        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+          <CareerReadiness
+            perCourse={perCourse}
+            loggedIn={!!user}
+            serverStats={syncMetaToStats(syncMeta)}
+          />
+          <RoleDiagnostic />
+        </div>
       </section>
 
       {/* where the jobs are posted — tucked behind a toggle */}
@@ -229,7 +233,11 @@ export default async function CareersPage({
           India reqs are hand-curated and verified against the source; the
           remote layer above is pulled live from public job APIs. Req close
           dates move fast — always confirm on the original posting, and
-          walk-in dates especially.
+          walk-in dates especially. Applying somewhere else?{" "}
+          <Link href="/jd-gap" className="font-medium text-emerald-400 hover:underline">
+            Paste the JD → instant skill-gap checklist
+          </Link>
+          .
         </p>
       </section>
 

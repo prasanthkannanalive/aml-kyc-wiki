@@ -191,6 +191,11 @@ export async function POST(req: Request) {
             target.id,
             Math.max(1, Math.floor(Number(seats) || 5))
           );
+        } else if (plan === "sprint30") {
+          await setProUntil(
+            target.id,
+            new Date(Date.now() + 30 * 864e5).toISOString()
+          );
         } else {
           await setUserPlan(target.id, "pro");
         }

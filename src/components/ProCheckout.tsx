@@ -126,6 +126,60 @@ export default function ProCheckout({
     }
   };
 
+  const paySprint = async () => {
+    if (payBusy) return;
+    setPayBusy("sprint30");
+    setPayMsg("");
+    try {
+      const res = await fetch("/api/razorpay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "sprint30" }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setPayMsg("Sign in first to buy the sprint pass.");
+        return;
+      }
+      if (!res.ok || !j?.orderId) {
+        setPayMsg(j?.error ?? "Checkout isn't available right now.");
+        return;
+      }
+      await loadCheckout();
+      const rzp = new window.Razorpay!({
+        key: j.keyId,
+        order_id: j.orderId,
+        name: "AML/KYC Wiki",
+        description: "30-Day Interview Sprint — one-time, no auto-renewal",
+        theme: { color: "#34d399" },
+        handler: async (resp: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const v = await fetch("/api/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(resp),
+          });
+          const vj = await v.json().catch(() => ({}));
+          if (v.ok && vj?.ok) {
+            setPaidOk(true);
+            setPayMsg("Payment successful — 30 days of Pro activated!");
+            router.refresh();
+          } else {
+            setPayMsg(vj?.error ?? "Payment received but activation failed — contact support.");
+          }
+        },
+        modal: { ondismiss: () => setPayBusy(null) },
+      });
+      rzp.open();
+    } catch (e) {
+      setPayMsg(e instanceof Error ? e.message : "Checkout failed.");
+      setPayBusy(null);
+    }
+  };
+
   const pay = async (plan: "monthly" | "yearly") => {
     if (payBusy) return;
     setPayBusy(plan);
@@ -224,6 +278,26 @@ export default function ProCheckout({
             : effPct > 0
               ? `Pay ${price(7999)} yearly →`
               : "Pay ₹7,999 yearly →"}
+        </button>
+      </div>
+
+      {/* one-time sprint pass — fixed 30 days, no auto-renewal */}
+      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-sky-400/30 bg-sky-400/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-bold text-ink">
+            30-Day Interview Sprint — ₹599 one-time
+          </p>
+          <p className="mt-0.5 text-[11.5px] leading-4 text-muted">
+            Full Pro access for 30 days — interview window or exam crunch.
+            No auto-renewal; access simply ends.
+          </p>
+        </div>
+        <button
+          onClick={paySprint}
+          disabled={!!payBusy}
+          className="inline-flex shrink-0 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-400/10 px-5 py-2.5 text-sm font-semibold text-sky-300 transition-colors hover:bg-sky-400/20 disabled:opacity-50"
+        >
+          {payBusy === "sprint30" ? "Opening checkout…" : "Start sprint — ₹599 →"}
         </button>
       </div>
       {payMsg && (
