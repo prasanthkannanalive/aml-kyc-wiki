@@ -8,6 +8,7 @@ import { listChapters } from "@/lib/chapters";
 import { careerRoles, certifications, decisionChain } from "@/lib/careers";
 import CareerReadiness from "@/components/CareerReadiness";
 import CertificationGuide from "@/components/CertificationGuide";
+import JobFeed from "@/components/JobFeed";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -171,6 +172,25 @@ export default async function CareersPage() {
           Hyderabad, Bengaluru, Mumbai and Remote — fresh postings for this
           role family appear daily, and early applicants get the interview.
         </div>
+      </section>
+
+      {/* live openings feed — curated real postings with dates + prep links */}
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight">Open roles right now</h2>
+        <p className="mt-1 text-sm text-muted">
+          Curated from live postings — Chennai, other Indian hubs and remote.
+          Every card shows the post date and application window, the actual
+          roles &amp; responsibilities, and a prep link into the tool that
+          matches the JD. Filter by region, mode, type and experience.
+        </p>
+        <div className="mt-5">
+          <JobFeed />
+        </div>
+        <p className="mt-3 text-[11px] leading-5 text-faint">
+          This is a curated feed, not a live scrape — reqs open and close
+          daily. The portals section above is the always-on source; check the
+          original posting before applying, and walk-in dates move fast.
+        </p>
       </section>
 
       {/* decision chain */}

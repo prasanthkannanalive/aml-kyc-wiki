@@ -1,0 +1,217 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { JOB_FEED, JOB_REGIONS, type JobPost } from "@/lib/job-feed";
+
+const KIND_LABEL: Record<JobPost["kind"], string> = {
+  portal: "Portal",
+  walkin: "Walk-in",
+  drive: "Drive",
+  direct: "Direct",
+  referral: "Referral",
+};
+
+const KIND_STYLE: Record<JobPost["kind"], string> = {
+  portal: "border-line text-muted",
+  walkin: "border-amber-300/40 bg-amber-300/10 text-amber-300",
+  drive: "border-amber-300/40 bg-amber-300/10 text-amber-300",
+  direct: "border-sky-400/40 bg-sky-400/10 text-sky-300",
+  referral: "border-violet-400/40 bg-violet-400/10 text-violet-300",
+};
+
+function fmtDate(iso: string) {
+  return new Date(iso + "T00:00:00").toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function daysBetween(a: string, b: string) {
+  return Math.round(
+    (new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime()) /
+      864e5
+  );
+}
+
+export default function JobFeed() {
+  const [q, setQ] = useState("");
+  const [region, setRegion] = useState<string>("All");
+  const [mode, setMode] = useState<string>("All");
+  const [kind, setKind] = useState<string>("All");
+  const [exp, setExp] = useState<string>("All");
+  const [open, setOpen] = useState<string | null>(null);
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const jobs = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return JOB_FEED.filter((j) => {
+      if (region !== "All" && j.region !== region) return false;
+      if (mode !== "All" && j.workMode !== mode) return false;
+      if (kind !== "All" && j.kind !== kind) return false;
+      if (exp === "0-2" && !(j.expMin <= 2 && j.expMax <= 4)) return false;
+      if (exp === "2-5" && !(j.expMin >= 1 && j.expMax <= 6)) return false;
+      if (exp === "5+" && j.expMax < 5) return false;
+      if (needle) {
+        const hay = `${j.title} ${j.company} ${j.location} ${j.watchFor.join(" ")}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    }).sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+  }, [q, region, mode, kind, exp]);
+
+  const selectCls =
+    "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-body outline-none focus:border-emerald-400/50";
+
+  return (
+    <div>
+      {/* filter bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search title, company, skill…"
+          className="min-w-44 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-[12px] text-ink outline-none placeholder:text-faint focus:border-emerald-400/50"
+        />
+        <select value={region} onChange={(e) => setRegion(e.target.value)} className={selectCls}>
+          <option value="All">All regions</option>
+          {JOB_REGIONS.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+        <select value={mode} onChange={(e) => setMode(e.target.value)} className={selectCls}>
+          <option value="All">Any mode</option>
+          <option value="Onsite">Onsite</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Remote">Remote</option>
+        </select>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className={selectCls}>
+          <option value="All">Any type</option>
+          <option value="portal">Portal</option>
+          <option value="walkin">Walk-in</option>
+          <option value="drive">Drive</option>
+          <option value="direct">Direct</option>
+          <option value="referral">Referral</option>
+        </select>
+        <select value={exp} onChange={(e) => setExp(e.target.value)} className={selectCls}>
+          <option value="All">Any experience</option>
+          <option value="0-2">0–2 yrs</option>
+          <option value="2-5">2–5 yrs</option>
+          <option value="5+">5+ yrs</option>
+        </select>
+      </div>
+
+      <p className="mt-3 font-mono text-[11px] text-faint">
+        {jobs.length} open role{jobs.length === 1 ? "" : "s"} · sorted newest
+        first · verify on the source — reqs close fast
+      </p>
+
+      <div className="mt-3 space-y-3">
+        {jobs.map((j) => {
+          const isNew = daysBetween(j.postedAt, today) <= 7;
+          const closed = j.lastDate ? j.lastDate < today : false;
+          const daysLeft = j.lastDate ? daysBetween(today, j.lastDate) : null;
+          const expLabel =
+            j.expMin === j.expMax ? `${j.expMin}+ yrs` : `${j.expMin}–${j.expMax} yrs`;
+          return (
+            <article
+              key={j.id}
+              className={`rounded-xl border bg-surface/60 p-4 transition-colors ${
+                closed ? "border-line opacity-60" : "border-line hover:border-emerald-400/30"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {isNew && !closed && (
+                      <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+                        New
+                      </span>
+                    )}
+                    {closed && (
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-faint">
+                        Closed
+                      </span>
+                    )}
+                    {daysLeft !== null && !closed && daysLeft <= 7 && (
+                      <span className="rounded-full bg-rose-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-rose-300">
+                        {daysLeft === 0 ? "Last day" : `${daysLeft}d left`}
+                      </span>
+                    )}
+                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${KIND_STYLE[j.kind]}`}>
+                      {KIND_LABEL[j.kind]}
+                    </span>
+                    <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-muted">
+                      {j.workMode}
+                    </span>
+                  </div>
+                  <h3 className="mt-1.5 text-[15px] font-bold text-ink">{j.title}</h3>
+                  <p className="text-[12px] text-muted">
+                    {j.company} · {j.location}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right font-mono text-[10px] leading-4 text-faint">
+                  <p>posted {fmtDate(j.postedAt)}</p>
+                  {j.lastDate && (
+                    <p className={closed ? "text-faint" : "text-amber-300/90"}>
+                      {closed ? `closed ${fmtDate(j.lastDate)}` : `apply by ${fmtDate(j.lastDate)}`}
+                    </p>
+                  )}
+                  <p>{expLabel}</p>
+                  {j.salary && <p className="text-sky-300/80">{j.salary}</p>}
+                </div>
+              </div>
+
+              {/* responsibilities — expandable */}
+              <button
+                onClick={() => setOpen(open === j.id ? null : j.id)}
+                className="mt-2 text-[11px] font-medium text-emerald-400/90 hover:text-emerald-300"
+              >
+                {open === j.id ? "Hide responsibilities ▴" : "Roles & responsibilities ▾"}
+              </button>
+              {open === j.id && (
+                <ul className="mt-2 space-y-1 rounded-lg border border-line/60 bg-surface-2/40 p-3">
+                  {j.responsibilities.map((r) => (
+                    <li key={r} className="flex gap-2 text-[12px] leading-5 text-body">
+                      <span className="text-emerald-400">▸</span>
+                      {r}
+                    </li>
+                  ))}
+                  <li className="flex flex-wrap gap-1.5 pt-1.5">
+                    {j.watchFor.map((w) => (
+                      <code key={w} className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[9px] text-sky-300/90">
+                        {w}
+                      </code>
+                    ))}
+                  </li>
+                </ul>
+              )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/50 pt-2.5 text-[11px]">
+                <a
+                  href={j.source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-ink hover:text-emerald-400"
+                >
+                  {j.source.label} ↗
+                </a>
+                <Link href={j.prep.href} className="font-medium text-emerald-400 hover:underline">
+                  Prep: {j.prep.label} →
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+        {jobs.length === 0 && (
+          <p className="rounded-xl border border-line bg-surface/40 p-6 text-center text-sm text-muted">
+            No openings match those filters — try widening the region or
+            experience band.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
