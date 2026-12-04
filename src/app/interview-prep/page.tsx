@@ -136,6 +136,79 @@ export default function InterviewPrepPage() {
         </div>
       </section>
 
+      {/* skills → practice map: every JD keyword, and where to prove it */}
+      <section className="mt-8 rounded-2xl border border-line bg-surface/60 p-5">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
+          Skills JDs ask for — prove them here
+        </p>
+        <h2 className="mt-1 text-lg font-bold text-ink">
+          Turn keywords into evidence
+        </h2>
+        <p className="mt-1 text-xs leading-5 text-muted">
+          Interviewers don&apos;t want vocabulary — they want proof you&apos;ve
+          done the work. Each skill below maps to hands-on practice on this
+          site, so your answers can cite real investigations, not just theory.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              skill: "OFAC / Sanctions Screening",
+              how: "Trace funds touching SDN-listed entities in the Reactor bench and chain scenarios — know the difference between a sanctions hit and a fuzzy name match.",
+              href: "/sql",
+              cta: "Investigate sanctions cases →",
+            },
+            {
+              skill: "AML / BSA Compliance",
+              how: "Ground every technical answer in the regulatory frame — filing guides and jurisdiction rules show you know what the alert is actually for.",
+              href: "/filing",
+              cta: "Filing guides →",
+            },
+            {
+              skill: "Alert Review & Investigation",
+              how: "Work the TM feed drill and alert-queue scenarios end-to-end — flag, query, verdict, document — exactly like a tier-2 queue.",
+              href: "/sql",
+              cta: "Run an alert shift →",
+            },
+            {
+              skill: "Negative News / Adverse Media",
+              how: "Screening isn&apos;t just lists — adverse media is where context lives. Read how typologies and cases connect entity risk to real-world events.",
+              href: "/typologies",
+              cta: "Study typologies →",
+            },
+            {
+              skill: "False Positive & True Match Analysis",
+              how: "Every scenario ends in a TP/FP verdict — practice the discipline of closing false positives cleanly and escalating true matches with SAR-ready docs.",
+              href: "/sql/ide",
+              cta: "File verdicts in the IDE →",
+            },
+            {
+              skill: "Research & Analytical Skills",
+              how: "The SQL IDE is the proof — write the queries a real analyst would, export the evidence, and narrate your reasoning like a case file.",
+              href: "/sql/ide",
+              cta: "Open the IDE →",
+            },
+          ].map((s) => (
+            <div
+              key={s.skill}
+              className="flex flex-col rounded-xl border border-line bg-surface/40 p-4"
+            >
+              <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-400">
+                {s.skill}
+              </p>
+              <p className="mt-1.5 flex-1 text-xs leading-5 text-muted">
+                {s.how}
+              </p>
+              <Link
+                href={s.href}
+                className="mt-2 inline-block text-[11px] font-medium text-emerald-400 hover:underline"
+              >
+                {s.cta}
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <div className="mt-8">
         <QuizMode sections={interviewSections} />
       </div>
