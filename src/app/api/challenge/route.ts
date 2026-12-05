@@ -3,8 +3,10 @@ import { getChallengeBoard, submitChallenge } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { CHALLENGE_QUESTIONS_PER_DAY } from "@/lib/challenge";
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_RE = /^(\d{4}-\d{2}-\d{2}|sprint-\d{4}-W\d{2})$/;
 const ANON_KEY_RE = /^a:[a-zA-Z0-9-]{8,64}$/;
+const maxScore = (day: string) =>
+  day.startsWith("sprint-") ? 10 : CHALLENGE_QUESTIONS_PER_DAY;
 
 function bad() {
   return NextResponse.json({ ok: false }, { status: 400 });
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
       typeof score !== "number" ||
       !Number.isInteger(score) ||
       score < 0 ||
-      score > CHALLENGE_QUESTIONS_PER_DAY
+      score > maxScore(day)
     ) {
       return bad();
     }

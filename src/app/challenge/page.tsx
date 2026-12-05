@@ -29,7 +29,10 @@ export default function ChallengePage() {
           Every day at midnight UTC a fresh set of five AML scenarios drops —
           alert dispositions, typology calls and regulatory dates. Same
           questions for everyone on Earth; submit your score and take your
-          place on today&apos;s leaderboard.
+          place on today&apos;s leaderboard.{" "}
+          <a href="/sprint" className="font-medium text-emerald-400 hover:underline">
+            Want the bigger weekly sprint? 10 calls, one weekly board →
+          </a>
         </p>
 
         <div className="mt-8 rounded-2xl border border-line bg-surface/40 p-6">

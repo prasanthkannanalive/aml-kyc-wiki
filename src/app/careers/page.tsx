@@ -237,6 +237,14 @@ export default async function CareersPage({
           <Link href="/jd-gap" className="font-medium text-emerald-400 hover:underline">
             Paste the JD → instant skill-gap checklist
           </Link>
+          {" · "}
+          <Link href="/resume-check" className="font-medium text-emerald-400 hover:underline">
+            ATS-check your resume →
+          </Link>
+          {" · "}
+          <Link href="/sprint" className="font-medium text-emerald-400 hover:underline">
+            Prove speed on the weekly triage sprint →
+          </Link>
           .
         </p>
       </section>

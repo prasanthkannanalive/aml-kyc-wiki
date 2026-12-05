@@ -7,11 +7,36 @@ import { buildPortfolio } from "@/lib/portfolio";
 import PortfolioShare from "@/components/PortfolioShare";
 import ViewTracker from "@/components/ViewTracker";
 
-export const metadata: Metadata = {
-  title: "Proof-of-Work Portfolio — AML/KYC Wiki",
-  description:
-    "Verified practice record — SQL/alert-investigation rank, chapters completed, quiz accuracy and streaks on AML/KYC Wiki.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ u?: string }>;
+}): Promise<Metadata> {
+  const { u } = await searchParams;
+  const base: Metadata = {
+    title: "Proof-of-Work Portfolio — AML/KYC Wiki",
+    description:
+      "Verified practice record — SQL/alert-investigation rank, chapters completed, quiz accuracy and streaks on AML/KYC Wiki.",
+  };
+  if (!u) return base;
+  const target = await getUserById(u).catch(() => null);
+  if (!target) return base;
+  const name = target.name || "AML/KYC Analyst";
+  return {
+    ...base,
+    title: `${name} — AML/KYC Portfolio`,
+    openGraph: {
+      title: `${name} — verified AML/KYC practice record`,
+      description:
+        "SQL rank, quests, chapters and quiz accuracy — server-verified proof of work on AML/KYC Wiki.",
+      images: [`/api/og/portfolio/${u}`],
+    },
+    twitter: {
+      card: "summary_large_image",
+      images: [`/api/og/portfolio/${u}`],
+    },
+  };
+}
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
