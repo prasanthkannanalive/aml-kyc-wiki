@@ -41,6 +41,7 @@ export default async function Header() {
         { href: "/job-simulation", label: L("nav.simulation") },
         { href: "/arcade", label: L("nav.arcade") },
         { href: "/challenge", label: L("challenge") },
+        { href: "/sprint", label: "Weekly Sprint" },
       ],
     },
     {
@@ -51,6 +52,9 @@ export default async function Header() {
         { href: "/stack", label: L("nav.stack") },
         { href: "/interview-prep", label: L("nav.interview") },
         { href: "/careers", label: L("nav.careers") },
+        { href: "/jd-gap", label: "JD Gap Analyzer" },
+        { href: "/resume-check", label: "Resume Check" },
+        { href: "/portfolio", label: "Portfolio" },
         { href: "/resources", label: L("nav.resources") },
         { href: "/leaderboard", label: L("nav.leaderboard") },
         { href: "/teams", label: "Teams" },
