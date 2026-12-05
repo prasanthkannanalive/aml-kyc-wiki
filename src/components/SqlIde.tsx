@@ -23,6 +23,11 @@ function getSql() {
   return SQL_PROMISE;
 }
 
+/** Drop the cached init promise so a retry re-fetches the WASM bundle. */
+function resetSqlEngine() {
+  SQL_PROMISE = null;
+}
+
 const fmtTs = (ms: number) =>
   new Date(ms).toISOString().slice(0, 16).replace("T", " ");
 
@@ -395,6 +400,11 @@ export default function SqlIde({
   const [sessionDoneLessons, setSessionDoneLessons] = useState<Set<string>>(new Set());
   const [sessionDoneChallenges, setSessionDoneChallenges] = useState<Set<string>>(new Set());
   const [showHint, setShowHint] = useState(false);
+  /** set once the learner hits Run — unlocks the solution reveal and
+   *  quiets live syntax noise until then */
+  const [hasRun, setHasRun] = useState(false);
+  /** lesson-complete celebration → signup/Pro modal (free users) */
+  const [celebrate, setCelebrate] = useState<string | null>(null);
   const [showModel, setShowModel] = useState(true);
   const [showGuide, setShowGuide] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -533,8 +543,29 @@ export default function SqlIde({
 
   /* ---------------- engine bootstrap ---------------- */
 
+  const [engineNonce, setEngineNonce] = useState(0);
+  const [engineSlow, setEngineSlow] = useState(false);
+
+  const reloadEngine = () => {
+    dbRef.current?.close();
+    dbRef.current = null;
+    setReady(false);
+    setDbErr("");
+    setEngineSlow(false);
+    resetSqlEngine();
+    setEngineNonce((n) => n + 1);
+  };
+
+  useEffect(() => {
+    // if the WASM bundle hangs, surface a reload affordance after 12s
+    const t = setTimeout(() => setEngineSlow(true), 12000);
+    return () => clearTimeout(t);
+  }, [engineNonce]);
+
   useEffect(() => {
     let dead = false;
+    setReady(false);
+    setDbErr("");
     (async () => {
       try {
         const SQL = await getSql();
@@ -599,7 +630,7 @@ export default function SqlIde({
     return () => {
       dead = true;
     };
-  }, []);
+  }, [engineNonce]);
 
   /* ---------------- selection / step helpers ---------------- */
 
@@ -626,6 +657,7 @@ export default function SqlIde({
     setIsPlan(false);
     setSyntaxErr("");
     setCaseOutcome(null);
+    setHasRun(false);
   };
 
   const gotoStep = (i: number) => {
@@ -650,6 +682,18 @@ export default function SqlIde({
       confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
       setToast(`🎉 ${lesson.title} complete · +100 XP`);
       setTimeout(() => setToast(null), 3200);
+      // free users get the conversion moment once per lesson
+      if (!pro) {
+        try {
+          const k = `sqlide:celebrated:${lesson.id}`;
+          if (!localStorage.getItem(k)) {
+            localStorage.setItem(k, "1");
+            setCelebrate(lesson.title);
+          }
+        } catch {
+          setCelebrate(lesson.title);
+        }
+      }
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -694,11 +738,13 @@ export default function SqlIde({
           });
         }
       } catch {
-        setLive({ err: "Syntax or runtime error — check the query." });
+        // mid-typing SQL is usually incomplete — don't flash errors until
+        // the learner has explicitly run the query at least once
+        setLive(hasRun ? { err: "Syntax or runtime error — check the query." } : null);
       }
     }, 450);
     return () => clearTimeout(t);
-  }, [sql, sel, ready, step]);
+  }, [sql, sel, ready, step, hasRun]);
 
   /* ---------------- realtime syntax check (EXPLAIN — never executes) ---------------- */
 
@@ -741,6 +787,7 @@ export default function SqlIde({
     }
     if (busy) return;
     setBusy(true);
+    setHasRun(true);
     setErr("");
     setVerdict("idle");
     setResult(null);
@@ -1080,6 +1127,9 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
   /* ---------------- render ---------------- */
 
   const totalItems = SQL_LESSONS.length + SQL_CHALLENGES.length;
+  // Free preview = lesson 1 only; the counter should reflect what the
+  // current plan can actually complete, not the full catalogue.
+  const accessibleItems = pro ? totalItems : 1;
   const doneCount =
     SQL_LESSONS.filter((l) => isLessonDone(l.id)).length +
     SQL_CHALLENGES.filter((c) => isChallengeDone(c.id)).length;
@@ -1116,18 +1166,30 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               FREE PREVIEW
             </span>
           )}
-          <div className="flex items-center gap-1" title="Hands-on items completed">
-            {Array.from({ length: totalItems }).map((_, i) => (
+          <div
+            className="flex items-center gap-1"
+            title={
+              pro
+                ? "Hands-on items completed"
+                : "Free preview — Pro unlocks all lessons & scenarios"
+            }
+          >
+            {Array.from({ length: accessibleItems }).map((_, i) => (
               <span
                 key={i}
                 className={`h-1.5 w-5 rounded-full ${
-                  i < doneCount ? "bg-emerald-500" : "bg-slate-700"
+                  i < Math.min(doneCount, accessibleItems)
+                    ? "bg-emerald-500"
+                    : "bg-slate-700"
                 }`}
               />
             ))}
           </div>
           <span className="font-mono text-[10px] text-slate-500">
-            {doneCount}/{totalItems}
+            {Math.min(doneCount, accessibleItems)}/{accessibleItems}
+            {!pro && (
+              <span className="text-slate-600"> · Pro: {totalItems}</span>
+            )}
           </span>
           <button
             onClick={() => setShowGuide(true)}
@@ -1416,35 +1478,8 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 )}
 
 
-                {/* prev / next nav */}
-                <div className="mt-3 flex items-center justify-between">
-                  <button
-                    onClick={() => gotoStep(Math.max(0, sel.step - 1))}
-                    disabled={sel.step === 0}
-                    className="text-[11px] text-slate-400 transition-colors hover:text-slate-200 disabled:opacity-30"
-                  >
-                    ← Prev checkpoint
-                  </button>
-                  {sel.step + 1 < lesson.steps.length ? (
-                    <button
-                      onClick={() => gotoStep(sel.step + 1)}
-                      className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-500"
-                    >
-                      Next checkpoint →
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() =>
-                        sel.idx + 1 < SQL_LESSONS.length &&
-                        pick({ kind: "lesson", idx: sel.idx + 1, step: 0 })
-                      }
-                      disabled={sel.idx + 1 >= SQL_LESSONS.length}
-                      className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-30"
-                    >
-                      Next lesson →
-                    </button>
-                  )}
-                </div>
+                {/* checkpoint navigation lives in the stepper at the foot of
+                    the results pane — no duplicate controls here */}
               </div>
             )}
 
@@ -2135,7 +2170,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
 
           {/* status card */}
           <div className="border-t border-white/10 bg-[#0a0f1c] p-4">
-            {sel.kind === "lesson" && step && (
+            {sel.kind === "lesson" && lesson && step && (
               <div className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
                   Expected result — step {sel.step + 1} of{" "}
@@ -2206,9 +2241,19 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   <p className="text-[11px] text-slate-500">{live.hint}</p>
                 )}
                 {live?.goal ? (
-                  <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] font-medium text-emerald-300">
-                    ✓ Goal matched — hit &quot;Complete step&quot; below the editor.
-                  </p>
+                  <div className="rounded-md border border-emerald-500/40 bg-emerald-500/15 p-2.5">
+                    <p className="text-[11px] font-bold text-emerald-300">
+                      ✓ Checkpoint {sel.step + 1}/{lesson.steps.length} passed!
+                    </p>
+                    <button
+                      onClick={completeStep}
+                      className="mt-1.5 rounded-md bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+                    >
+                      {sel.step + 1 < lesson.steps.length
+                        ? "Continue to next checkpoint →"
+                        : "Finish lesson →"}
+                    </button>
+                  </div>
                 ) : (
                   <p className="text-[11px] text-slate-500">
                     Live-checking your query as you type…
@@ -2227,8 +2272,10 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     💡 {step.hint}
                   </p>
                 )}
-                {/* Get Unstuck — last resort: reveal the reference query */}
-                {step.referenceSql && (
+                {/* Get Unstuck — last resort: reveal the reference query.
+                    Hidden until the learner asks for a hint or has run at
+                    least one query, so it can't be clicked as a shortcut. */}
+                {step.referenceSql && (showHint || hasRun) && (
                   <button
                     onClick={() => {
                       setSql(step.referenceSql!);
@@ -2406,7 +2453,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
                 Checkpoints · step {sel.step + 1}/{lesson.steps.length}
               </p>
-              <ol className="mt-2 space-y-2">
+              <ol className="mt-2 list-none space-y-2">
                   {lesson.steps.map((s, i) => {
                     const d = doneSteps.has(`${lesson.id}:${i}`);
                     const current = i === sel.step;
@@ -2502,15 +2549,73 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
       </div>
 
       {!ready && !dbErr && (
-        <p className="flex items-center justify-center gap-2 border-t border-white/10 bg-[#0a0f1a] px-4 py-1.5 text-center font-mono text-[10px] text-slate-500">
+        <div className="flex items-center justify-center gap-3 border-t border-white/10 bg-[#0a0f1a] px-4 py-1.5 text-center font-mono text-[10px] text-slate-500">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
           SQLite engine loading — you can keep typing
-        </p>
+          {engineSlow && (
+            <button
+              onClick={reloadEngine}
+              className="rounded border border-white/15 px-1.5 py-0.5 text-[9px] text-slate-400 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+              title="Re-fetch the SQL engine"
+            >
+              Reload engine
+            </button>
+          )}
+        </div>
       )}
       {dbErr && (
-        <p className="border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-rose-400">
-          SQL engine failed to load: {dbErr}
-        </p>
+        <div className="flex items-center justify-center gap-3 border-t border-white/10 bg-[#0a0f1a] px-4 py-3 text-center text-xs text-rose-400">
+          <span>SQL engine failed to load: {dbErr}</span>
+          <button
+            onClick={reloadEngine}
+            className="rounded-md border border-rose-400/40 bg-rose-400/10 px-2.5 py-1 text-[10px] font-semibold text-rose-300 transition-colors hover:bg-rose-400/20"
+          >
+            Reload SQL Engine
+          </button>
+        </div>
+      )}
+
+      {/* lesson-complete conversion modal — free users only, once per lesson */}
+      {celebrate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setCelebrate(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-emerald-400/40 bg-[#0d1322] p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-3xl">🎉</p>
+            <h3 className="mt-2 text-lg font-bold text-slate-100">
+              You mastered {celebrate}!
+            </h3>
+            <p className="mt-2 text-[12px] leading-5 text-slate-400">
+              Create a free account to save your XP and progress across
+              devices — or unlock the rest of the SQL track and 15 real AML
+              alert scenarios with Pro.
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <a
+                href="/signup"
+                className="rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-bold text-zinc-950 transition-colors hover:bg-emerald-300"
+              >
+                Create free account →
+              </a>
+              <a
+                href="/pricing"
+                className="rounded-lg border border-emerald-400/40 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+              >
+                Unlock all lessons + AML scenarios — Pro
+              </a>
+              <button
+                onClick={() => setCelebrate(null)}
+                className="mt-1 text-[11px] text-slate-500 transition-colors hover:text-slate-300"
+              >
+                Keep practicing free
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* XP / completion toast */}
@@ -2553,7 +2658,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
                   The loop — every lesson & scenario follows this
                 </h3>
-                <ol className="mt-2 space-y-2">
+                <ol className="mt-2 list-none space-y-2">
                   {[
                     ["Pick a mission", "Left pane: Lessons are guided checkpoints; Scenarios are alert investigations; Scratchpad is free exploration."],
                     ["Read the goal", "Each checkpoint states its objective. In the Results pane, open the Model result table to see the exact expected output before you write anything."],
@@ -2579,7 +2684,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                 <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-rose-300">
                   Scenario flow — real TM work
                 </h3>
-                <ol className="mt-2 space-y-2">
+                <ol className="mt-2 list-none space-y-2">
                   {[
                     "An alert card opens with ID, severity and the rule that fired — this is your case file.",
                     "Investigate with SQL until your query reproduces the expected result set — the verdict card grades PASS/FAIL live.",

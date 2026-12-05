@@ -30,10 +30,11 @@ export const SQL_LESSONS: SqlLesson[] = [
     table: "contacts",
     guide: {
       concept:
-        "SELECT chooses which columns to return; FROM chooses the table. * means every column.",
-      syntax: "SELECT column1, column2 FROM table_name;",
+        "SELECT chooses which columns to return; FROM chooses the table. * means every column. Add DISTINCT right after SELECT to drop duplicate values — SELECT DISTINCT role returns each job role once.",
+      syntax:
+        "SELECT column1, column2 FROM table_name;\nSELECT DISTINCT column FROM table_name;",
       example:
-        "SELECT name, email FROM contacts; — the contact list for a portfolio review.",
+        "SELECT name, email FROM contacts; — the contact list for a portfolio review. SELECT DISTINCT role FROM contacts; — each role once, no repeats.",
     },
     steps: [
       {
