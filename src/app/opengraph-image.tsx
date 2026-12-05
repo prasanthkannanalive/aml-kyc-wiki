@@ -65,7 +65,7 @@ export default function OpengraphImage() {
             lineHeight: 1.4,
           }}
         >
-          7 certification courses · 207 chapters · interactive simulations,
+          7 certification courses · 200 chapters · interactive simulations,
           field-craft labs and verifiable certificates
         </div>
         <div

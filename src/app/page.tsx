@@ -247,12 +247,12 @@ export default async function Home() {
               {
                 step: "1",
                 title: "Read free",
-                body: "Every chapter of all 7 courses is free — no card, no account needed to start.",
+                body: "Every chapter of all 7 courses is free to read — no card needed, and guests can browse everything without an account.",
               },
               {
                 step: "2",
                 title: "Clear chapter checks",
-                body: "Each module ends with a scored quiz. Pass it to unlock the next chapter and prove you actually learned it.",
+                body: "Each module ends with a scored quiz — a pacing check, not a paywall. Signed-in readers pass it to unlock the next chapter; it also proves you actually learned it.",
               },
               {
                 step: "3",
@@ -371,7 +371,7 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6">
           <h2 className="text-3xl font-bold tracking-tight">Start free. Upgrade when you're ready.</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-muted">
-            756 pages of practitioner-built AML content, scored tools, and
+            {courses.reduce((s, c) => s + c.pages, 0)} pages of practitioner-built AML content, scored tools, and
             certificates employers recognise — ₹0 to start.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
