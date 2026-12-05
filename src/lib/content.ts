@@ -1544,6 +1544,104 @@ export const interviewSections: InterviewSection[] = [
       },
     ],
   },
+  {
+    slug: "operations-regulatory",
+    title: "Operations & Regulatory Rapid-Fire",
+    description:
+      "Definition-dense questions on KYC operations, screening, reports and frameworks — the rapid-fire round.",
+    items: [
+      {
+        q: "What is FCCR?",
+        a: "Financial Crime Compliance & Risk rating — the internal risk-rating step applied to a client after document analysis and screening. The rating drives the due-diligence level and review frequency: low/medium clients are reviewed every 2–3 years, high-risk clients annually.",
+        level: "L1",
+      },
+      {
+        q: "Which screening tools are commonly used in KYC, and what are the hit types?",
+        a: "Screening runs through tools like World Check (Refinitiv/LSEG) and LexisNexis. Hits classify as: exact match (all attributes identical), fuzzy/possible match (similar name, needs manual review), and negative/adverse-media hits. Every screening decision must document which attributes were compared — name, DOB, nationality, ID numbers, aliases.",
+        level: "L1",
+      },
+      {
+        q: "What are the roles in a typical KYC/AML team?",
+        a: "Maker — the analyst/senior analyst who performs the work. Checker — QC with four-eyes review on dispositions. SME — subject matter expert consulted on complex cases. QA — quality assurance with six-eyes oversight on files. Plus Compliance leadership, the Business Unit/Front Office, and the Relationship Manager who owns the client relationship.",
+        level: "L1",
+      },
+      {
+        q: "What are the five risk pillars used to rate a customer?",
+        a: "Geography (country/jurisdiction risk), Industry (sector risk), Customer (entity type, ownership, PEP status), Product (what services they use), and Channel (how they interact — branch, digital, correspondent). Indicators include country risk, nature of business, ownership type, products/services, and negative/sanctions/PEP news.",
+        level: "L1",
+      },
+      {
+        q: "How often must KYC periodic reviews happen by risk rating?",
+        a: "Low-risk clients: roughly every 3 years. Medium-risk: every 2 years. High-risk: annually. Exact tenures vary bank to bank. Reviews are event-driven too — triggered by changes in corporate structure, ownership, top management, adverse media, or business/geographic expansion.",
+        level: "L1",
+      },
+      {
+        q: "Explain SDD, CDD, EDD and IDD.",
+        a: "IDD (Initial Due Diligence / gap analysis) — reviewing public-source documents before onboarding to identify gaps. SDD (Simplified Due Diligence) — lighter checks for very low-risk customers, typically every 5 years. CDD (Customer Due Diligence) — the standard process: document analysis, screening, risk rating. EDD (Enhanced Due Diligence) — deeper checks for high-risk customers like PEPs: ownership down to 10%, source of funds and wealth of UBOs, ID/address of UBOs, compliance approvals — done annually.",
+        level: "L1",
+      },
+      {
+        q: "What is the UBO ownership threshold, and what is the difference between IBO and UBO?",
+        a: "CDD: ownership threshold is 25% or more; EDD: 10% or more. IBO (Intermediate Beneficial Owner) is a holding entity in the chain; UBO (Ultimate Beneficial Owner) is the natural person at the top — e.g., Infosys BPM is wholly owned by Infosys Ltd, which is wholly owned by Narayana Murthy: Infosys Ltd is IBO, Murthy is UBO. A UBO must be an individual or government, never an entity.",
+        level: "L2",
+      },
+      {
+        q: "What are SAR, STR and CTR — and what are the filing timelines?",
+        a: "SAR (Suspicious Activity Report) — filed with FinCEN in the US after suspected money laundering or fraud. STR (Suspicious Transaction Report) — filed to the local Financial Intelligence Unit; within ~7 days of the transaction. CTR (Cash Transaction Report) — required for cash transactions over $10,000 (US); filed within ~15 days. Timelines vary by jurisdiction — India uses STRs to FIU-IND.",
+        level: "L1",
+      },
+      {
+        q: "What is the difference between source of funds and source of wealth?",
+        a: "Source of funds is the origin of the particular money used in the transaction — salary, commission, fees, wages. Source of wealth is the origin of the customer's entire wealth — inheritance, business proceeds, investments, property sales, overall net worth. SoF explains this transaction; SoW explains the customer's capacity to have these funds at all.",
+        level: "L1",
+      },
+      {
+        q: "What are correspondent and offshore banks?",
+        a: "Correspondent banks are domestic banks providing services (money transfers, FX, trade paperwork, commercial transactions) to banks in other nations. Offshore banks operate under international/offshore licences that typically prohibit local business activity; lighter regulation and transparency historically made them attractive for hiding undeclared income — now heavily scrutinised in KYC.",
+        level: "L1",
+      },
+      {
+        q: "What are the three lines of defence in AML?",
+        a: "1st line — client-facing business staff: onboarding and CDD teams who own the customer relationship and first-line checks. 2nd line — AML compliance staff who set policy, monitor and investigate alerts. 3rd line — internal audit, which independently tests whether the first two lines work.",
+        level: "L1",
+      },
+      {
+        q: "What are the key US AML laws and bodies an interviewer might ask about?",
+        a: "BSA (Bank Secrecy Act) — record-keeping and CTR reporting for cash over $10,000. USA PATRIOT Act — Section 312 requires due diligence on correspondent accounts for foreign financial institutions and private banking for non-US persons. OFAC — administers/enforces US trade and economic sanctions. FinCEN — Treasury bureau collecting and analysing financial data to combat ML/TF. FATF — global standards body. FATCA — prevents US tax evasion via foreign accounts. Wolfsberg Group and Egmont Group — private-sector and FIU cooperation frameworks respectively.",
+        level: "L2",
+      },
+      {
+        q: "What documents do you typically collect during entity onboarding?",
+        a: "Certificate of Incorporation, MOA & AOA, source of funds, ownership structure, list of directors/key controllers/authorised signatories with ID & V, audited financials, nature of business (with NACE code), tax details, and registry extracts/regulation proofs as primary sources — supplemented by Bloomberg, D&B, Orbis, LexisNexis as secondary sources.",
+        level: "L1",
+      },
+      {
+        q: "What are the US tax forms used in KYC?",
+        a: "Form W-9 — for US-incorporated clients. Form W-8BEN-E or W-8IMY — for non-US clients/entities. CRS form — required for all locations under the Common Reporting Standard for automatic exchange of account information.",
+        level: "L1",
+      },
+      {
+        q: "What is a PIV and an SPV?",
+        a: "PIV (Private Investment Vehicle) — investment funds/vehicles such as hedge funds or private equity, documented via ADV form and IAPD records. SPV (Special Purpose Vehicle) — an orphan company created to isolate risk and hold assets; property is often held in SPVs so ownership can transfer by selling the entity instead of the property.",
+        level: "L2",
+      },
+      {
+        q: "What are tax havens, and can you name a few?",
+        a: "Jurisdictions offering offshore banking and low/zero taxation — Switzerland, Panama, Luxembourg, Cayman Islands, Bermuda, British Virgin Islands, Netherlands. Transactions to or from these, plus FATF grey/black-listed countries, typically trigger enhanced monitoring and EDD.",
+        level: "L1",
+      },
+      {
+        q: "What is TI CPI?",
+        a: "Transparency International's Corruption Perceptions Index — countries ranked by perceived public-sector corruption based on expert assessments and opinion surveys. Used as an input for country/geography risk rating in KYC.",
+        level: "L2",
+      },
+      {
+        q: "Which regulators oversee AML in India, the US and the UK?",
+        a: "India: RBI, SEBI, IRDAI, PFRDA, NABARD. US: Federal Reserve, OCC, FDIC, CFTC, FINRA, state bank/insurance regulators. UK: FCA, PRA, FRC, PSR and others. Germany: BaFin. Netherlands: AFM. Hong Kong: SFC, IA, HKMA. Australia: APRA, ASIC, RBA, Treasury.",
+        level: "L2",
+      },
+    ],
+  },
 ];
 
 export const featuredReads = [

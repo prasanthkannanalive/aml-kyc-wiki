@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import FilingGuide from "@/components/FilingGuide";
+import SbaFormGuide from "@/components/SbaFormGuide";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function FilingPage() {
       <div className="mt-8">
         <FilingGuide />
       </div>
+      <SbaFormGuide />
     </div>
   );
 }

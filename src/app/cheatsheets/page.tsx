@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CHEAT_SHEETS } from "@/lib/cheatsheets";
+import CheatStudyDeck from "@/components/CheatStudyDeck";
 
 export const metadata: Metadata = {
   title: "Cheat Sheets — Quick Recap of Every Course & Tool",
@@ -96,6 +97,10 @@ export default function CheatSheetsPage() {
                     </dl>
                   </div>
                 ))}
+              </div>
+
+              <div className="border-t border-line/70 px-6 py-4">
+                <CheatStudyDeck sections={s.sections} />
               </div>
             </section>
           );
