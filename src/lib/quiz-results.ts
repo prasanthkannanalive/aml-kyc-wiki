@@ -58,6 +58,38 @@ export function localQuizStats(): Record<string, LocalQuizStat> {
   }
 }
 
+/* ---- guest quiz submissions ----
+   Logged-out quiz answers are stashed locally and replayed through
+   /api/auth/sync on signup — the server re-scores them, so only genuine
+   passes become progress. */
+
+const SUBS_KEY = "aml-guest-quizsubs";
+
+export interface GuestQuizSub {
+  key: string;
+  answers?: (number | null)[];
+  rounds?: number[][];
+}
+
+export function stashGuestQuizSub(sub: GuestQuizSub) {
+  try {
+    const cur = JSON.parse(localStorage.getItem(SUBS_KEY) ?? "[]") as GuestQuizSub[];
+    const next = [...cur.filter((s) => s.key !== sub.key), sub];
+    localStorage.setItem(SUBS_KEY, JSON.stringify(next.slice(-100)));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function guestQuizSubs(): GuestQuizSub[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SUBS_KEY) ?? "[]") as GuestQuizSub[];
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
 /** True when a question's history marks it as weak (accuracy < 60%, min 1 try). */
 export function isWeakStat(s: LocalQuizStat | undefined): boolean {
   if (!s || s.c + s.w === 0) return false;

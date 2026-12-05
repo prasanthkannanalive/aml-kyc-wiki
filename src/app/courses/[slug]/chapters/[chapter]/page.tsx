@@ -13,6 +13,7 @@ import ChapterScenario from "@/components/ChapterScenario";
 import ChapterQuiz from "@/components/ChapterQuiz";
 import { MODULE_OVERVIEWS } from "@/lib/module-overviews";
 import ViewTracker from "@/components/ViewTracker";
+import GuestChapterTracker from "@/components/GuestChapterTracker";
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import {
@@ -226,6 +227,7 @@ export default async function ChapterPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
       {!locked && <ViewTracker type="chapter" id={`${slug}/${chapter}`} />}
+      {!locked && !user && <GuestChapterTracker id={`${slug}/${chapter}`} />}
       <nav className="text-sm text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>
         <span className="mx-2">/</span>

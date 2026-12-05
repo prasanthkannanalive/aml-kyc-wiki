@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { analyzeJd } from "@/lib/jd-skills";
+import SignupGate from "@/components/SignupGate";
 
 export default function JdGapAnalyzer() {
   const [jd, setJd] = useState("");
@@ -54,6 +55,7 @@ export default function JdGapAnalyzer() {
               requirements and nice-to-haves.
             </p>
           ) : (
+            <SignupGate teaser="Create a free account to see which skills this JD wants — and the exact drills that cover each one">
             <ul className="mt-2.5 space-y-2">
               {result.matches.map(({ skill, hits }) => (
                 <li key={skill.id} className="rounded-lg border border-line/60 bg-surface-2/40 p-3">
@@ -77,6 +79,7 @@ export default function JdGapAnalyzer() {
                 </li>
               ))}
             </ul>
+            </SignupGate>
           )}
           <p className="mt-3 text-[10px] leading-4 text-faint">
             Keyword scan, not AI — it catches the terms JDs actually use. For a

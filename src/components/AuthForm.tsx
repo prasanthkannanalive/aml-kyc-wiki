@@ -86,12 +86,29 @@ function syncGuestProgress() {
         arcade = { streak: a.streak ?? 0, games: Object.keys(a.done ?? {}).length };
       }
     } catch {}
-    if (!exam && !Object.keys(sims).length && !arcade) return;
+    let chapters: string[] = [];
+    try {
+      const raw = localStorage.getItem("aml-guest-chapters");
+      if (raw) chapters = JSON.parse(raw) as string[];
+    } catch {}
+    let quizSubs: unknown[] = [];
+    try {
+      const raw = localStorage.getItem("aml-guest-quizsubs");
+      if (raw) quizSubs = JSON.parse(raw) as unknown[];
+    } catch {}
+    if (!exam && !Object.keys(sims).length && !arcade && !chapters.length && !quizSubs.length) return;
     fetch("/api/auth/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ exam, sims, arcade }),
-    }).catch(() => {});
+      body: JSON.stringify({ exam, sims, arcade, chapters, quizSubs }),
+    })
+      .then((r) => {
+        if (r.ok) {
+          localStorage.removeItem("aml-guest-chapters");
+          localStorage.removeItem("aml-guest-quizsubs");
+        }
+      })
+      .catch(() => {});
   } catch {}
 }
 

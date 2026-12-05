@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { checkResume, REWRITE_EXAMPLES } from "@/lib/resume-check";
+import SignupGate from "@/components/SignupGate";
 
 export default function ResumeChecker() {
   const [resume, setResume] = useState("");
@@ -87,6 +88,8 @@ export default function ResumeChecker() {
               </p>
             </div>
 
+            <SignupGate teaser="Create a free account to unlock the full ATS report — issues, JD coverage and keyword gaps">
+            <div className="space-y-4">
             {report.jdCoverage && (
               <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-4">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
@@ -177,6 +180,8 @@ export default function ResumeChecker() {
                 )}
               </div>
             )}
+            </div>
+            </SignupGate>
           </>
         ) : (
           <div className="rounded-2xl border border-dashed border-line p-8 text-center">

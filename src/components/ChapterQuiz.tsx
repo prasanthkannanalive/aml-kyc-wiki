@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import QuizDebrief from "@/components/QuizDebrief";
 import { quizKey } from "@/lib/quiz-key";
-import { recordQuizResults } from "@/lib/quiz-results";
+import { recordQuizResults, stashGuestQuizSub } from "@/lib/quiz-results";
 import {
   CHAPTER_QUIZ_PASS_RATIO,
   chapterQuizKey,
@@ -61,6 +61,12 @@ export default function ChapterQuiz({
         course: slug,
       }))
     );
+    // Guests: stash answers locally — /api/auth/sync replays & verifies them
+    // at signup so the pass survives account creation.
+    stashGuestQuizSub({
+      key: chapterQuizKey(slug, num),
+      answers: picked,
+    });
   };
 
   return (

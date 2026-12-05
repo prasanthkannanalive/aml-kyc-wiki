@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import QuizDebrief from "@/components/QuizDebrief";
 import { quizKey } from "@/lib/quiz-key";
-import { recordQuizResults } from "@/lib/quiz-results";
+import { recordQuizResults, stashGuestQuizSub } from "@/lib/quiz-results";
 import type { ModuleQuizQuestion } from "@/lib/module-quizzes";
 
 export interface QuizQuestion extends ModuleQuizQuestion {}
@@ -65,6 +65,7 @@ export default function ModuleQuiz({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key: trackId, answers: picked }),
         }).catch(() => {});
+        stashGuestQuizSub({ key: trackId, answers: picked });
         fetch("/api/track", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -86,6 +87,7 @@ export default function ModuleQuiz({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key: trackId, rounds }),
         }).catch(() => {});
+        stashGuestQuizSub({ key: trackId, rounds });
         fetch("/api/track", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
