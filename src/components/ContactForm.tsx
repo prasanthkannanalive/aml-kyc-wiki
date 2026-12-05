@@ -7,7 +7,7 @@ const CONTACT_EMAIL = "prasanthkannanlive@gmail.com";
 
 export default function ContactForm() {
   const [form, setForm] = useState({ name: "", email: "", topic: "General", message: "" });
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<"idle" | "busy" | "done" | "error">("idle");
 
   // prefill from ?topic=&seats= links (e.g. team quote calculator)
   useEffect(() => {
@@ -24,13 +24,27 @@ export default function ContactForm() {
     }));
   }, []);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const body = encodeURIComponent(
-      `Name: ${form.name}\nEmail: ${form.email}\nTopic: ${form.topic}\n\n${form.message}`
-    );
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`[AML/KYC Wiki] ${form.topic}`)}&body=${body}`;
-    setSent(true);
+    if (sent === "busy" || sent === "done") return;
+    setSent("busy");
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          message: `[${form.topic}]\n\n${form.message}`,
+          page: "/contact",
+        }),
+      });
+      const j = await res.json();
+      if (!j?.ok) throw new Error("failed");
+      setSent("done");
+    } catch {
+      setSent("error");
+    }
   };
 
   const input =
@@ -74,13 +88,22 @@ export default function ContactForm() {
         </label>
         <button
           type="submit"
-          className="rounded-xl bg-emerald-400 px-6 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          disabled={sent === "busy" || sent === "done"}
+          className="rounded-xl bg-emerald-400 px-6 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-60"
         >
-          Send message
+          {sent === "done" ? "Sent ✓" : sent === "busy" ? "Sending…" : "Send message"}
         </button>
-        {sent && (
+        {sent === "done" && (
           <p className="text-sm text-emerald-300">
-            Your email app should open with the message pre-filled — hit send there to deliver it.
+            Message received — we read everything and reply by email, usually
+            within a day.
+          </p>
+        )}
+        {sent === "error" && (
+          <p className="text-sm text-red-400">
+            Couldn&apos;t send — email us directly at{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="underline">{CONTACT_EMAIL}</a>{" "}
+            instead.
           </p>
         )}
       </form>

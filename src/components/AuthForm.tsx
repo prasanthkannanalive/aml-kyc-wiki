@@ -181,6 +181,13 @@ export default function AuthForm({
         setError(data.error ?? "Something went wrong.");
         return;
       }
+      if (mode === "signup") {
+        fetch("/api/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "signup", id: "password" }),
+        }).catch(() => {});
+      }
       syncGuestProgress();
       try {
         sessionStorage.setItem("aml-welcome", "1");

@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { CHAPTER_QUIZZES } from "@/lib/chapter-quizzes";
 import { getCourse } from "@/lib/content";
 
-const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge"]);
+const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge", "subscribe", "checkout", "signup"]);
 
 export async function POST(req: NextRequest) {
   try {

@@ -27,6 +27,11 @@ export default function EmailCapture({
       });
       const j = await res.json();
       if (!j?.ok) throw new Error(j?.error ?? "failed");
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "subscribe", id: source }),
+      }).catch(() => {});
       setState("done");
       setMsg(j.result === "exists" ? "You're already on the list ✓" : "You're in — see you tomorrow morning ✓");
     } catch {

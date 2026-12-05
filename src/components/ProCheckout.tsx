@@ -126,8 +126,17 @@ export default function ProCheckout({
     }
   };
 
+  const trackCheckout = (plan: string) => {
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "checkout", id: plan }),
+    }).catch(() => {});
+  };
+
   const paySprint = async () => {
     if (payBusy) return;
+    trackCheckout("sprint30");
     setPayBusy("sprint30");
     setPayMsg("");
     try {
@@ -181,6 +190,7 @@ export default function ProCheckout({
   };
 
   const pay = async (plan: "monthly" | "yearly") => {
+    trackCheckout(plan);
     if (payBusy) return;
     setPayBusy(plan);
     setPayMsg("");
