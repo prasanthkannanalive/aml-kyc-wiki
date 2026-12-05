@@ -73,6 +73,7 @@ const K = {
   feedback: "aml:feedback", // JSON doc: FeedbackEntry[]
   redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
   payments: "aml:payments", // JSON doc: PaymentRecord[]
+  subscribers: "aml:subscribers", // JSON doc: SubscriberRecord[]
   rzpPlans: "aml:rzp-plans", // JSON doc: Record<period, planId>
   siteFlags: "aml:site-flags", // JSON doc: SiteFlags
 };
@@ -1185,4 +1186,43 @@ export async function expireStalePayments(maxAgeMs = 24 * 3600e3): Promise<numbe
     }
   }
   return n;
+}
+
+/* --------------------------- subscribers ---------------------------- */
+
+export interface SubscriberRecord {
+  email: string;
+  source: string;
+  ts: string;
+}
+
+export async function getSubscribers(): Promise<SubscriberRecord[]> {
+  let list: SubscriberRecord[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.subscribers);
+    try {
+      list = raw ? (JSON.parse(raw) as SubscriberRecord[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<SubscriberRecord[]>("subscribers.json", []);
+  }
+  return list;
+}
+
+export async function addSubscriber(
+  email: string,
+  source: string
+): Promise<"added" | "exists"> {
+  const norm = email.trim().toLowerCase();
+  const list = await getSubscribers();
+  if (list.some((s) => s.email === norm)) return "exists";
+  list.push({ email: norm, source, ts: new Date().toISOString() });
+  if (kvEnabled()) {
+    await kvPost(["SET", K.subscribers], JSON.stringify(list.slice(-2000)));
+  } else {
+    writeJson("subscribers.json", list.slice(-2000));
+  }
+  return "added";
 }

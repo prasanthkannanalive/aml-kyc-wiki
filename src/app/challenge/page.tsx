@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { challengeDay } from "@/lib/challenge";
 import DailyChallenge from "@/components/DailyChallenge";
 import ChallengeArchive from "@/components/ChallengeArchive";
+import EmailCapture from "@/components/EmailCapture";
 import ViewTracker from "@/components/ViewTracker";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,10 @@ export default function ChallengePage() {
         </div>
 
         <ChallengeArchive day={day} />
+
+        <div className="mt-10 rounded-2xl border border-line bg-surface/40 p-5">
+          <EmailCapture source="challenge-page" />
+        </div>
       </div>
     </>
   );

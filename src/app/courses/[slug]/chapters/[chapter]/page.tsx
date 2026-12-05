@@ -26,6 +26,7 @@ import {
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
+import GuestNudge from "@/components/GuestNudge";
 import NotesBox from "@/components/NotesBox";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadingModes from "@/components/ReadingModes";
@@ -398,6 +399,10 @@ export default async function ChapterPage({
           trackId={`${slug}/${chapter}`}
           initiallyDone={isDone}
         />
+
+        {!user && (
+          <GuestNudge chapterLabel={`${course.code} · Ch ${meta.num}`} />
+        )}
 
         <div className="mt-8 rounded-xl border border-line bg-surface/40 p-5 text-sm text-muted">
           Educational material from the {course.code} study guide — principles

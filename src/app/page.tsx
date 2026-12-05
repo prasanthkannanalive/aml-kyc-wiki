@@ -2,6 +2,7 @@ import Link from "next/link";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
+import HomeTriage from "@/components/HomeTriage";
 import HeroIntro from "@/components/fx/HeroIntro";
 import AnimatedCounter from "@/components/fx/AnimatedCounter";
 import { getLang, t } from "@/lib/i18n";
@@ -235,6 +236,20 @@ export default async function Home() {
               </figcaption>
             </figure>
           ))}
+        </div>
+      </section>
+
+      {/* Try-before-signup — live alert disposition */}
+      <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+        <div className="max-w-3xl">
+          <h2 className="text-2xl font-bold tracking-tight">Disposition a real alert — right now</h2>
+          <p className="mt-2 text-sm text-muted">
+            No account needed. One scenario, four calls, instant expert reasoning —
+            then get a fresh one every morning.
+          </p>
+        </div>
+        <div className="mt-6">
+          <HomeTriage />
         </div>
       </section>
 

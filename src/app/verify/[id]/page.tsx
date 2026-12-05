@@ -60,6 +60,19 @@ export default async function VerifyPage({
             This is a course-completion credential issued by this knowledge
             base. It is not an external accreditation or government licence.
           </p>
+
+          <div className="mx-auto mt-6 max-w-md">
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+                `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app"}/verify/${cert.id}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#0A66C2]/50 bg-[#0A66C2]/10 px-4 py-2 text-xs font-semibold text-[#4da3ff] transition-colors hover:bg-[#0A66C2]/20"
+            >
+              Share on LinkedIn — add to Licenses &amp; Certifications
+            </a>
+          </div>
         </div>
       ) : (
         <div className="rounded-2xl border border-red-400/30 bg-red-400/5 p-10 text-center">

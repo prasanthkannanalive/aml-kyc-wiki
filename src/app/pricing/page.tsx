@@ -85,6 +85,14 @@ const TIERS = [
 
 const FAQ = [
   {
+    q: "Is there a free trial?",
+    a: "Yes — every new account automatically starts with 7 days of full Pro access, no card required. You get the SAR writer, job simulation, SQL IDE and cert mocks immediately; after day 7 it drops to the free tier unless you subscribe. You can also grab the ₹599 Sprint Pass for a fixed 30-day window instead.",
+  },
+  {
+    q: "Do you provide GST invoices?",
+    a: "Yes — all plans are billed through Razorpay with GST-compliant invoicing. Pro and Sprint Pass get an instant invoice at checkout; Team plans get consolidated annual invoices with seat management, ideal for budget approval.",
+  },
+  {
     q: "How do I pay for Pro?",
     a: "Pay securely via Razorpay — ₹999/month or ₹7,999/year. UPI, credit/debit cards, netbanking and wallets are all accepted, and Pro activates instantly when the payment succeeds. You can also redeem a one-time code if you have one.",
   },
