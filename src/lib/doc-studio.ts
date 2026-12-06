@@ -655,6 +655,489 @@ export const DOC_LESSONS: DocLesson[] = [
       },
     ],
   },
+  {
+    id: "ukfiu-better-quality-sars",
+    title: "UKFIU — Better Quality SARs",
+    source: "UK Financial Intelligence Unit / NCA",
+    year: "2020",
+    pdf: "/resources/ukfiu-better-quality-sars.pdf",
+    why: "The UK's own guide to what makes a SAR actionable — DAML requests, POCA vs TACT filing routes, and the field-level detail examiners and LE expect.",
+    minutes: 9,
+    accent: "text-purple-300",
+    sections: [
+      {
+        title: "Why SAR quality matters",
+        points: [
+          "A good SAR lets UKFIU and LE answer: who is doing what, with whom, when, why, where and how — in that order.",
+          "Quality drives prioritisation — SARs requesting a defence against money laundering (DAML) or needing urgent investigation rise to the top when they're specific.",
+          "SARs are filed under POCA 2002 or TACT 2000 depending on the suspected offence — the route changes what must be included.",
+        ],
+      },
+      {
+        title: "POCA vs TACT — pick the right route",
+        points: [
+          "POCA covers proceeds of crime (money laundering); TACT covers terrorism offences — submitting under the wrong Act slows triage.",
+          "Regulated-sector reporters have extra POCA duties: identity of persons involved, whereabouts of criminal property, and anything believed to assist identification.",
+          "DAML requests (defence against money laundering) sit inside the SAR — the prohibited act you want to carry out must be described.",
+        ],
+      },
+      {
+        title: "Field-level expectations",
+        points: [
+          "Be clear and concise — structured fields over narrative walls.",
+          "Reason for suspicion must be specific: the facts, not 'customer seems suspicious'.",
+          "Complete every applicable field for individuals AND businesses/trusts/other entities — addresses, transaction details, source types.",
+          "Financial transaction fields need dates, amounts, currencies and account references — enough for LE to pull records.",
+        ],
+      },
+      {
+        title: "Common quality failures",
+        points: [
+          "Vague suspicion narratives with no verifiable facts.",
+          "Missing entity-level detail — SAR covers the person but not the company structure behind them.",
+          "Wrong Act (POCA vs TACT) or missing DAML request where one was needed.",
+          "Leaving optional fields blank that contained the actual red-flag evidence.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "What determines whether a UK SAR goes under POCA or TACT?",
+        options: [
+          "The suspected offence — proceeds of crime vs terrorism offence",
+          "The reporter's firm size",
+          "The transaction amount",
+          "Whether the customer is a PEP",
+        ],
+        answer: 0,
+        explain: "POCA covers money laundering/proceeds of crime; TACT covers terrorism offences. The route determines required fields and triage priority.",
+      },
+      {
+        q: "A regulated firm wants to release funds for a transaction it suspects involves criminal property. What does it need?",
+        options: [
+          "A SAR with a DAML request describing the prohibited act",
+          "A CTR filing",
+          "Internal audit sign-off only",
+          "A PEP screening refresh",
+        ],
+        answer: 0,
+        explain: "The defence against money laundering (DAML) request inside a POCA SAR is what lets a firm proceed with a prohibited act — it must describe the act and property concerned.",
+      },
+      {
+        q: "Which is a classic SAR quality failure per UKFIU?",
+        options: [
+          "Narrative says 'customer is suspicious' with no dates, amounts or verifiable facts",
+          "Including the customer's account number",
+          "Listing both individual and entity subjects",
+          "Describing the prohibited act for a DAML request",
+        ],
+        answer: 0,
+        explain: "Conclusions without verifiable facts can't be investigated — UKFIU explicitly calls out vague suspicion as the top quality failure.",
+      },
+    ],
+  },
+  {
+    id: "fatf-rba-banking-sector",
+    title: "FATF — Risk-Based Approach Guidance: Banking Sector",
+    source: "Financial Action Task Force",
+    year: "2014",
+    pdf: "/resources/fatf-rba-banking-sector.pdf",
+    why: "How FATF expects banks to actually implement the risk-based approach — customer risk factors, product/channel risk and the consequences of getting RBA wrong.",
+    minutes: 11,
+    accent: "text-blue-300",
+    sections: [
+      {
+        title: "What the RBA is",
+        points: [
+          "The RBA allocates AML/CFT effort proportionally to risk — high-risk customers/products get more scrutiny, low-risk get less.",
+          "It's not 'no controls for low risk' — it's calibrated controls: the depth of CDD and monitoring matches the assessed risk.",
+          "The approach is sector-specific: this guidance translates the 40 Recommendations into banking practice.",
+        ],
+      },
+      {
+        title: "Customer risk factors",
+        points: [
+          "Who they are: PEPs, adverse media, complex ownership, shell-company indicators.",
+          "Where they operate: high-risk jurisdictions, sanctions exposure, unusual corridors.",
+          "What they do: business model, source of funds/wealth plausibility, expected activity profile.",
+          "How they behave: deviations from declared profile, structuring patterns, third-party funding.",
+        ],
+      },
+      {
+        title: "Product, channel & geography risk",
+        points: [
+          "Products: correspondent banking, trade finance, private banking, e-money — each carries distinct ML/TF exposure.",
+          "Channels: non-face-to-face onboarding, agents, ATMs — weaker KYC control points.",
+          "Geography: customer location AND transaction corridors — both matter for risk scoring.",
+        ],
+      },
+      {
+        title: "RBA done wrong — the pitfalls",
+        points: [
+          "Treating RBA as a reason to under-invest in controls — supervisors penalise 'risk-based' programs that don't actually manage risk.",
+          "Static risk ratings — risk must be refreshed on triggers and periodically.",
+          "Ignoring the inherent-vs-residual distinction: controls reduce residual risk, they don't erase inherent risk.",
+          "One-size-fits-all scoring models that miss typologies specific to the bank's footprint.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "Under the FATF RBA, what does 'risk-based' actually require?",
+        options: [
+          "Calibrating CDD and monitoring depth to assessed ML/TF risk — not eliminating controls",
+          "Applying the same controls to every customer for fairness",
+          "Skipping CDD for customers rated low-risk",
+          "Outsourcing all risk decisions to the TM vendor",
+        ],
+        answer: 0,
+        explain: "RBA means proportionate effort — high-risk gets enhanced measures, low-risk still gets baseline controls. It's calibration, not exemption.",
+      },
+      {
+        q: "Which is a product/channel risk factor, not a customer factor?",
+        options: [
+          "Correspondent banking relationships with nested respondents",
+          "Customer is a domestic PEP",
+          "Customer's adverse media history",
+          "Customer's declared source of wealth",
+        ],
+        answer: 0,
+        explain: "Correspondent banking is a product/relationship type carrying its own ML/TF exposure — customer factors are who/where/what/behaviour attributes of the person.",
+      },
+      {
+        q: "A bank's risk model rates a customer 'low' and never refreshes it despite the customer expanding into high-risk corridors. What's the supervisory problem?",
+        options: [
+          "Risk ratings must be dynamic — triggers and periodic reviews keep them current",
+          "Nothing — initial rating stands for the relationship lifetime",
+          "Only PEPs need refreshes",
+          "The TM system handles it automatically",
+        ],
+        answer: 0,
+        explain: "FATF RBA guidance expects risk assessments to be kept under review — static ratings that ignore material changes are a classic supervisory finding.",
+      },
+    ],
+  },
+  {
+    id: "bis-sound-aml-management",
+    title: "BCBS — Sound Management of ML/FT Risks",
+    source: "Basel Committee on Banking Supervision",
+    year: "2014 (rev. 2020)",
+    pdf: "/resources/bis-sound-management-aml.pdf",
+    why: "The Basel Committee's blueprint for bank AML programs — governance, three lines of defence, transaction monitoring and customer acceptance policy. The 'how a program should be built' document.",
+    minutes: 12,
+    accent: "text-red-300",
+    sections: [
+      {
+        title: "Essential elements of sound ML/FT risk management",
+        points: [
+          "Board and senior management ownership — AML is a board-level responsibility, not a compliance-only function.",
+          "Risk assessment first: understand your ML/FT risks before designing controls.",
+          "The three lines of defence: business owns risk, compliance oversees, internal audit verifies.",
+        ],
+      },
+      {
+        title: "The three lines of defence",
+        points: [
+          "First line — business units: own the customer relationship and day-to-day AML controls.",
+          "Second line — compliance/AML function: policy, monitoring oversight, regulatory liaison.",
+          "Third line — internal audit: independent assurance that the program actually works.",
+          "Each line needs real authority and resources — a 'paper' second line fails exams.",
+        ],
+      },
+      {
+        title: "Customer acceptance policy (CAP)",
+        points: [
+          "A documented policy defining which customers the bank will NOT serve — prohibited jurisdictions, unacceptable business types, PEP restrictions.",
+          "CAP must be risk-based and approved at board/senior level.",
+          "Know-your-customer feeds the CAP: onboarding decisions should reference the documented appetite.",
+        ],
+      },
+      {
+        title: "Transaction monitoring & CDD expectations",
+        points: [
+          "TM must be risk-based, documented, and subject to tuning — alert volumes reviewed for quality.",
+          "CDD isn't a one-time event: ongoing monitoring triggers refreshes.",
+          "Sanctions screening, PEP screening and adverse-media checks are distinct processes with distinct cadences.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "In the three-lines-of-defence model, who owns day-to-day AML controls?",
+        options: [
+          "First line — the business units owning the customer relationship",
+          "Second line — compliance",
+          "Third line — internal audit",
+          "The regulator",
+        ],
+        answer: 0,
+        explain: "Business units (first line) own the risk and its controls; compliance (second) oversees; internal audit (third) provides independent assurance.",
+      },
+      {
+        q: "What is a Customer Acceptance Policy?",
+        options: [
+          "A board-approved document defining which customers/businesses the bank will not serve",
+          "A sales script for onboarding",
+          "The KYC form customers sign",
+          "A list of approved vendors",
+        ],
+        answer: 0,
+        explain: "The CAP defines the bank's risk appetite in concrete terms — prohibited customer types, jurisdictions and products — approved at senior level.",
+      },
+      {
+        q: "Why does BCBS require board-level ownership of ML/FT risk?",
+        options: [
+          "ML/FT risk is an enterprise risk — governance must sit where strategy and resources are decided",
+          "Boards file the SARs personally",
+          "Compliance teams are too junior to decide",
+          "It's a regulatory formality with no practical effect",
+        ],
+        answer: 0,
+        explain: "BCBS treats ML/FT as a strategic risk requiring board oversight — tone at the top, resourcing and accountability all flow from senior management.",
+      },
+    ],
+  },
+  {
+    id: "eba-mltf-risk-factors",
+    title: "EBA — ML/TF Risk Factors Guidelines",
+    source: "European Banking Authority",
+    year: "2021 (consolidated 2023)",
+    pdf: "/resources/eba-mltf-risk-factors-guidelines.pdf",
+    why: "The EU's exhaustive catalogue of customer and product risk factors — the checklist European compliance teams actually score against when rating business relationships.",
+    minutes: 10,
+    accent: "text-teal-300",
+    sections: [
+      {
+        title: "What the guidelines do",
+        points: [
+          "Set out factors firms must consider when assessing ML/TF risk of individual business relationships and occasional transactions.",
+          "Require CDD depth to be commensurate with the risk identified — risk score drives how much verification you do.",
+          "Apply to credit and financial institutions under the EU AMLD — supervisors use them to grade your risk assessment.",
+        ],
+      },
+      {
+        title: "Customer risk factors — the big buckets",
+        points: [
+          "Customer type: corporate complexity, trust/foundation structures, NPOs, cash-intensive businesses.",
+          "Ownership & control: opaque structures, bearer shares (historic), complex multi-jurisdiction ownership.",
+          "Geography: residence, incorporation, transaction corridors — high-risk third countries weigh heavily.",
+          "Products/services used: private banking, correspondent accounts, crypto access.",
+        ],
+      },
+      {
+        title: "Behavioural & channel factors",
+        points: [
+          "Delivery channel: non-face-to-face onboarding carries inherently higher risk absent compensating controls.",
+          "Transaction patterns: unusual volumes, round-tripping, activity inconsistent with declared purpose.",
+          "Source of funds/wealth: inability or unwillingness to evidence plausibility is itself a risk factor.",
+        ],
+      },
+      {
+        title: "Using the factors",
+        points: [
+          "The list is explicitly non-exhaustive — firms must add factors relevant to their own business.",
+          "Risk factors feed BOTH relationship rating and ongoing monitoring thresholds.",
+          "Occasional transactions get a lighter-touch version of the same assessment.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "Under EBA guidelines, what must match the ML/TF risk you identify?",
+        options: [
+          "The extent of your CDD measures — commensurate, not maximal or minimal",
+          "The customer's account fees",
+          "The frequency of board meetings",
+          "Nothing — CDD is always the same depth",
+        ],
+        answer: 0,
+        explain: "The core requirement: CDD intensity must be commensurate with the assessed risk — high risk gets enhanced measures, low risk still gets baseline verification.",
+      },
+      {
+        q: "Which is a delivery-channel risk factor?",
+        options: [
+          "Onboarding a customer entirely non-face-to-face",
+          "Customer is a tax resident of a high-risk country",
+          "Business is cash-intensive",
+          "Ownership structure includes a trust",
+        ],
+        answer: 0,
+        explain: "Delivery channel is about HOW the relationship is serviced — non-face-to-face onboarding raises risk absent compensating controls. Residence, business type and ownership are separate factor categories.",
+      },
+      {
+        q: "A firm uses only the EBA factor list verbatim with no additions. Is that compliant?",
+        options: [
+          "Risky — the guidelines state the factors are non-exhaustive; firms must add sector-relevant ones",
+          "Fully compliant — the list is exhaustive",
+          "Only compliant for small firms",
+          "Depends on the regulator's mood",
+        ],
+        answer: 0,
+        explain: "The guidelines explicitly say the factors are not exhaustive — firms must consider other factors appropriate to their business model.",
+      },
+    ],
+  },
+  {
+    id: "fincen-cvc-msb-guidance",
+    title: "FinCEN — CVCs & MSB Registration Guidance",
+    source: "US FinCEN",
+    year: "2019",
+    pdf: "/resources/fincen-cvc-guidance.pdf",
+    why: "How FinCEN applies money-transmitter rules to crypto business models — wallet providers, exchanges, payment processors and who must register as an MSB.",
+    minutes: 9,
+    accent: "text-indigo-300",
+    sections: [
+      {
+        title: "The core rule",
+        points: [
+          "Accepting and transmitting value that substitutes for currency — including convertible virtual currency — can make you a money transmitter under the BSA.",
+          "The test is the business model, not the technology: same activity, same obligations, whether it's dollars or bitcoin.",
+          "This guidance consolidates rulings since 2011 — it creates no new rules, it clarifies existing ones.",
+        ],
+      },
+      {
+        title: "Who is (and isn't) a money transmitter",
+        points: [
+          "Exchanges that accept CVC from one person and transmit to another for value → money transmission.",
+          "Wallet providers that only custody keys without transmitting → typically not MSBs (though other rules may apply).",
+          "Payment processors handling CVC on behalf of merchants → covered when they accept/transmit value.",
+          "Software/technology providers with no control over funds → generally outside the rule.",
+        ],
+      },
+      {
+        title: "Obligations once you're an MSB",
+        points: [
+          "Register with FinCEN as an MSB — separate from state money-transmitter licences.",
+          "Full BSA program: AML policy, designated compliance officer, independent testing, training.",
+          "SAR and CTR obligations apply — including the same suspicious-activity thresholds as banks.",
+          "Recordkeeping: funds transfers at $3,000+, MSB records retention requirements.",
+        ],
+      },
+      {
+        title: "Common misconceptions",
+        points: [
+          "'Crypto is anonymous so rules don't apply' — wrong: the BSA applies to value transfer regardless of the asset.",
+          "'We're just software' — if you accept and transmit value, the model governs, not the tech.",
+          "State licensing ≠ FinCEN registration — you can need both, and they're separate regimes.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "What makes a crypto business a money transmitter under FinCEN's guidance?",
+        options: [
+          "Accepting and transmitting value that substitutes for currency as a business",
+          "Using blockchain technology",
+          "Holding customer private keys",
+          "Operating a trading matching engine",
+        ],
+        answer: 0,
+        explain: "The trigger is the activity — accepting/transmitting value-substitutes for currency — not the technology. Wallet custody alone typically doesn't qualify.",
+      },
+      {
+        q: "A wallet provider only stores keys and never moves funds. Is it an MSB under this guidance?",
+        options: [
+          "Generally no — custody without transmission typically falls outside money transmission",
+          "Yes — all crypto companies are MSBs",
+          "Yes — if it has more than 10,000 users",
+          "Only if it's based in the US",
+        ],
+        answer: 0,
+        explain: "The accept-and-transmit test is decisive: pure custody/key-storage providers usually aren't money transmitters, though other BSA obligations can still apply.",
+      },
+      {
+        q: "Once registered as an MSB, which obligations apply?",
+        options: [
+          "Full BSA program — AML policy, compliance officer, testing, training, SAR/CTR, recordkeeping",
+          "Only SAR filing",
+          "Only state licensing",
+          "None — registration alone satisfies the BSA",
+        ],
+        answer: 0,
+        explain: "MSB registration triggers the full BSA regime — the five pillars of compliance plus SAR/CTR reporting and transaction records.",
+      },
+    ],
+  },
+  {
+    id: "fatf-bo-legal-persons",
+    title: "FATF — Beneficial Ownership of Legal Persons",
+    source: "Financial Action Task Force",
+    year: "2012/2014",
+    pdf: "/resources/fatf-bo-legal-persons.pdf",
+    why: "How FATF expects countries to make company ownership transparent — share registers, nominee arrangements and why 'who really owns this company' matters more than paperwork.",
+    minutes: 10,
+    accent: "text-amber-200",
+    sections: [
+      {
+        title: "Why legal-person BO matters",
+        points: [
+          "Shell companies and opaque ownership are the primary vehicles for laundering proceeds and hiding terrorist financing.",
+          "If you can't identify who ultimately owns/controls a company, you can't assess its ML/TF risk or investigate its flows.",
+          "FATF R.24–R.25 require countries to ensure adequate, accurate and timely BO information is available.",
+        ],
+      },
+      {
+        title: "The two routes to BO transparency",
+        points: [
+          "Company route: require legal persons to obtain and hold adequate, accurate and current BO information, and give it to competent authorities on request.",
+          "Registry route: a central register of BO — accessible by authorities and, in many implementations, the public or obliged entities.",
+          "Nominee shareholders/directors must be disclosed — the nominee isn't the BO.",
+        ],
+      },
+      {
+        title: "What 'beneficial owner' means here",
+        points: [
+          "Natural person(s) who ultimately own or control the legal person — typically through ownership thresholds (25%+ common) or control.",
+          "Control can exist without ownership: voting rights, agreements, the ability to appoint/remove directors.",
+          "Chains must be looked through — a company owned by companies still ends at natural persons.",
+        ],
+      },
+      {
+        title: "Practical failures FATF flags",
+        points: [
+          "Registers that exist but aren't accurate or current — data collected once at incorporation and never updated.",
+          "Bearer shares and nominee arrangements that sever the ownership trail entirely.",
+          "Trusts and similar legal arrangements falling outside company-focused rules (R.25 covers them separately).",
+          "Obliged entities collecting BO forms but never verifying against the registry or other sources.",
+        ],
+      },
+    ],
+    checks: [
+      {
+        q: "Who is the beneficial owner of a company under FATF's approach?",
+        options: [
+          "The natural person(s) who ultimately own or control it — looked through any corporate layers",
+          "The person whose name is on the share certificate",
+          "The registered agent or company secretary",
+          "Any shareholder with more than 50%",
+        ],
+        answer: 0,
+        explain: "BO means natural persons with ultimate ownership or control — nominee names on certificates don't count, and ownership thresholds vary but control prongs always apply.",
+      },
+      {
+        q: "A company is owned by another company, which is owned by a trust. Where does the FATF BO trail end?",
+        options: [
+          "At the natural persons behind the trust — the trail always resolves to natural persons",
+          "At the intermediate company — that's sufficient",
+          "It doesn't — trust-owned companies are exempt",
+          "At the trust itself as a legal person",
+        ],
+        answer: 0,
+        explain: "FATF's look-through approach resolves chains to natural persons — trusts and foundations get separate treatment under R.25 but still end at real people.",
+      },
+      {
+        q: "Why do bearer shares undermine BO transparency regimes?",
+        options: [
+          "Ownership can change hands with no record — the ownership trail is severed entirely",
+          "They're taxed differently",
+          "They're illegal everywhere",
+          "They only affect public companies",
+        ],
+        answer: 0,
+        explain: "Bearer shares let ownership transfer without any registry update — the exact opposite of 'adequate, accurate and current' BO information.",
+      },
+    ],
+  },
 ];
 
 export function getDocLesson(id: string): DocLesson | undefined {
