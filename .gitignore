@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 data/
+
+# generated chapter audio + tts voices (hosted on GitHub releases)
+public/audio/
+audio-voices/
