@@ -29,6 +29,7 @@ import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
 import GuestNudge from "@/components/GuestNudge";
 import NotesBox from "@/components/NotesBox";
+import ChapterAudio from "@/components/ChapterAudio";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadingModes from "@/components/ReadingModes";
 import type { TocData, TocModule } from "@/components/ReaderBar";
@@ -349,6 +350,8 @@ export default async function ChapterPage({
               </div>
             );
           })()}
+
+        <ChapterAudio />
 
         <article className="mt-8">
           <ChapterContent markdown={body} />
