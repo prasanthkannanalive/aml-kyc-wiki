@@ -2641,7 +2641,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   Guided walkthrough
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-slate-100">
-                  How this IDE works — task by task
+                  SQL for AML — what it is & how to use it
                 </h2>
               </div>
               <button
@@ -2653,6 +2653,29 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             </div>
 
             <div className="mt-5 space-y-5 text-[13px] leading-6 text-slate-300">
+              {/* what this module is */}
+              <section>
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                  What this is
+                </h3>
+                <p className="mt-2 text-slate-400">
+                  A hands-on SQL workspace built for AML/KYC analysts. Instead of
+                  slides, you query <strong className="text-slate-200">realistic
+                  transaction-monitoring tables</strong> — customer ledgers,
+                  KYC records and on-chain transfers — the same shapes you&apos;ll
+                  meet in a bank&apos;s alert queue or a Dune dashboard.
+                </p>
+                <p className="mt-2 text-slate-400">
+                  <strong className="text-slate-200">8 guided lessons</strong> take
+                  you from <code className="rounded bg-white/10 px-1 text-emerald-300">SELECT</code> to
+                  JOINs, window functions and CTEs. <strong className="text-slate-200">15 AML
+                  scenarios</strong> then drop you into live investigations —
+                  structuring sweeps, peel chains, mixer exposure — where a
+                  correct query earns a SAR-ready verdict. Everything runs
+                  locally in your browser; nothing you type leaves the page.
+                </p>
+              </section>
+
               {/* the core loop */}
               <section>
                 <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
@@ -2713,6 +2736,31 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   <li>· <span className="text-slate-200">Activity feed</span> — every run, error, plan and export streams in with timestamps and the task that prompted it.</li>
                   <li>· <span className="text-slate-200">Schema tab</span> — all four tables and their columns at a glance.</li>
                 </ul>
+              </section>
+
+              {/* hands-on first steps */}
+              <section>
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-violet-300">
+                  Your first 10 minutes — hands on
+                </h3>
+                <ol className="mt-2 list-none space-y-2">
+                  {[
+                    ["Run the starter query", "In Lesson 1, type SELECT * FROM contacts; and hit ⌘↵ (or Run Query). You&apos;ll see the real contacts table — this is what every query starts from."],
+                    ["Peek at the model answer", "Open the Model result tab in Results to see the expected output for the current checkpoint — compare it to yours, row by row."],
+                    ["Get unstuck the smart way", "Stuck? Hint first, model table second, reference queries in Data explorer presets last. The goal is reps, not copying."],
+                    ["Try a real investigation", "When Lesson 1 clicks, open a Scenario from the left pane — each one is a transaction-monitoring alert you must query your way out of."],
+                  ].map(([t, d], i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-400/15 font-mono text-[10px] font-bold text-violet-300">
+                        {i + 1}
+                      </span>
+                      <span>
+                        <span className="font-semibold text-slate-100">{t}.</span>{" "}
+                        <span className="text-slate-400">{d}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
               </section>
 
               <p className="rounded-lg border border-emerald-400/25 bg-emerald-400/5 p-3 text-[12px] leading-5 text-emerald-100/90">
