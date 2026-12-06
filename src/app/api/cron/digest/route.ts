@@ -1,7 +1,14 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { challengeDay } from "@/lib/challenge";
 import { emailConfigured } from "@/lib/email";
-import { getSubscribers, getStat, bumpStat } from "@/lib/db";
+import {
+  addDiscountCodes,
+  getDiscountByCode,
+  getSubscribers,
+  getStat,
+  bumpStat,
+} from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +46,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, skipped: "no_subscribers", day });
   }
 
+  const from =
+    process.env.EMAIL_FROM ??
+    "AML/KYC Wiki <alerts@aml-kyc-wiki.vercel.app>";
+  const outbox: { to: string[]; subject: string; html: string }[] = [];
+
+  /* ---- daily digest: today's challenge teaser for every subscriber ---- */
   const q = questions[0];
-  const html = `
+  const digestHtml = `
     <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#18181b">
       <p style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#059669;font-weight:700">AML/KYC Wiki — daily alert</p>
       <h1 style="font-size:22px;margin:8px 0 4px">Today's disposition call</h1>
@@ -57,36 +70,112 @@ export async function GET(req: NextRequest) {
       </p>
       <p style="font-size:11px;color:#a1a1aa">You're receiving this because you subscribed at ${SITE}. <a href="${SITE}/challenge" style="color:#a1a1aa">Unsubscribe</a> by replying to this email.</p>
     </div>`;
+  for (const s of subs.slice(0, 500)) {
+    outbox.push({ to: [s.email], subject: `Today's AML alert — ${day}`, html: digestHtml });
+  }
 
-  // Resend batch endpoint — one request for all subscribers (free tier: 100/day)
-  const batch = subs.slice(0, 90).map((s) => ({
-    from:
-      process.env.EMAIL_FROM ??
-      "AML/KYC Wiki <alerts@aml-kyc-wiki.vercel.app>",
-    to: [s.email],
-    subject: `Today's AML alert — ${day}`,
-    html,
-  }));
+  /* ---- onboarding drip: Day-3 value email + Day-7 upgrade offer ----
+     Subscriber age comes from the `ts` stored at subscribe time; each send
+     is flagged per-email-hash so a subscriber can never get it twice. */
+  const dripFlags: string[] = [];
+  const now = Date.now();
+  let promoCode: string | null = null;
 
-  const res = await fetch("https://api.resend.com/emails/batch", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(batch),
-  });
+  for (const s of subs) {
+    const ageDays = (now - Date.parse(s.ts)) / 864e5;
+    if (!Number.isFinite(ageDays)) continue;
+    const h = createHash("sha256").update(s.email).digest("hex").slice(0, 16);
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    return NextResponse.json(
-      { ok: false, error: "resend_failed", status: res.status, detail: text.slice(0, 200) },
-      { status: 502 }
-    );
+    if (ageDays >= 3 && ageDays < 4) {
+      const f = `drip:d3:${h}`;
+      if ((await getStat(f)) === 0) {
+        dripFlags.push(f);
+        outbox.push({
+          to: [s.email],
+          subject: "Day 3 — the screening check most analysts miss",
+          html: `
+            <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#18181b">
+              <p style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#059669;font-weight:700">AML/KYC Wiki — day 3</p>
+              <h1 style="font-size:20px;margin:8px 0 12px">The 50% rule, in one line</h1>
+              <p style="font-size:14px;line-height:1.6;color:#3f3f46">An entity that is <strong>≥50% owned by a sanctioned person is itself sanctioned</strong> — even though its name never appears on any list. This is the single most-missed check in name-screening reviews, and it's why ownership look-through matters more than the name match.</p>
+              <p style="font-size:14px;line-height:1.6;color:#3f3f46;margin-top:12px">Quick drill: open today's <a href="${SITE}/challenge" style="color:#059669">daily challenge</a> and disposition the alert before you read the explanation — then compare your call to the expert reasoning.</p>
+              <p style="margin:20px 0">
+                <a href="${SITE}/sandbox" style="display:inline-block;background:#10b981;color:#052e1b;font-weight:700;font-size:14px;padding:10px 20px;border-radius:8px;text-decoration:none">Try the alert sandbox →</a>
+              </p>
+              <p style="font-size:11px;color:#a1a1aa">You're receiving this because you subscribed at ${SITE}. Reply to unsubscribe.</p>
+            </div>`,
+        });
+      }
+    }
+
+    if (ageDays >= 7 && ageDays < 8) {
+      const f = `drip:d7:${h}`;
+      if ((await getStat(f)) === 0) {
+        if (promoCode === null) {
+          promoCode = (await getDiscountByCode("DRIP20"))?.code ?? null;
+          if (!promoCode) {
+            const created = await addDiscountCodes({
+              count: 1,
+              pct: 20,
+              fixedCode: "DRIP20",
+              firstCycleOnly: true,
+              note: "Day-7 digest drip — 20% off first Pro cycle",
+            });
+            promoCode = created[0]?.code ?? null;
+          }
+        }
+        if (promoCode) {
+          dripFlags.push(f);
+          outbox.push({
+            to: [s.email],
+            subject: "Day 7 — 20% off Pro, because you showed up",
+            html: `
+              <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#18181b">
+                <p style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#059669;font-weight:700">AML/KYC Wiki — day 7</p>
+                <h1 style="font-size:20px;margin:8px 0 12px">One week in — go deeper</h1>
+                <p style="font-size:14px;line-height:1.6;color:#3f3f46">You've had a week of daily alerts. Pro unlocks the hands-on layer: the <strong>SAR writer</strong>, scored <strong>job simulations</strong>, the full <strong>SQL IDE</strong> with 15 real AML scenarios, and cert mocks.</p>
+                <p style="font-size:14px;line-height:1.6;color:#3f3f46;margin-top:12px">Use code <strong style="font-family:monospace;background:#f4f4f5;padding:2px 6px;border-radius:4px">${promoCode}</strong> at checkout for <strong>20% off your first Pro cycle</strong>.</p>
+                <p style="margin:20px 0">
+                  <a href="${SITE}/pricing" style="display:inline-block;background:#10b981;color:#052e1b;font-weight:700;font-size:14px;padding:10px 20px;border-radius:8px;text-decoration:none">See Pro →</a>
+                </p>
+                <p style="font-size:11px;color:#a1a1aa">You're receiving this because you subscribed at ${SITE}. Reply to unsubscribe.</p>
+              </div>`,
+          });
+        }
+      }
+    }
+  }
+
+  if (outbox.length === 0) {
+    await bumpStat(flag);
+    return NextResponse.json({ ok: true, day, sent: 0 });
+  }
+
+  // Resend batch endpoint — chunked at 90 per request (free tier: 100/day)
+  let sent = 0;
+  for (let i = 0; i < outbox.length; i += 90) {
+    const chunk = outbox.slice(i, i + 90);
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(chunk.map((m) => ({ from, ...m }))),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      return NextResponse.json(
+        { ok: false, error: "resend_failed", status: res.status, detail: text.slice(0, 200), sent },
+        { status: 502 }
+      );
+    }
+    sent += chunk.length;
   }
 
   await bumpStat(flag);
-  return NextResponse.json({ ok: true, day, sent: batch.length });
+  for (const f of dripFlags) await bumpStat(f);
+  return NextResponse.json({ ok: true, day, sent });
 }
 
 function escapeHtml(s: string): string {

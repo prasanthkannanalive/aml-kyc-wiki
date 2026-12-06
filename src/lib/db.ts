@@ -1020,6 +1020,8 @@ export async function addDiscountCodes(opts: {
   count: number;
   pct: number;
   prefix?: string;
+  /** pin the first code to this exact value (e.g. "DRIP20") */
+  fixedCode?: string;
   maxUses?: number;
   perUserMax?: number;
   firstCycleOnly?: boolean;
@@ -1032,8 +1034,9 @@ export async function addDiscountCodes(opts: {
   const have = new Set(existing.map((d) => d.code));
   const now = new Date().toISOString();
   const fresh: DiscountCode[] = [];
+  const fixed = opts.fixedCode?.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
   for (let i = 0; i < Math.min(opts.count, 100); i++) {
-    let code = genDiscountCode(prefix);
+    let code = i === 0 && fixed ? fixed : genDiscountCode(prefix);
     while (have.has(code)) code = genDiscountCode(prefix);
     have.add(code);
     fresh.push({
