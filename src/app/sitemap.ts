@@ -43,6 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/careers",
     "/resources",
     "/library",
+    "/doc-studio",
     "/arcade",
     "/challenge",
     "/sprint",

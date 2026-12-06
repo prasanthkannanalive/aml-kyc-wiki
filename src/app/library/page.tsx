@@ -34,7 +34,10 @@ export default function LibraryPage() {
       <p className="mt-3 max-w-3xl leading-7 text-muted">
         Primary source documents behind the knowledge base — certification study
         guides, FATF standards, regulator guidance and industry statements.
-        New documents added to the library appear here automatically.
+        New documents added to the library appear here automatically.{" "}
+        <Link href="/doc-studio" className="font-semibold text-emerald-400 hover:underline">
+          Study them interactively in Doc Studio →
+        </Link>
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">

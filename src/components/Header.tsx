@@ -26,6 +26,7 @@ export default async function Header() {
         { href: "/tech", label: L("tech") },
         { href: "/sql", label: "SQL Track" },
         { href: "/library", label: L("nav.library") },
+        { href: "/doc-studio", label: "Doc Studio" },
       ],
     },
     {
