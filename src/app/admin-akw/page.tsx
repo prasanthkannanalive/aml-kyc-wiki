@@ -123,6 +123,7 @@ export default async function AdminPage() {
   const newFeedback = feedback.filter((f) => f.status === "new").length;
   const totalEvents = Object.values(stats).reduce((s, v) => s + v, 0);
   const activeUsers7d = users.filter(
+    // eslint-disable-next-line react-hooks/purity -- server component: evaluated once per request
     (u) => u.lastLoginAt && Date.now() - new Date(u.lastLoginAt).getTime() < 7 * 864e5
   ).length;
 

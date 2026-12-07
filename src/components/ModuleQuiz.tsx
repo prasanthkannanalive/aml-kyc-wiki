@@ -8,7 +8,7 @@ import { quizKey } from "@/lib/quiz-key";
 import { recordQuizResults, stashGuestQuizSub } from "@/lib/quiz-results";
 import type { ModuleQuizQuestion } from "@/lib/module-quizzes";
 
-export interface QuizQuestion extends ModuleQuizQuestion {}
+export type QuizQuestion = ModuleQuizQuestion;
 
 const GAUNTLET_ROUNDS = 3;
 

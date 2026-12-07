@@ -1001,7 +1001,7 @@ export default function SqlIde({
         throw new Error("CSV needs a header row plus at least one data row.");
       const seen = new Map<string, number>();
       const cols = rows[0].map((h, i) => {
-        let c = cleanIdent(h, `col${i + 1}`) || `col${i + 1}`;
+        const c = cleanIdent(h, `col${i + 1}`) || `col${i + 1}`;
         const n = seen.get(c) ?? 0;
         seen.set(c, n + 1);
         return n ? `${c}_${n + 1}` : c;

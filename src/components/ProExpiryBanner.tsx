@@ -13,6 +13,7 @@ export default async function ProExpiryBanner() {
   const user = await getSessionUser();
   if (!user?.plan || !user.proUntil) return null;
   const until = Date.parse(user.proUntil);
+  // eslint-disable-next-line react-hooks/purity -- server component: evaluated once per request
   const msLeft = until - Date.now();
   if (msLeft <= 0 || msLeft > WARN_DAYS * 864e5) return null;
   const days = Math.max(1, Math.ceil(msLeft / 864e5));

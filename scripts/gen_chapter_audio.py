@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHAPTERS = ROOT / "content" / "chapters"
 OUT = ROOT / "public" / "audio" / "chapters"
-MODEL = ROOT / "audio-voices" / "en_US-lessac-medium.onnx"
+MODEL = ROOT / "audio-voices" / "en_US-ljspeech-medium.onnx"
 
 sys.path.insert(0, str(Path.home() / "Library/Python/3.9/lib/python/site-packages"))
 from piper.voice import PiperVoice  # noqa: E402
