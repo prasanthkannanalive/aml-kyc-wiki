@@ -417,7 +417,7 @@ export default async function Home() {
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               { stat: `${courses.length}`, label: "certification-aligned courses" },
-              { stat: `${totalChapters}`, label: "free chapters with checks" },
+              { stat: `${courses.reduce((s, c) => s + totalChapters(c), 0)}`, label: "free chapters with checks" },
               { stat: "Live", label: "openings refreshed from real postings" },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-line/70 bg-surface/40 p-4">
