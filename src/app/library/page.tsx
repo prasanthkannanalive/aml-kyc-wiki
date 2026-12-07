@@ -39,6 +39,12 @@ export default function LibraryPage() {
           Study them interactively in Doc Studio →
         </Link>
       </p>
+      <p className="mt-2 text-[11px] leading-5 text-faint">
+        FATF and BIS documents are reproduced with publisher attribution for
+        study purposes; FinCEN, FFIEC, FIU-IND and UKFIU publications are US/UK
+        government works. Industry-group documents (Wolfsberg, vendor
+        whitepapers) are linked on the publishers&apos; sites instead of hosted.
+      </p>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {categories.map((c) => (

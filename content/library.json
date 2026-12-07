@@ -160,36 +160,10 @@
     "description": "FATF guidance on digital identity systems for AML/CFT — remote onboarding, biometrics and non-face-to-face verification.",
     "category": "FATF guidance"
   },
-  "oracle-perpetual-kyc.pdf": {
-    "title": "Oracle — Dynamic CDD / Perpetual KYC",
-    "description": "Oracle whitepaper on perpetual KYC — moving from periodic reviews to event-driven, continuous customer due diligence.",
-    "category": "Industry guidance"
-  },
-  "pwc-perpetual-kyc.pdf": {
-    "title": "PwC — Perpetual KYC: A New Approach to Periodic Reviews",
-    "description": "PwC paper on perpetual KYC — risk triggers, refresh automation and the future of customer due diligence.",
-    "category": "Industry guidance"
-  },
-  "themis-perpetual-kyc.pdf": {
-    "title": "Themis + encompass — Perpetual KYC Whitepaper",
-    "description": "Whitepaper on perpetual KYC architecture — data sources, trigger design and audit-ready refresh processes.",
-    "category": "Industry guidance"
-  },
-  "wolfsberg-msa-monitoring.pdf": {
-    "title": "Wolfsberg Group — Effective Monitoring for Suspicious Activity (2024)",
-    "description": "Wolfsberg Group statement on effective transaction monitoring — alert management, tuning and model governance.",
-    "category": "Industry guidance"
-  },
   "ffiec-bsa-aml-exam-manual-2020.pdf": {
     "title": "FFIEC — BSA/AML Examination Manual (April 2020 update)",
     "description": "US interagency examination manual — scoping, risk assessment, compliance program, independent testing, BSA officer and training: what examiners actually test.",
     "category": "US regulation",
     "source": "https://bsaaml.ffiec.gov/manual"
-  },
-  "wolfsberg-sow-sof-faqs.pdf": {
-    "title": "Wolfsberg Group — Source of Wealth & Source of Funds FAQs",
-    "description": "Industry-standard guidance for private banking: how to collect, corroborate and risk-assess customer SoW/SoF — a key EDD skill for high-net-worth onboarding.",
-    "category": "Industry guidance",
-    "source": "https://wolfsberg-group.org/news/publication-of-source-of-wealth-and-source-of-funds-private-banking-wealth-management-faqs"
   }
 }

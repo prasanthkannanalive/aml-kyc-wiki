@@ -352,7 +352,7 @@ export const DOC_LESSONS: DocLesson[] = [
     title: "Wolfsberg — Effective Monitoring for Suspicious Activity",
     source: "The Wolfsberg Group",
     year: "2024",
-    pdf: "/resources/wolfsberg-msa-monitoring.pdf",
+    pdf: "https://wolfsberg-group.org/news/the-wolfsberg-group-publishes-its-second-statement-on-effective-monitoring-for-suspicious-activity",
     why: "How the world's largest banks are told to measure whether transaction monitoring actually works — the difference between alert volume and real detection.",
     minutes: 7,
     accent: "text-rose-300",
