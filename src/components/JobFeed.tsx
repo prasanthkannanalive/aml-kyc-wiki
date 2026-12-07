@@ -10,6 +10,7 @@ import {
   type Discipline,
   type JobPost,
 } from "@/lib/job-feed";
+import { contentLinksFor, DISCIPLINE_CONTENT } from "@/lib/career-content";
 
 interface LiveJob {
   id: string;
@@ -284,6 +285,12 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
           <Link href={activeDiscMeta.tool.href} className="font-medium text-emerald-400 hover:underline">
             Prep: {activeDiscMeta.tool.label} →
           </Link>
+          <span className="mx-1.5 text-violet-300/40">·</span>
+          {(DISCIPLINE_CONTENT[disc] ?? []).map((l) => (
+            <Link key={l.href} href={l.href} className="mr-2 font-medium text-violet-300/90 hover:text-violet-200 hover:underline">
+              {l.label} →
+            </Link>
+          ))}
         </p>
       )}
 
@@ -415,6 +422,28 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                       </code>
                     ))}
                   </li>
+                  {(() => {
+                    const links = contentLinksFor(
+                      [j.title, ...j.responsibilities, ...j.watchFor].join(" ")
+                    ).filter((l) => l.href !== j.prep.href);
+                    if (links.length === 0) return null;
+                    return (
+                      <li className="flex flex-wrap items-center gap-1.5 border-t border-line/50 pt-2">
+                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-faint">
+                          Covers this JD:
+                        </span>
+                        {links.map((l) => (
+                          <Link
+                            key={l.href}
+                            href={l.href}
+                            className="rounded-full border border-emerald-400/25 bg-emerald-400/5 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors hover:border-emerald-400/60 hover:bg-emerald-400/10"
+                          >
+                            {l.label} →
+                          </Link>
+                        ))}
+                      </li>
+                    );
+                  })()}
                 </ul>
               )}
 

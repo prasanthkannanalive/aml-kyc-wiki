@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { CareerRole } from "@/lib/careers";
+import { openRolesForLevel, jumpToMatchingRoles } from "@/lib/career-content";
 
 const LEVELS: { key: CareerRole["level"]; title: string; blurb: string }[] = [
   { key: "Entry", title: "Entry · 0–2 yrs", blurb: "Learn the queue. Master CDD, alert triage and filing basics." },
@@ -13,9 +14,12 @@ const LEVELS: { key: CareerRole["level"]; title: string; blurb: string }[] = [
 export default function CareerLadderTabs({
   roles,
   courseTitle,
+  courseStart = {},
 }: {
   roles: CareerRole[];
   courseTitle: Record<string, string>;
+  /** course slug → first chapter num, for "start here" deep links */
+  courseStart?: Record<string, string>;
 }) {
   const [level, setLevel] = useState<CareerRole["level"]>("Entry");
   const shown = roles.filter((r) => r.level === level);
@@ -69,9 +73,20 @@ export default function CareerLadderTabs({
                     Final call: {r.authority}
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-                  {r.level}
-                </span>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+                    {r.level}
+                  </span>
+                  {openRolesForLevel(r.level) > 0 && (
+                    <button
+                      onClick={() => jumpToMatchingRoles(r.level)}
+                      title="Filter the open-roles feed to this level's experience band"
+                      className="rounded-full border border-sky-400/30 bg-sky-400/5 px-2.5 py-0.5 text-[10px] font-medium text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-400/10"
+                    >
+                      {openRolesForLevel(r.level)} open role{openRolesForLevel(r.level) === 1 ? "" : "s"} →
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="mt-4 grid gap-5 md:grid-cols-3">
                 <div>
@@ -119,13 +134,23 @@ export default function CareerLadderTabs({
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {r.courses.map((slug, i) => (
-                        <Link
-                          key={slug}
-                          href={`/courses/${slug}`}
-                          className="rounded-full border border-sky-400/30 bg-sky-400/5 px-3 py-1 text-[11px] font-medium text-sky-300 transition-colors hover:border-sky-400/60"
-                        >
-                          {i + 1}. {courseTitle[slug] ?? slug}
-                        </Link>
+                        <span key={slug} className="inline-flex items-center gap-1">
+                          <Link
+                            href={`/courses/${slug}`}
+                            className="rounded-full border border-sky-400/30 bg-sky-400/5 px-3 py-1 text-[11px] font-medium text-sky-300 transition-colors hover:border-sky-400/60"
+                          >
+                            {i + 1}. {courseTitle[slug] ?? slug}
+                          </Link>
+                          {courseStart[slug] && (
+                            <Link
+                              href={`/courses/${slug}/chapters/${courseStart[slug]}`}
+                              title="Jump straight into the first chapter"
+                              className="text-[10px] font-medium text-faint transition-colors hover:text-emerald-300"
+                            >
+                              start →
+                            </Link>
+                          )}
+                        </span>
                       ))}
                     </div>
                   )}

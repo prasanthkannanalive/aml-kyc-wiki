@@ -21,11 +21,35 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const JUMP_LINKS = [
-  { href: "#readiness", label: "Readiness" },
-  { href: "#tips", label: "Job tips" },
   { href: "#open-roles", label: "Open roles" },
+  { href: "#readiness", label: "Your readiness" },
   { href: "#ladder", label: "Career ladder" },
   { href: "#certifications", label: "Certifications" },
+  { href: "#tips", label: "Job tips" },
+];
+
+const QUICK_PATH = [
+  {
+    step: "1",
+    title: "See what's hiring",
+    body: "Live AML/KYC openings — Chennai, other hubs and remote. Every card links to the real posting plus the exact course chapter that preps for it.",
+    href: "#open-roles",
+    cta: "Browse openings",
+  },
+  {
+    step: "2",
+    title: "Check your readiness",
+    body: "A score computed from your real progress on this site — chapters done, exam, simulations — mapped to the roles you're closest to.",
+    href: "#readiness",
+    cta: "See my score",
+  },
+  {
+    step: "3",
+    title: "Start the right course",
+    body: "Pick your track below — each role card lists the course path and a one-click jump into chapter one.",
+    href: "#ladder",
+    cta: "Pick a track",
+  },
 ];
 
 export default async function CareersPage({
@@ -57,17 +81,42 @@ export default async function CareersPage({
   });
 
   const courseTitle = Object.fromEntries(courses.map((c) => [c.slug, c.title]));
+  const courseStart = Object.fromEntries(
+    courses
+      .map((c) => [c.slug, listChapters(c.slug)[0]?.num] as const)
+      .filter((e): e is readonly [string, string] => !!e[1])
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">AML/KYC Careers</h1>
       <p className="mt-3 max-w-3xl text-muted">
-        The compliance career ladder — from first alert queue to MLRO. What each
-        role does, what employers actually ask for, and which certifications
-        carry weight. Your readiness score below is computed from your real
-        progress on this site.
+        Compliance jobs — from first alert queue to MLRO. Three steps: see what&apos;s
+        hiring, check how ready you are, start the course for your track.
       </p>
       <ViewTracker type="search" id="careers" />
+
+      {/* 3-step quick path — the whole page in one glance */}
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {QUICK_PATH.map((s) => (
+          <a
+            key={s.step}
+            href={s.href}
+            className="group rounded-2xl border border-line bg-surface/50 p-4 transition-colors hover:border-emerald-400/40 hover:bg-emerald-400/5"
+          >
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400/15 font-mono text-[11px] font-bold text-emerald-300">
+                {s.step}
+              </span>
+              <span className="text-sm font-bold text-ink">{s.title}</span>
+            </div>
+            <p className="mt-2 text-[12px] leading-5 text-muted">{s.body}</p>
+            <span className="mt-2.5 inline-block text-[11px] font-semibold text-emerald-400 group-hover:underline">
+              {s.cta} →
+            </span>
+          </a>
+        ))}
+      </div>
 
       {/* sticky jump-bar — one click to the section you need */}
       <nav className="sticky top-16 z-40 -mx-4 mt-8 border-y border-line/70 bg-background/85 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
@@ -95,6 +144,65 @@ export default async function CareersPage({
             serverStats={syncMetaToStats(syncMeta)}
           />
           <RoleDiagnostic />
+        </div>
+      </section>
+
+      {/* live openings feed — capped list, filters persist, disciplines merged */}
+      <section id="open-roles" className="mt-12 scroll-mt-32">
+        <h2 className="text-2xl font-bold tracking-tight">Open roles right now</h2>
+        <p className="mt-1 text-sm text-muted">
+          Live postings — expand any card for responsibilities, the matching
+          course chapters, and a 7-day prep kit. Filters save automatically.
+        </p>
+        <div className="mt-5">
+          <JobFeed initialDisc={sp.disc} />
+        </div>
+        <p className="mt-3 text-[11px] leading-5 text-faint">
+          India reqs are hand-curated and verified against the source; the
+          remote layer above is pulled live from public job APIs. Req close
+          dates move fast — always confirm on the original posting, and
+          walk-in dates especially. Applying somewhere else?{" "}
+          <Link href="/jd-gap" className="font-medium text-emerald-400 hover:underline">
+            Paste the JD → instant skill-gap checklist
+          </Link>
+          {" · "}
+          <Link href="/resume-check" className="font-medium text-emerald-400 hover:underline">
+            ATS-check your resume →
+          </Link>
+          {" · "}
+          <Link href="/sprint" className="font-medium text-emerald-400 hover:underline">
+            Prove speed on the weekly triage sprint →
+          </Link>
+          .
+        </p>
+      </section>
+
+      {/* career ladder — tabbed by level */}
+      <section id="ladder" className="mt-14 scroll-mt-32">
+        <h2 className="text-2xl font-bold tracking-tight">Career ladder</h2>
+        <p className="mt-1 text-sm text-muted">
+          Pick your level — each role shows the day-to-day, what employers screen
+          for, the certs that matter, and the course path. Tap &ldquo;open roles&rdquo;
+          to see live jobs at that stage.
+        </p>
+        <div className="mt-6">
+          <CareerLadderTabs roles={careerRoles} courseTitle={courseTitle} courseStart={courseStart} />
+        </div>
+      </section>
+
+      {/* certifications */}
+      <section id="certifications" className="mt-14 scroll-mt-32">
+        <h2 className="text-2xl font-bold tracking-tight">Certification guide</h2>
+        <p className="mt-1 text-sm text-muted">
+          Which credentials employers actually weight — filter by region and
+          level. Practise with{" "}
+          <Link href="/cert-mocks" className="font-medium text-emerald-400 hover:underline">
+            full-length mocks
+          </Link>{" "}
+          for IIBF, NISM XXIV and CAMS.
+        </p>
+        <div className="mt-6">
+          <CertificationGuide certifications={certifications} />
         </div>
       </section>
 
@@ -217,46 +325,12 @@ export default async function CareersPage({
         </div>
       </details>
 
-      {/* live openings feed — capped list, filters persist, disciplines merged */}
-      <section id="open-roles" className="mt-12 scroll-mt-32">
-        <h2 className="text-2xl font-bold tracking-tight">Open roles right now</h2>
-        <p className="mt-1 text-sm text-muted">
-          Curated from live postings — Chennai, other Indian hubs and remote.
-          Every card shows the post date and application window, the actual
-          roles &amp; responsibilities, and a prep link into the tool that
-          matches the JD. Filters save automatically between visits.
-        </p>
-        <div className="mt-5">
-          <JobFeed initialDisc={sp.disc} />
-        </div>
-        <p className="mt-3 text-[11px] leading-5 text-faint">
-          India reqs are hand-curated and verified against the source; the
-          remote layer above is pulled live from public job APIs. Req close
-          dates move fast — always confirm on the original posting, and
-          walk-in dates especially. Applying somewhere else?{" "}
-          <Link href="/jd-gap" className="font-medium text-emerald-400 hover:underline">
-            Paste the JD → instant skill-gap checklist
-          </Link>
-          {" · "}
-          <Link href="/resume-check" className="font-medium text-emerald-400 hover:underline">
-            ATS-check your resume →
-          </Link>
-          {" · "}
-          <Link href="/sprint" className="font-medium text-emerald-400 hover:underline">
-            Prove speed on the weekly triage sprint →
-          </Link>
-          .
-        </p>
-      </section>
-
       {/* escalation chain — compact horizontal step cards */}
       <section className="mt-12">
         <h2 className="text-2xl font-bold tracking-tight">Who makes the final call</h2>
         <p className="mt-1 text-sm text-muted">
-          The escalation chain — analysts recommend, the MLRO decides, the board
-          oversees. SAR filing is mandatory once suspicion exists; the MLRO
-          cannot &ldquo;decide&rdquo; not to file a valid one. Tap a step for
-          what that level actually decides.
+          Analysts recommend, the MLRO decides, the board oversees. Tap a step
+          to see what that level actually decides.
         </p>
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {decisionChain.map((d, i) => (
@@ -280,39 +354,6 @@ export default async function CareersPage({
             </details>
           ))}
         </div>
-      </section>
-
-      {/* career ladder — tabbed by level */}
-      <section id="ladder" className="mt-14 scroll-mt-32">
-        <h2 className="text-2xl font-bold tracking-tight">Career ladder</h2>
-        <p className="mt-1 text-sm text-muted">
-          Ten roles across three levels — pick your stage to see what the job
-          actually involves, what employers screen for, and the course path.
-        </p>
-        <div className="mt-6">
-          <CareerLadderTabs roles={careerRoles} courseTitle={courseTitle} />
-        </div>
-      </section>
-
-      {/* certifications */}
-      <section id="certifications" className="mt-14 scroll-mt-32">
-        <h2 className="text-2xl font-bold tracking-tight">Certification guide</h2>
-        <p className="mt-1 text-sm text-muted">
-          Honest weighting — CAMS and ICA dominate; everything else is situational.
-          Filter by region and level to skip credentials that don&apos;t apply to
-          you.
-        </p>
-        <div className="mt-6">
-          <CertificationGuide certifications={certifications} />
-        </div>
-        <p className="mt-4 text-sm text-muted">
-          Practise for the big three with our{" "}
-          <Link href="/cert-mocks" className="font-medium text-emerald-400 hover:underline">
-            full-length certification mocks
-          </Link>{" "}
-          — IIBF AML/KYC, NISM Series XXIV and ACAMS CAMS, built to the real
-          exam format.
-        </p>
       </section>
 
       {/* CTA */}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { careerRoles } from "@/lib/careers";
+import { openRolesForLevel, jumpToMatchingRoles } from "@/lib/career-content";
 import { EMPTY_STATS, mergeStats, type SyncStats } from "@/lib/sync-stats";
 
 interface CourseProg { slug: string; title: string; read: number; done: number; total: number }
@@ -140,6 +141,14 @@ export default function CareerReadiness({
                 Ready at ~{r.readyAt}% qualification
                 {keyPct !== null && ` · ${r.keyCourse === "kyc-cdd-tm-analyst" ? "KYC course" : r.keyCourse} ${keyPct}% done`}
               </p>
+              {openRolesForLevel(r.level) > 0 && (
+                <button
+                  onClick={() => jumpToMatchingRoles(r.level)}
+                  className="mt-2 rounded-full border border-sky-400/30 bg-sky-400/5 px-2.5 py-0.5 text-[10px] font-medium text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-400/10"
+                >
+                  {openRolesForLevel(r.level)} matching open role{openRolesForLevel(r.level) === 1 ? "" : "s"} →
+                </button>
+              )}
             </div>
           );
         })}
