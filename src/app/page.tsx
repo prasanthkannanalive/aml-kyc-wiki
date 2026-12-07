@@ -12,27 +12,6 @@ import { getProgress, getCourseReads } from "@/lib/db";
 import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
 
-const REVIEWS = [
-  {
-    quote:
-      "The job simulation is the closest thing to real alert triage I've seen outside a bank. I walked into my interview able to talk throughput, false positives and SAR thresholds with confidence.",
-    name: "Analyst, KYC operations",
-    detail: "Tier-1 bank · hired 6 weeks after finishing",
-  },
-  {
-    quote:
-      "We use it to onboard new analysts. The scored sandbox scenarios show us exactly who can disposition a case and who needs coaching — before they touch our live queue.",
-    name: "Head of Financial Crime",
-    detail: "Mid-size fintech · team of 12 analysts",
-  },
-  {
-    quote:
-      "Every chapter ends with a check that actually tests whether you understood it. That's rare in AML training — most courses are a PDF and a quiz you can guess.",
-    name: "Compliance Associate",
-    detail: "Consultancy · preparing for ACAMS exam",
-  },
-];
-
 const PATH = [
   { step: "1", label: "Learn", body: "Read every chapter free — 7 courses, practitioner-built.", href: "#learn" },
   { step: "2", label: "Practice", body: "Disposition real alerts, write SARs, run simulations.", href: "#practice" },
@@ -434,24 +413,17 @@ export default async function Home() {
             </Link>
           </div>
 
-          {/* proof strip */}
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {REVIEWS.map((r) => (
-              <figure key={r.name} className="rounded-xl border border-line/70 bg-surface/40 p-4">
-                <div className="flex gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <svg key={i} width="11" height="11" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
-                    </svg>
-                  ))}
-                </div>
-                <blockquote className="mt-2 text-[13px] leading-5 text-ink/90">
-                  “{r.quote}”
-                </blockquote>
-                <figcaption className="mt-2 text-[11px] text-muted">
-                  <span className="font-semibold text-ink">{r.name}</span> — {r.detail}
-                </figcaption>
-              </figure>
+          {/* proof strip — factual, not testimonials */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            {[
+              { stat: `${courses.length}`, label: "certification-aligned courses" },
+              { stat: `${totalChapters}`, label: "free chapters with checks" },
+              { stat: "Live", label: "openings refreshed from real postings" },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-line/70 bg-surface/40 p-4">
+                <div className="text-xl font-bold text-emerald-400">{s.stat}</div>
+                <div className="mt-1 text-xs text-muted">{s.label}</div>
+              </div>
             ))}
           </div>
         </div>
