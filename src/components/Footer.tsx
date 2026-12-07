@@ -12,6 +12,7 @@ const CAT_HREF: Record<string, string> = {
   "regulatory-frameworks": "/courses",
   "virtual-asset-compliance": "/courses/virtual-asset-compliance",
   "trade-based-laundering": "/courses/trade-based-laundering",
+  "financial-crime-technology": "/courses/financial-crime-technology",
   glossary: "/glossary",
 };
 

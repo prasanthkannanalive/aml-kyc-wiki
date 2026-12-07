@@ -115,6 +115,13 @@ export const categories: Category[] = [
       "TBML techniques, invoice manipulation, documentary red flags and correspondent-banking exposure.",
     count: 16,
   },
+  {
+    slug: "financial-crime-technology",
+    name: "Financial Crime Technology",
+    description:
+      "Python, SQL, cloud and AI engineering for KYC/AML/TM delivery — the build side of compliance.",
+    count: 25,
+  },
 ];
 
 export const courses: Course[] = [
@@ -904,6 +911,106 @@ export const courses: Course[] = [
           { num: "4.2", title: "Documentary credits and LC fraud" },
           { num: "4.3", title: "Escalation, reporting and the law-enforcement interface" },
           { num: "4.4", title: "Building a TBML control programme" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "financial-crime-technology",
+    code: "AML-Tech",
+    title: "Financial Crime Technology Engineer",
+    tagline: "Python · SQL · Cloud · AI for AML/KYC Delivery — Study Guide",
+    provider: "Independent certification prep",
+    description:
+      "The technology half of financial crime compliance — for the engineer, data analyst and delivery lead who builds the systems KYC, AML, transaction monitoring, sanctions and fraud controls run on. Covers why Python dominates the stack, the language and pandas skills that carry the workload, production-grade engineering discipline, advanced SQL for investigation and reconciliation, cloud platforms and data architecture under regulatory constraints, AI/ML and generative AI use cases with model-risk governance, and the delivery leadership that turns requirements into working systems. Written for roles like 'Manager – Data, Cloud & AI Engineering' in financial crime consultancies and banks.",
+    audience: [
+      "Financial crime technology consultants and delivery managers",
+      "Data and software engineers moving into regulated financial services",
+      "Analytics and investigation-support engineers",
+      "Career movers targeting fincrime technology roles",
+    ],
+    level: "Advanced",
+    pages: 118,
+    lastReviewed: "December 2026",
+    jurisdictions: ["UK", "EU", "US", "India", "Global"],
+    reads: 18740,
+    completions: 2140,
+    outcomes: [
+      "Explain why Python dominates fincrime tech and where it fits in the stack",
+      "Write production-grade Python: typed, tested, logged, auditable",
+      "Build AML data pipelines with validation, reconciliation and monitoring",
+      "Master advanced SQL: CTEs, window functions, joins, optimization",
+      "Design cloud data platforms under security, privacy and residency constraints",
+      "Apply AI/ML and GenAI to fincrime with model-risk and responsible-AI controls",
+      "Translate compliance requirements into technical solutions and deliver them",
+    ],
+    sources: [
+      {
+        module: "Core references & regulators",
+        items: [
+          { title: "FATF Recommendations — risk-based approach & monitoring", url: "https://www.fatf-gafi.org" },
+          { title: "US Federal Reserve SR 11-7 — Supervisory Guidance on Model Risk Management", url: "https://www.federalreserve.gov" },
+          { title: "Basel Committee — Principles for the Sound Management of Model Risk", url: "https://www.bis.org" },
+          { title: "EBA — Guidelines on internal governance and ML governance", url: "https://www.eba.europa.eu" },
+          { title: "NICE Actimize — Risk Management Suite documentation", url: "https://www.niceactimize.com" },
+          { title: "Apache Airflow, pandas, dbt — open-source data engineering docs", url: "https://airflow.apache.org" },
+        ],
+      },
+    ],
+    modules: [
+      {
+        num: 1,
+        title: "Python for financial crime engineering",
+        chapters: [
+          { num: "1.1", title: "Why Python dominates financial crime technology" },
+          { num: "1.2", title: "Python essentials for financial crime engineers" },
+          { num: "1.3", title: "pandas and the transaction data workflow" },
+          { num: "1.4", title: "Production-grade Python for regulated environments" },
+          { num: "1.5", title: "Building AML data pipelines: ingestion to alert-ready data" },
+        ],
+      },
+      {
+        num: 2,
+        title: "Advanced SQL for investigation and engineering",
+        chapters: [
+          { num: "2.1", title: "SQL beyond SELECT: CTEs and window functions" },
+          { num: "2.2", title: "Complex joins and entity resolution queries" },
+          { num: "2.3", title: "Query optimization and large-volume analysis" },
+          { num: "2.4", title: "Reconciliation, data profiling and investigation queries" },
+          { num: "2.5", title: "Stored procedures, transactions and data-quality controls" },
+        ],
+      },
+      {
+        num: 3,
+        title: "Cloud and data platforms for fincrime",
+        chapters: [
+          { num: "3.1", title: "Cloud fundamentals for regulated financial crime workloads" },
+          { num: "3.2", title: "Data ingestion and orchestration on the cloud" },
+          { num: "3.3", title: "Data lakes, warehouses and the fincrime analytics stack" },
+          { num: "3.4", title: "Security, privacy and data residency in regulated clouds" },
+          { num: "3.5", title: "Monitoring, observability and production support" },
+        ],
+      },
+      {
+        num: 4,
+        title: "AI and ML in financial crime",
+        chapters: [
+          { num: "4.1", title: "The AI landscape: rules, models and generative AI" },
+          { num: "4.2", title: "Alert triage and prioritisation with ML" },
+          { num: "4.3", title: "Generative AI for SAR drafting, investigation and document analysis" },
+          { num: "4.4", title: "Model risk management and responsible AI in financial crime" },
+          { num: "4.5", title: "Evaluating and monitoring AI systems in production" },
+        ],
+      },
+      {
+        num: 5,
+        title: "Delivery leadership and domain integration",
+        chapters: [
+          { num: "5.1", title: "Translating compliance requirements into technical solutions" },
+          { num: "5.2", title: "Integrating with TM platforms, case management and core systems" },
+          { num: "5.3", title: "Regulatory expectations for financial crime technology" },
+          { num: "5.4", title: "Delivery governance: RAID, estimation, CI/CD and production stabilization" },
+          { num: "5.5", title: "Building the career: portfolio, interviews and the fincrime tech path" },
         ],
       },
     ],

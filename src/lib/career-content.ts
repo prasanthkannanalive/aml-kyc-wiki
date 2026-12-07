@@ -100,6 +100,14 @@ const RULES: Rule[] = [
     ],
   },
   {
+    match: ["python", "cloud", "azure", "aws", "gcp", "artificial intelligence", "machine learning", "genai", "generative ai", "data engineer", "pipeline", "technology", "platform"],
+    links: [
+      { label: "Financial Crime Technology course", href: "/courses/financial-crime-technology" },
+      { label: "Python for fincrime ch. 1.1", href: "/courses/financial-crime-technology/chapters/1.1" },
+      { label: "Advanced SQL ch. 2.1", href: "/courses/financial-crime-technology/chapters/2.1" },
+    ],
+  },
+  {
     match: ["regulatory", "rbi", "pmla", "fiu-ind", "policy", "audit", "reporting", "compliance program", "training"],
     links: [
       { label: "Filing guides", href: "/filing" },
