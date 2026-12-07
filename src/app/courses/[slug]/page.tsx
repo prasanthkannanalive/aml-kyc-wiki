@@ -18,6 +18,7 @@ import {
   moduleQuizPassed,
 } from "@/lib/chapter-quizzes";
 import ProGate from "@/components/ProGate";
+import CoursePath from "@/components/CoursePath";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import { getLang } from "@/lib/i18n";
@@ -94,6 +95,24 @@ export default async function CoursePage({
     title: c.title,
     href: `/courses/${course.slug}/chapters/${c.num}`,
   }));
+
+  // guided path — per-module progress for the CoursePath map
+  const pathModules = course.modules.map((m) => {
+    const nums = m.chapters.map((c) => c.num);
+    const quiz = m.quiz ?? MODULE_QUIZZES[course.slug]?.[m.num];
+    return {
+      num: m.num,
+      title: m.title,
+      chapters: nums.length,
+      read: nums.filter((n) => readNums.has(n)).length,
+      hasQuiz: !!quiz && quiz.length > 0,
+      quizPassed: moduleQuizPassed(progress, course.slug, m.num),
+      locked:
+        !!progress &&
+        nums.length > 0 &&
+        isModuleGateLocked(progress, course.slug, m.num, nums[0]),
+    };
+  });
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -236,6 +255,24 @@ export default async function CoursePage({
           )}
         </div>
       )}
+
+      {/* Guided path — where you are in this course */}
+      <section className="mt-10">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Your path
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-ink">Module by module</h2>
+          </div>
+          <p className="hidden text-[11px] text-faint sm:block">
+            emerald = done · blue = in progress · amber = up next · grey = locked
+          </p>
+        </div>
+        <div className="mt-4">
+          <CoursePath modules={pathModules} />
+        </div>
+      </section>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-3">
         {/* Main column */}

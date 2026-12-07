@@ -4,6 +4,7 @@ import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
 import HomeTriage from "@/components/HomeTriage";
 import HeroIntro from "@/components/fx/HeroIntro";
+import HeroPath from "@/components/HeroPath";
 import AnimatedCounter from "@/components/fx/AnimatedCounter";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
@@ -30,6 +31,13 @@ const REVIEWS = [
     name: "Compliance Associate",
     detail: "Consultancy · preparing for ACAMS exam",
   },
+];
+
+const PATH = [
+  { step: "1", label: "Learn", body: "Read every chapter free — 7 courses, practitioner-built.", href: "#learn" },
+  { step: "2", label: "Practice", body: "Disposition real alerts, write SARs, run simulations.", href: "#practice" },
+  { step: "3", label: "Go Pro", body: "Unlock scored tools, mocks and verifiable badges.", href: "#pro" },
+  { step: "4", label: "Get hired", body: "Live openings matched to the skills you just built.", href: "/careers" },
 ];
 
 const PRICING = [
@@ -156,6 +164,10 @@ export default async function Home() {
               See Pro pricing
             </Link>
           </div>
+
+          {/* the loop — animated path through the whole product */}
+          <HeroPath />
+
           <p className="mt-5 text-xs text-faint">
             Aligned with FATF, FIU-IND, FinCEN & Wolfsberg · every course free to
             read — Pro unlocks the scored tools
@@ -171,6 +183,95 @@ export default async function Home() {
                   <AnimatedCounter to={s.n} format={s.n > 999 ? "locale" : "plain"} />
                 </div>
                 <div className="mt-1 text-sm text-muted">{s.l}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* the journey — knowledge → pro → hired */}
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {PATH.map((p) => (
+              <a
+                key={p.step}
+                href={p.href}
+                className="group rounded-xl border border-line bg-surface/50 p-4 transition-colors hover:border-emerald-400/40 hover:bg-emerald-400/5"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400/15 font-mono text-[11px] font-bold text-emerald-300">
+                    {p.step}
+                  </span>
+                  <span className="text-sm font-bold text-ink">{p.label}</span>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-5 text-muted">{p.body}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How it works — the plain-English version of the loop */}
+      <section className="border-b border-line/60 bg-surface/30">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                How it works
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight">Three moves from zero to job-ready</h2>
+            </div>
+          </div>
+          <div className="mt-7 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                n: "1",
+                title: "Read free",
+                body: "Every chapter of all 7 courses is free to read — no card needed, and guests can browse everything without an account.",
+                href: "/courses",
+                cta: "Browse courses",
+                icon: (
+                  <path d="M-6 -4c-2.5 0-4 1-4 2.5v8c0-1.5 1.5-2.5 4-2.5 2.5 0 4 1 4 2.5v-8C8-3 5.5-4 2-4Zm0 0v8" />
+                ),
+              },
+              {
+                n: "2",
+                title: "Clear chapter checks",
+                body: "Each module ends with a scored quiz — a pacing check, not a paywall. Signed-in readers pass it to unlock the next chapter; it also proves you actually learned it.",
+                href: "/exams",
+                cta: "See the checks",
+                icon: <path d="M-6 0.5-2.5 4 6-3.5" />,
+              },
+              {
+                n: "3",
+                title: "Go Pro for the tools",
+                body: "Job simulations, SAR writer, sandbox scenarios and cert mocks — the skills employers test for.",
+                href: "/pricing",
+                cta: "Compare plans",
+                icon: (
+                  <>
+                    <rect x="-8" y="-4" width="16" height="11" rx="1.6" />
+                    <path d="M-4-4V-6A1.5 1.5 0 0 1-2.5-7.5h5A1.5 1.5 0 0 1 4-6v2" />
+                  </>
+                ),
+              },
+            ].map((s) => (
+              <div
+                key={s.n}
+                className="group flex flex-col rounded-2xl border border-line bg-surface/60 p-5 transition-colors hover:border-emerald-400/40"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-400">
+                    <svg width="16" height="16" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      {s.icon}
+                    </svg>
+                  </span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-faint">
+                    Move {s.n}
+                  </span>
+                </div>
+                <h3 className="mt-3 font-semibold text-ink">{s.title}</h3>
+                <p className="mt-1.5 flex-1 text-sm leading-6 text-muted">{s.body}</p>
+                <Link href={s.href} className="mt-3 text-[12px] font-semibold text-emerald-400 hover:underline">
+                  {s.cta} →
+                </Link>
               </div>
             ))}
           </div>
@@ -205,93 +306,14 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Reviews — social proof */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight">Trusted by analysts &amp; compliance teams</h2>
-          <p className="mt-2 text-sm text-muted">
-            From tier-1 bank analysts to fintech onboarding squads — here's what
-            people say after working the scored tools.
-          </p>
-        </div>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {REVIEWS.map((r) => (
-            <figure
-              key={r.name}
-              className="flex flex-col rounded-2xl border border-line bg-surface/50 p-6"
-            >
-              <div className="flex gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <svg key={i} width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
-                  </svg>
-                ))}
-              </div>
-              <blockquote className="mt-3 flex-1 text-sm leading-6 text-ink/90">
-                “{r.quote}”
-              </blockquote>
-              <figcaption className="mt-4 border-t border-line/60 pt-3">
-                <p className="text-sm font-semibold text-ink">{r.name}</p>
-                <p className="text-xs text-muted">{r.detail}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
-      {/* Try-before-signup — live alert disposition */}
-      <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="text-2xl font-bold tracking-tight">Disposition a real alert — right now</h2>
-          <p className="mt-2 text-sm text-muted">
-            No account needed. One scenario, four calls, instant expert reasoning —
-            then get a fresh one every morning.
-          </p>
-        </div>
-        <div className="mt-6">
-          <HomeTriage />
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="border-y border-line/60 bg-surface/30">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight">How it works</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-3">
-            {[
-              {
-                step: "1",
-                title: "Read free",
-                body: "Every chapter of all 7 courses is free to read — no card needed, and guests can browse everything without an account.",
-              },
-              {
-                step: "2",
-                title: "Clear chapter checks",
-                body: "Each module ends with a scored quiz — a pacing check, not a paywall. Signed-in readers pass it to unlock the next chapter; it also proves you actually learned it.",
-              },
-              {
-                step: "3",
-                title: "Go Pro for the tools",
-                body: "Job simulations, SAR writer, sandbox scenarios and cert mocks — the skills employers test for.",
-              },
-            ].map((s) => (
-              <div key={s.step} className="rounded-2xl border border-line bg-surface/50 p-6">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/15 text-sm font-bold text-emerald-400">
-                  {s.step}
-                </span>
-                <h3 className="mt-3 font-semibold text-ink">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-muted">{s.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Courses */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+      {/* Step 1 — Learn */}
+      <section id="learn" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
         <div className="flex items-end justify-between">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Step 1 · Learn the material
+            </p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
             <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
           </div>
           <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
@@ -305,10 +327,45 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Pricing */}
-      <section className="border-t border-line/60 bg-surface/30">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <div className="max-w-2xl">
+      {/* Step 2 — Practice on real work */}
+      <section id="practice" className="border-t border-line/60 bg-surface/30">
+        <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Step 2 · Practice like an analyst
+          </p>
+          <div className="mt-1 max-w-3xl">
+            <h2 className="text-2xl font-bold tracking-tight">Disposition a real alert — right now</h2>
+            <p className="mt-2 text-sm text-muted">
+              No account needed. One scenario, four calls, instant expert reasoning —
+              then get a fresh one every morning.
+            </p>
+          </div>
+          <div className="mt-6">
+            <HomeTriage />
+          </div>
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
+            {[
+              ["Full job simulation — a whole analyst shift", "/job-simulation"],
+              ["Alert sandbox — 8 scored scenarios", "/sandbox"],
+              ["SAR writer — draft narratives that pass QA", "/sar-writer"],
+              ["Certification mocks — IIBF, NISM, CAMS", "/cert-mocks"],
+              ["SQL IDE — the data skills JDs ask for", "/sql"],
+            ].map(([label, href]) => (
+              <Link key={href} href={href} className="font-medium text-emerald-400 hover:underline">
+                {label} →
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Step 3 — Go Pro */}
+      <section id="pro" className="border-t border-line/60">
+        <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Step 3 · Go Pro
+          </p>
+          <div className="mt-1 max-w-2xl">
             <h2 className="text-2xl font-bold tracking-tight">Simple pricing</h2>
             <p className="mt-2 text-sm text-muted">
               Read everything free. Pay only when you want the scored tools that
@@ -354,6 +411,52 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Step 4 — Get hired */}
+      <section className="border-t border-line/60 bg-surface/30">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Step 4 · Get hired
+          </p>
+          <div className="mt-1 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Live AML/KYC openings — matched to your skills</h2>
+              <p className="mt-2 max-w-xl text-sm text-muted">
+                Every posting links to the real req plus the exact course chapters
+                that prep for it. Track applications, run mock interviews, and see
+                which roles your progress already qualifies you for.
+              </p>
+            </div>
+            <Link
+              href="/careers"
+              className="shrink-0 rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+            >
+              Browse open roles →
+            </Link>
+          </div>
+
+          {/* proof strip */}
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {REVIEWS.map((r) => (
+              <figure key={r.name} className="rounded-xl border border-line/70 bg-surface/40 p-4">
+                <div className="flex gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <svg key={i} width="11" height="11" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+                    </svg>
+                  ))}
+                </div>
+                <blockquote className="mt-2 text-[13px] leading-5 text-ink/90">
+                  “{r.quote}”
+                </blockquote>
+                <figcaption className="mt-2 text-[11px] text-muted">
+                  <span className="font-semibold text-ink">{r.name}</span> — {r.detail}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* B2B strip */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-line bg-gradient-to-r from-emerald-400/10 to-transparent p-8 sm:flex-row sm:items-center">
@@ -381,26 +484,27 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Final CTA */}
+      {/* Final CTA — slim close */}
       <section className="border-t border-line/60">
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight">Start free. Upgrade when you're ready.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-muted">
-            {courses.reduce((s, c) => s + c.pages, 0)} pages of practitioner-built AML content, scored tools, and
-            certificates employers recognise — ₹0 to start.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-10 text-center sm:flex-row sm:px-6 sm:text-left">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight">Ready when you are.</h2>
+            <p className="mt-1 text-sm text-muted">
+              {courses.reduce((s, c) => s + c.pages, 0)} pages free to read — ₹0 to start.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-3">
             <Link
               href="/signup"
-              className="rounded-lg bg-emerald-400 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+              className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
             >
               Create free account
             </Link>
             <Link
-              href="/courses"
-              className="rounded-lg border border-line px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-emerald-400/40"
+              href="/pricing"
+              className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald-400/40"
             >
-              Browse courses first
+              See pricing
             </Link>
           </div>
         </div>

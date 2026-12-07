@@ -15,6 +15,7 @@ export default function HeroIntro() {
         .from(".hero-anim-title", { y: 34, opacity: 0, duration: 0.8 }, "-=0.3")
         .from(".hero-anim-sub", { y: 24, opacity: 0, duration: 0.6 }, "-=0.5")
         .from(".hero-anim-cta", { y: 18, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.4")
+        .from(".hero-anim-path", { y: 24, opacity: 0, duration: 0.7 }, "-=0.3")
         .from(".hero-anim-stat", { y: 20, opacity: 0, duration: 0.5, stagger: 0.07 }, "-=0.3");
     });
     return () => ctx.revert();

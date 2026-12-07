@@ -125,3 +125,37 @@ body {
 html.reader-mode [data-chrome] {
   display: none;
 }
+
+/* HeroPath — animated how-it-works route */
+@keyframes hp-flow {
+  to { stroke-dashoffset: -32; }
+}
+.hp-flow {
+  animation: hp-flow 1.4s linear infinite;
+}
+@keyframes hp-node-pulse {
+  0%, 12%, 100% { opacity: 0.45; }
+  4%, 9% { opacity: 1; }
+}
+.hp-node {
+  opacity: 0.45;
+  animation: hp-node-pulse 7s ease-in-out infinite;
+}
+.hp-label {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.hp-sub {
+  fill: var(--faint);
+  font-size: 10px;
+  font-family: inherit;
+}
+.hp-icon {
+  color: #34d399;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-flow, .hp-node { animation: none; }
+  .hp-node { opacity: 1; }
+}
