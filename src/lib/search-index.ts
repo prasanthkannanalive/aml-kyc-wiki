@@ -79,7 +79,7 @@ items.push(
     subtitle: "Reference · one-page recaps",
     href: "/cheatsheets",
     kind: "Tool",
-    text: "Printable-style quick recaps for all seven AML/KYC courses — key distinctions, numbers that matter, traps to remember — plus the practice toolkit reference for sandbox, labs, exams and field craft.",
+    text: "Printable-style quick recaps for all AML/KYC courses — key distinctions, numbers that matter, traps to remember — plus the practice toolkit reference for sandbox, labs, exams and field craft.",
   },
   {
     title: "Typologies Cheat Sheet — ML, fraud & sanctions evasion",

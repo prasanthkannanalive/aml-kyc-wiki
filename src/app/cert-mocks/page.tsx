@@ -102,7 +102,7 @@ export default function CertMocksPage() {
         <Link href="/exams" className="text-emerald-400 hover:underline">
           course mock simulator
         </Link>{" "}
-        runs 20-question timed papers across all seven courses. The mocks
+        runs 20-question timed papers across all courses. The mocks
         above are the full certification-length versions.
       </p>
     </div>

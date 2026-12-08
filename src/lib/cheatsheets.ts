@@ -228,6 +228,43 @@ export const CHEAT_SHEETS: CheatSheet[] = [
     ],
   },
   {
+    slug: "fincrime-tech",
+    title: "Financial Crime Technology",
+    subtitle: "The build side — Python, SQL, cloud and AI for compliance delivery.",
+    href: "/courses/financial-crime-technology",
+    cta: "Tech course",
+    accent: "border-violet-400/40 text-violet-300",
+    sections: [
+      {
+        title: "The stack",
+        rows: [
+          { k: "Python's role", v: "Data work around the regulated core — ingestion, analytics, orchestration; not the latency-critical payment path" },
+          { k: "Money", v: "decimal.Decimal always — binary floats corrupt totals and become audit findings" },
+          { k: "Dates", v: "Timezone-aware, normalise to UTC — a tz bug can reverse an investigation's conclusion" },
+          { k: "Bad data", v: "Reject + quarantine with reasons — silent drops are control gaps, not conveniences" },
+        ],
+      },
+      {
+        title: "SQL craft",
+        rows: [
+          { k: "CTEs", v: "Name each step — readable queries are audit evidence" },
+          { k: "Windows", v: "PARTITION BY + ORDER BY for running balances, gaps, peer comparison" },
+          { k: "Joins", v: "Stable keys only — names are mutable; check cardinality before trusting totals" },
+          { k: "Reconciliation", v: "Volume + record + field level — FULL OUTER JOIN surfaces both sides' gaps" },
+        ],
+      },
+      {
+        title: "Cloud & AI rules",
+        rows: [
+          { k: "Shared responsibility", v: "Provider secures the cloud; you secure what's in it — IAM, encryption, network" },
+          { k: "Batch vs stream", v: "Batch by default; streaming only where latency is a control requirement" },
+          { k: "AI division", v: "Rules detect, ML prioritises, humans decide — LLMs draft, never file" },
+          { k: "MRM", v: "Vendor models are still your risk — SR 11-7 validation, monitoring, explainability" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "practice-toolkit",
     title: "Practice Toolkit — Sandbox, Labs & Exams",
     subtitle: "The quick reference for every interactive on the site.",

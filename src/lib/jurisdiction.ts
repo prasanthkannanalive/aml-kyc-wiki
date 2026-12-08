@@ -540,6 +540,34 @@ export const ROLE_PROFILES: Record<string, JurisdictionProfile> = {
       { title: "Trade Compliance Officer", responsibilities: "Export controls + AML overlap, sanctions end-use checks", employers: "Manufacturers, logistics" },
     ],
   },
+  "fincrime-technology": {
+    phases: [
+      { step: "Requirements translation", detail: "Compliance needs ('detect structuring', 'monitor high-risk') become testable technical requirements.", timing: "Discovery & design" },
+      { step: "Build", detail: "Python services, SQL models, cloud pipelines, integrations with TM/case/core systems.", timing: "Sprints to months" },
+      { step: "Test & validate", detail: "Unit/contract/golden-file tests plus model validation under SR 11-7-style MRM.", timing: "Pre-production" },
+      { step: "Deploy & stabilize", detail: "CI/CD with change control, hypercare monitoring, business-outcome sign-off.", timing: "Go-live + weeks after" },
+      { step: "Operate & govern", detail: "Reconciliation, drift/performance monitoring, audit evidence, RAID ownership.", timing: "Continuous" },
+    ],
+    bodies: [
+      { name: "Prudential regulators", role: "SR 11-7/OCC model risk, operational resilience, third-party risk — Fed, OCC, PRA/FCA, RBI", timing: "Exam cycles" },
+      { name: "AML regulators", role: "FinCEN, FIU-IND, national FIUs — control effectiveness and timeliness evidence", timing: "National deadlines + exams" },
+      { name: "Privacy regulators", role: "GDPR DPAs, state privacy laws — data minimisation, residency, breach duties", timing: "Regulation-driven" },
+      { name: "Standards bodies", role: "Basel model-risk principles, FATF tech guidance, ACAMS/industry practice", timing: "Periodic guidance" },
+    ],
+    employers: [
+      "Big-4 & specialist consultancies (EY, Deloitte, Accenture)",
+      "Banks' technology & data teams",
+      "Regtech vendors (Actimize, SAS, Featurespace, Unit21)",
+      "Fintechs & payments firms",
+      "Managed-service providers",
+    ],
+    roles: [
+      { title: "FinCrime Technology Consultant", responsibilities: "Requirements-to-delivery ownership across Python, SQL, cloud, AI", employers: "Consultancies" },
+      { title: "AML Platform Engineer", responsibilities: "Builds pipelines, integrations and tooling around TM/case systems", employers: "Banks, vendors" },
+      { title: "Data & AI Delivery Lead", responsibilities: "Leads multidisciplinary teams; owns RAID, estimation, go-live", employers: "Consultancies, large FIs" },
+      { title: "Model Risk / AI Governance Analyst", responsibilities: "Validates and monitors fincrime ML/GenAI systems", employers: "Banks, vendors" },
+    ],
+  },
 };
 
 export function getRoleProfile(slug: string): JurisdictionProfile | null {

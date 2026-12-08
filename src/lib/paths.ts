@@ -220,6 +220,18 @@ export const LEARNING_PATHS: LearningPath[] = [
     country: "Hong Kong",
   },
   {
+    slug: "fincrime-technology",
+    title: "Financial Crime Technologist",
+    tagline: "The build side of compliance — Python, SQL, cloud and AI for KYC/AML/TM delivery, plus the domain knowledge that makes it credible.",
+    audience: "Engineers, data analysts and consultants targeting fincrime technology, platform and delivery roles at banks, consultancies and regtech vendors.",
+    keyPoints: [
+      "Python · advanced SQL · cloud · AI — the mandatory tech stack",
+      "AML pipelines, reconciliation and investigation queries",
+      "Model-risk and responsible-AI controls for fincrime ML",
+    ],
+    courses: ["financial-crime-technology", "kyc-cdd-tm-analyst", "sanctions-screening", "fraud-prevention"],
+  },
+  {
     slug: "trade-finance-compliance",
     title: "Trade Finance Compliance",
     tagline: "TBML detection, correspondent risk and the documentary trail behind trade-based laundering.",

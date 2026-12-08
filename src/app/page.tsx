@@ -13,7 +13,7 @@ import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
 
 const PATH = [
-  { step: "1", label: "Learn", body: "Read every chapter free — 7 courses, practitioner-built.", href: "#learn" },
+  { step: "1", label: "Learn", body: "Read every chapter free — practitioner-built courses.", href: "#learn" },
   { step: "2", label: "Practice", body: "Disposition real alerts, write SARs, run simulations.", href: "#practice" },
   { step: "3", label: "Go Pro", body: "Unlock scored tools, mocks and verifiable badges.", href: "#pro" },
   { step: "4", label: "Get hired", body: "Live openings matched to the skills you just built.", href: "/careers" },
@@ -25,7 +25,7 @@ const PRICING = [
     price: "₹0",
     period: "forever",
     points: [
-      "All 7 courses · every chapter free to read",
+      "Every course · every chapter free to read",
       "Chapter checks & daily challenge",
       "1 Alert Sandbox scenario to try",
       "Progress tracking & leaderboard",
@@ -203,7 +203,7 @@ export default async function Home() {
               {
                 n: "1",
                 title: "Read free",
-                body: "Every chapter of all 7 courses is free to read — no card needed, and guests can browse everything without an account.",
+                body: "Every chapter of every course is free to read — no card needed, and guests can browse everything without an account.",
                 href: "/courses",
                 cta: "Browse courses",
                 icon: (
