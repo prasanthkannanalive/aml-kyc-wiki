@@ -250,26 +250,26 @@ export default function TmConsole() {
               );
             })}
           </ul>
-          {/* mobile alert switcher */}
-          <div className="border-t border-white/10 p-2 lg:hidden">
-            <select
-              value={selectedId}
-              onChange={(e) => selectAlert(e.target.value)}
-              className="w-full rounded-md border border-white/10 bg-[#0d1420] px-2 py-1.5 text-xs text-slate-200"
-            >
-              {TM_ALERTS.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.id} — {a.customer}
-                </option>
-              ))}
-            </select>
-          </div>
         </aside>
 
         {/* ── main workspace ────────────────────── */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* alert header */}
           <div className="border-b border-white/10 px-5 py-3">
+            {/* mobile alert switcher */}
+            <div className="mb-2 lg:hidden">
+              <select
+                value={selectedId}
+                onChange={(e) => selectAlert(e.target.value)}
+                className="w-full rounded-md border border-white/10 bg-[#0d1420] px-2 py-1.5 text-xs text-slate-200"
+              >
+                {TM_ALERTS.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.id} — {a.customer}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h3 className="text-base font-semibold text-slate-100">{alert.customer}</h3>
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${RISK_STYLE[alert.risk]}`}>
