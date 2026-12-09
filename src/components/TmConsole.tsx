@@ -3,7 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { TM_ALERTS, SAR_CLOCK_DAYS, type TmAlert, type TmTxn } from "@/lib/tm-console";
 
-const LS_KEY = "tmconsole:v1";
+const LS_KEY = "tmconsole:v2";
+
+type Pane = "playbook" | "ledger" | "profile" | "disposition";
+
+const PANES: { id: Pane; label: string; hint: string }[] = [
+  { id: "playbook", label: "Playbook", hint: "5-stage investigation" },
+  { id: "ledger", label: "Ledger", hint: "queryable transactions" },
+  { id: "profile", label: "KYC Profile", hint: "risk & EDD facts" },
+  { id: "disposition", label: "Disposition", hint: "close / escalate / SAR" },
+];
 
 interface SavedState {
   stepIdx: Record<string, number>;
@@ -45,29 +54,29 @@ const RISK_STYLE: Record<TmAlert["risk"], string> = {
 interface LedgerQuery {
   id: string;
   label: string;
-  sql: string; // shown as a hint of the "query" being run
+  sql: string;
   test: (t: TmTxn) => boolean;
 }
 
 const LEDGER_QUERIES: LedgerQuery[] = [
   { id: "all", label: "All txns", sql: "SELECT * FROM ledger", test: () => true },
-  { id: "in", label: "Inflows only", sql: "WHERE direction = 'in'", test: (t) => t.direction === "in" },
-  { id: "out", label: "Outflows only", sql: "WHERE direction = 'out'", test: (t) => t.direction === "out" },
+  { id: "in", label: "Inflows", sql: "WHERE direction = 'in'", test: (t) => t.direction === "in" },
+  { id: "out", label: "Outflows", sql: "WHERE direction = 'out'", test: (t) => t.direction === "out" },
   { id: "sub10k", label: "Sub-$10k (CTR zone)", sql: "WHERE amount < 10000", test: (t) => t.amount < 10000 },
-  { id: "wires", label: "Wires only", sql: "WHERE channel = 'Wire'", test: (t) => t.channel === "Wire" },
-  { id: "cash", label: "Cash deposits", sql: "WHERE channel LIKE '%cash%'", test: (t) => t.channel.toLowerCase().includes("cash") },
+  { id: "wires", label: "Wires", sql: "WHERE channel = 'Wire'", test: (t) => t.channel === "Wire" },
+  { id: "cash", label: "Cash", sql: "WHERE channel LIKE '%cash%'", test: (t) => t.channel.toLowerCase().includes("cash") },
   { id: "large", label: "≥ $10k", sql: "WHERE amount >= 10000", test: (t) => t.amount >= 10000 },
 ];
 
 export default function TmConsole() {
   const [selectedId, setSelectedId] = useState(TM_ALERTS[0].id);
+  const [pane, setPane] = useState<Pane>("playbook");
   const [stepIdx, setStepIdx] = useState<Record<string, number>>({});
   const [dispositions, setDispositions] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [ledgerQuery, setLedgerQuery] = useState<string>("all");
   const [hydrated, setHydrated] = useState(false);
 
-  // hydrate saved progress after mount (localStorage isn't available during SSR)
   useEffect(() => {
     const saved = loadSaved();
     setStepIdx(saved.stepIdx ?? {});
@@ -75,7 +84,6 @@ export default function TmConsole() {
     setHydrated(true);
   }, []);
 
-  // persist progress
   useEffect(() => {
     if (!hydrated) return;
     try {
@@ -84,8 +92,8 @@ export default function TmConsole() {
   }, [stepIdx, dispositions, hydrated]);
 
   const alert = TM_ALERTS.find((a) => a.id === selectedId)!;
-  const curStep = stepIdx[alert.id] ?? 0;
-  const stepsDone = curStep >= alert.steps.length;
+  const curStep = Math.min(stepIdx[alert.id] ?? 0, alert.steps.length - 1);
+  const stepsDone = (stepIdx[alert.id] ?? 0) >= alert.steps.length;
   const done = Object.keys(dispositions).length;
   const total = TM_ALERTS.length;
 
@@ -105,68 +113,73 @@ export default function TmConsole() {
     const a = TM_ALERTS.find((x) => x.id === alertId)!;
     setDispositions((d) => ({ ...d, [alertId]: optIdx }));
     setFeedback(a.options[optIdx].feedback);
+    setPane("disposition");
   };
 
   const reset = () => {
     setStepIdx({});
     setDispositions({});
     setFeedback(null);
+    setLedgerQuery("all");
+    try {
+      localStorage.removeItem(LS_KEY);
+    } catch {}
   };
-
-  const inflow = alert.ledger.filter((t) => t.direction === "in").reduce((s, t) => s + t.amount, 0);
-  const outflow = alert.ledger.filter((t) => t.direction === "out").reduce((s, t) => s + t.amount, 0);
-
-  const activeQuery = LEDGER_QUERIES.find((q) => q.id === ledgerQuery) ?? LEDGER_QUERIES[0];
-  const visibleLedger = alert.ledger.filter(activeQuery.test);
 
   const selectAlert = (id: string) => {
     setSelectedId(id);
     setFeedback(null);
     setLedgerQuery("all");
+    setPane("playbook");
   };
 
-  const step = alert.steps[Math.min(curStep, alert.steps.length - 1)];
+  const inflow = alert.ledger.filter((t) => t.direction === "in").reduce((s, t) => s + t.amount, 0);
+  const outflow = alert.ledger.filter((t) => t.direction === "out").reduce((s, t) => s + t.amount, 0);
+  const activeQuery = LEDGER_QUERIES.find((q) => q.id === ledgerQuery) ?? LEDGER_QUERIES[0];
+  const visibleLedger = alert.ledger.filter(activeQuery.test);
+  const myDisposition = dispositions[alert.id];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface/60">
-      {/* header strip — TMS chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0a0f18] text-slate-200">
+      {/* ── top bar ─────────────────────────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d1420] px-4 py-2.5">
         <div className="flex items-center gap-3">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
             TM Console
           </span>
-          <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted">
-            FinCEN BSA regime · US
+          <span className="hidden rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-400 sm:inline">
+            FinCEN BSA · US regime
           </span>
         </div>
-        <div className="flex items-center gap-4 font-mono text-[11px] text-faint">
+        <div className="flex items-center gap-4 font-mono text-[11px] text-slate-500">
           <span>
-            Queue: <span className="text-ink">{done}/{total}</span> dispositioned
+            Queue <span className="text-slate-200">{done}/{total}</span>
           </span>
-          <span className="hidden sm:inline">
-            SAR deadline: <span className="text-amber-300">{SAR_CLOCK_DAYS} days from detection</span>
+          <span className="hidden md:inline">
+            SAR clock <span className="text-amber-300">{SAR_CLOCK_DAYS}d</span>
           </span>
           {score !== null && (
-            <span className="rounded-lg bg-emerald-400/15 px-2.5 py-1 font-semibold text-emerald-300">
-              Shift score: {score}%
+            <span className="rounded-md bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300">
+              {score}%
             </span>
           )}
           <button
             onClick={reset}
-            className="rounded-lg border border-line px-2.5 py-1 text-[11px] text-muted hover:text-ink"
+            className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-400 transition-colors hover:text-white"
           >
-            Reset
+            Reset shift
           </button>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[280px_1fr]">
-        {/* alert queue */}
-        <aside className="border-b border-line lg:border-b-0 lg:border-r">
-          <div className="border-b border-line px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-faint">
-            Open alerts — work in risk order
+      <div className="flex min-h-0 flex-1">
+        {/* ── left rail: alert queue ────────────── */}
+        <aside className="flex w-64 shrink-0 flex-col border-r border-white/10 max-lg:hidden">
+          <div className="border-b border-white/10 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+            Alert queue — risk order
           </div>
-          <ul>
+          <ul className="min-h-0 flex-1 overflow-y-auto">
             {TM_ALERTS.map((a) => {
               const state = dispositions[a.id];
               const active = a.id === selectedId;
@@ -175,12 +188,14 @@ export default function TmConsole() {
                 <li key={a.id}>
                   <button
                     onClick={() => selectAlert(a.id)}
-                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
-                      active ? "bg-emerald-400/10" : "hover:bg-surface/60"
+                    className={`flex w-full items-start gap-2.5 border-l-2 px-3 py-2.5 text-left transition-colors ${
+                      active
+                        ? "border-emerald-400 bg-emerald-400/10"
+                        : "border-transparent hover:bg-white/5"
                     }`}
                   >
                     <span
-                      className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
                         state !== undefined
                           ? a.options[state]?.correct
                             ? "bg-emerald-400"
@@ -193,22 +208,22 @@ export default function TmConsole() {
                       }`}
                     />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-ink">
+                      <span className="block truncate text-[13px] font-medium text-slate-100">
                         {a.customer}
                       </span>
-                      <span className="block truncate font-mono text-[10px] text-faint">
-                        {a.id} · {a.rule}
+                      <span className="block truncate font-mono text-[10px] text-slate-500">
+                        {a.id}
                       </span>
-                      <span className="mt-1 flex items-center gap-2">
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${RISK_STYLE[a.risk]}`}>
+                      <span className="mt-1 flex items-center gap-1.5">
+                        <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${RISK_STYLE[a.risk]}`}>
                           {a.risk}
                         </span>
-                        <span className="text-[10px] text-faint">{a.openedDaysAgo}d old</span>
-                        {state !== undefined && (
-                          <span className="text-[10px] text-emerald-400">dispositioned</span>
-                        )}
-                        {reached && state === undefined && (
-                          <span className="text-[10px] text-violet-300">ready</span>
+                        {state !== undefined ? (
+                          <span className="text-[9px] text-emerald-400">done</span>
+                        ) : reached ? (
+                          <span className="text-[9px] text-violet-300">ready</span>
+                        ) : (
+                          <span className="text-[9px] text-slate-600">stage {(stepIdx[a.id] ?? 0) + 1}/{a.steps.length}</span>
                         )}
                       </span>
                     </span>
@@ -217,89 +232,162 @@ export default function TmConsole() {
               );
             })}
           </ul>
+          {/* mobile alert switcher */}
+          <div className="border-t border-white/10 p-2 lg:hidden">
+            <select
+              value={selectedId}
+              onChange={(e) => selectAlert(e.target.value)}
+              className="w-full rounded-md border border-white/10 bg-[#0d1420] px-2 py-1.5 text-xs text-slate-200"
+            >
+              {TM_ALERTS.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.id} — {a.customer}
+                </option>
+              ))}
+            </select>
+          </div>
         </aside>
 
-        {/* alert detail */}
-        <div className="min-w-0">
-          <div className="border-b border-line px-5 py-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <h3 className="text-lg font-semibold text-ink">{alert.customer}</h3>
-              <span className="rounded-full bg-rose-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300">
+        {/* ── main workspace ────────────────────── */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* alert header */}
+          <div className="border-b border-white/10 px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="text-base font-semibold text-slate-100">{alert.customer}</h3>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${RISK_STYLE[alert.risk]}`}>
                 {alert.risk} risk
               </span>
-              <span className="font-mono text-[11px] text-faint">{alert.id}</span>
+              <span className="font-mono text-[10px] text-slate-500">{alert.id}</span>
+              <span className="ml-auto hidden font-mono text-[10px] text-slate-600 sm:inline">
+                opened {alert.openedDaysAgo}d ago · SAR due within {SAR_CLOCK_DAYS}d of detection
+              </span>
             </div>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-wide text-emerald-400">
+            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-400">
               {alert.rule}
             </p>
-            <p className="mt-2 text-sm leading-6 text-muted">{alert.summary}</p>
+            <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-slate-400">{alert.summary}</p>
           </div>
 
-          {/* investigation stepper — the guided IDE part */}
-          <div className="border-b border-line bg-[#0a0f18] px-5 py-4">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-faint">
-                Investigation playbook
+          {/* tab bar */}
+          <div className="flex gap-0.5 overflow-x-auto border-b border-white/10 bg-[#0d1420] px-3 pt-1.5">
+            {PANES.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => setPane(p.id)}
+                className={`whitespace-nowrap rounded-t-lg px-3.5 py-2 text-left transition-colors ${
+                  pane === p.id
+                    ? "bg-[#0a0f18] text-emerald-300"
+                    : "text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                <span className="block text-[12px] font-medium">{p.label}</span>
+                <span className="block font-mono text-[9px] text-slate-600">{p.hint}</span>
+              </button>
+            ))}
+            {myDisposition !== undefined && (
+              <span className="ml-auto self-center rounded-md bg-emerald-400/15 px-2 py-1 font-mono text-[10px] text-emerald-300">
+                dispositioned
               </span>
-              <span className="font-mono text-[10px] text-faint">
-                Stage {Math.min(curStep + 1, alert.steps.length)}/{alert.steps.length}
-              </span>
-            </div>
-            {/* stage dots */}
-            <div className="mt-2 flex gap-1.5">
-              {alert.steps.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: i }))}
-                  className={`h-1.5 flex-1 rounded-full transition-colors ${
-                    i < curStep ? "bg-emerald-400" : i === curStep ? "bg-sky-400" : "bg-zinc-700"
-                  }`}
-                  aria-label={`Stage ${i + 1}`}
-                />
-              ))}
-            </div>
+            )}
+          </div>
 
-            <div className="mt-4 rounded-xl border border-line bg-surface/50 p-4">
-              <p className="text-sm font-semibold text-ink">{step.title}</p>
-              <p className="mt-2 text-sm leading-6 text-muted">{step.guidance}</p>
-              <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                  Extract
-                </span>
-                <p className="mt-1 text-sm leading-6 text-emerald-100/90">{step.lookFor}</p>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <button
-                  onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: Math.max(0, curStep - 1) }))}
-                  disabled={curStep === 0}
-                  className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:text-ink disabled:opacity-30"
-                >
-                  ← Back
-                </button>
-                {curStep < alert.steps.length - 1 ? (
-                  <button
-                    onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: curStep + 1 }))}
-                    className="rounded-lg bg-sky-400/90 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-300"
-                  >
-                    Next stage →
-                  </button>
-                ) : (
-                  <span className="font-mono text-[11px] font-semibold text-violet-300">
-                    Disposition unlocked ↓
+          {/* pane content */}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {pane === "playbook" && (
+              <div className="mx-auto max-w-2xl px-5 py-5">
+                {/* stage progress */}
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                    Investigation playbook
                   </span>
-                )}
-              </div>
-            </div>
-          </div>
+                  <span className="font-mono text-[10px] text-slate-500">
+                    Stage {Math.min(curStep + 1, alert.steps.length)}/{alert.steps.length}
+                    {stepsDone && " · complete"}
+                  </span>
+                </div>
+                <div className="mt-2 flex gap-1">
+                  {alert.steps.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: Math.min(i, alert.steps.length) }))}
+                      className={`h-1.5 flex-1 rounded-full transition-colors ${
+                        i < (stepIdx[alert.id] ?? 0)
+                          ? "bg-emerald-400"
+                          : i === Math.min(curStep, alert.steps.length - 1) && !stepsDone
+                            ? "bg-sky-400"
+                            : "bg-zinc-700"
+                      }`}
+                      aria-label={`Stage ${i + 1}`}
+                    />
+                  ))}
+                </div>
 
-          <div className="grid gap-0 md:grid-cols-2">
-            {/* transaction ledger */}
-            <div className="border-b border-line md:border-b-0 md:border-r">
-              <div className="border-b border-line px-5 py-2.5 font-mono text-[10px] uppercase tracking-widest text-faint">
-                Transaction ledger
+                <div className="mt-4 space-y-3">
+                  {alert.steps.map((s, i) => {
+                    const state = i < (stepIdx[alert.id] ?? 0) ? "done" : i === curStep && !stepsDone ? "current" : "todo";
+                    if (state === "todo") return null;
+                    return (
+                      <div
+                        key={i}
+                        className={`rounded-xl border p-4 ${
+                          state === "current"
+                            ? "border-sky-400/40 bg-sky-400/5"
+                            : "border-white/10 bg-white/[0.03]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
+                              state === "done" ? "bg-emerald-400 text-zinc-950" : "bg-sky-400/20 text-sky-300"
+                            }`}
+                          >
+                            {state === "done" ? "✓" : i + 1}
+                          </span>
+                          <p className="text-sm font-semibold text-slate-100">{s.title}</p>
+                        </div>
+                        <p className="mt-2 text-[13px] leading-6 text-slate-400">{s.guidance}</p>
+                        <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5">
+                          <span className="font-mono text-[9px] font-semibold uppercase tracking-widest text-emerald-400">
+                            Extract
+                          </span>
+                          <p className="mt-1 text-[13px] leading-6 text-emerald-100/90">{s.lookFor}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between">
+                  <button
+                    onClick={() =>
+                      setStepIdx((s) => ({ ...s, [alert.id]: Math.max(0, (stepIdx[alert.id] ?? 0) - 1) }))
+                    }
+                    disabled={(stepIdx[alert.id] ?? 0) === 0}
+                    className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-30"
+                  >
+                    ← Back
+                  </button>
+                  {!stepsDone ? (
+                    <button
+                      onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: (stepIdx[alert.id] ?? 0) + 1 }))}
+                      className="rounded-lg bg-sky-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-300"
+                    >
+                      Next stage →
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setPane("disposition")}
+                      className="rounded-lg bg-violet-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-violet-300"
+                    >
+                      Disposition unlocked →
+                    </button>
+                  )}
+                </div>
               </div>
-              {/* query bar — preset filters an analyst would run */}
-              <div className="border-b border-line bg-[#0a0f18] px-4 py-2.5">
+            )}
+
+            {pane === "ledger" && (
+              <div className="px-5 py-4">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {LEDGER_QUERIES.map((q) => (
                     <button
@@ -309,141 +397,143 @@ export default function TmConsole() {
                       className={`rounded-md px-2 py-1 font-mono text-[10px] transition-colors ${
                         ledgerQuery === q.id
                           ? "bg-emerald-400/20 text-emerald-300"
-                          : "text-faint hover:bg-white/5 hover:text-muted"
+                          : "text-slate-500 hover:bg-white/5 hover:text-slate-300"
                       }`}
                     >
                       {q.label}
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 font-mono text-[10px] text-faint">
+                <p className="mt-2 font-mono text-[10px] text-slate-600">
                   <span className="text-emerald-400/70">query&gt;</span> {activeQuery.sql}{" "}
-                  <span className="text-zinc-600">— {visibleLedger.length} of {alert.ledger.length} rows</span>
+                  <span>— {visibleLedger.length} of {alert.ledger.length} rows</span>
                 </p>
+                <div className="mt-3 overflow-hidden rounded-lg border border-white/10">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 bg-white/[0.04] text-left font-mono text-[10px] uppercase tracking-wide text-slate-500">
+                        <th className="px-4 py-2">Date</th>
+                        <th className="px-2 py-2">Description</th>
+                        <th className="px-2 py-2 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleLedger.map((t) => (
+                        <tr key={t.id} className="border-b border-white/5">
+                          <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] text-slate-500">
+                            {t.date}
+                          </td>
+                          <td className="px-2 py-2">
+                            <span className="block text-slate-200">{t.desc}</span>
+                            <span className="block text-[10px] text-slate-500">
+                              {t.counterparty} · {t.channel}
+                            </span>
+                          </td>
+                          <td
+                            className={`whitespace-nowrap px-2 py-2 text-right font-mono ${
+                              t.direction === "in" ? "text-emerald-400" : "text-rose-300"
+                            }`}
+                          >
+                            {t.direction === "in" ? "+" : "−"}
+                            {fmt$(t.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                      {visibleLedger.length === 0 && (
+                        <tr>
+                          <td colSpan={3} className="px-4 py-6 text-center text-[11px] text-slate-600">
+                            No transactions match this query.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-2 flex justify-between font-mono text-[11px]">
+                  <span className="text-emerald-400">In {fmt$(inflow)}</span>
+                  <span className="text-rose-300">Out {fmt$(outflow)}</span>
+                </div>
               </div>
-              <div className="max-h-72 overflow-y-auto">
-                <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-surface">
-                    <tr className="border-b border-line text-left text-[10px] uppercase tracking-wide text-faint">
-                      <th className="px-4 py-2">Date</th>
-                      <th className="px-2 py-2">Description</th>
-                      <th className="px-2 py-2 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleLedger.map((t) => (
-                      <tr key={t.id} className="border-b border-line/50">
-                        <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] text-faint">
-                          {t.date}
-                        </td>
-                        <td className="px-2 py-2">
-                          <span className="block text-ink">{t.desc}</span>
-                          <span className="block text-[10px] text-faint">
-                            {t.counterparty} · {t.channel}
-                          </span>
-                        </td>
-                        <td
-                          className={`whitespace-nowrap px-2 py-2 text-right font-mono ${
-                            t.direction === "in" ? "text-emerald-400" : "text-rose-300"
-                          }`}
-                        >
-                          {t.direction === "in" ? "+" : "−"}
-                          {fmt$(t.amount)}
-                        </td>
-                      </tr>
-                    ))}
-                    {visibleLedger.length === 0 && (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-[11px] text-faint">
-                          No transactions match this query.
-                        </td>
-                      </tr>
+            )}
+
+            {pane === "profile" && (
+              <div className="mx-auto max-w-2xl px-5 py-5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                  KYC / risk profile
+                </p>
+                <ul className="mt-3 space-y-2.5">
+                  {alert.profile.map((p, i) => (
+                    <li key={i} className="flex gap-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] leading-6 text-slate-300">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {pane === "disposition" && (
+              <div className="mx-auto max-w-2xl px-5 py-5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                  Disposition — choose the analyst action
+                </p>
+                {myDisposition !== undefined ? (
+                  <div className="mt-3">
+                    <p className="text-sm font-medium text-slate-100">
+                      Dispositioned: {alert.options[myDisposition].label}
+                    </p>
+                    {feedback && (
+                      <p
+                        className={`mt-2 rounded-lg border px-4 py-3 text-[13px] leading-6 ${
+                          alert.options[myDisposition].correct
+                            ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+                            : alert.options[myDisposition].partial
+                              ? "border-amber-400/40 bg-amber-400/10 text-amber-200"
+                              : "border-rose-400/40 bg-rose-400/10 text-rose-200"
+                        }`}
+                      >
+                        {feedback}
+                      </p>
                     )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex justify-between border-t border-line px-5 py-2 font-mono text-[11px]">
-                <span className="text-emerald-400">In {fmt$(inflow)}</span>
-                <span className="text-rose-300">Out {fmt$(outflow)}</span>
-              </div>
-            </div>
-
-            {/* customer profile */}
-            <div>
-              <div className="border-b border-line px-5 py-2.5 font-mono text-[10px] uppercase tracking-widest text-faint">
-                KYC / risk profile
-              </div>
-              <ul className="space-y-2 px-5 py-4">
-                {alert.profile.map((p, i) => (
-                  <li key={i} className="flex gap-2 text-sm leading-6 text-muted">
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-400" />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* disposition */}
-          <div className="border-t border-line px-5 py-4">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-faint">
-              Disposition — choose the analyst action
-            </div>
-            {dispositions[alert.id] !== undefined ? (
-              <div className="mt-3">
-                <p className="text-sm font-medium text-ink">
-                  Dispositioned:{" "}
-                  {alert.options[dispositions[alert.id]].label}
-                </p>
-                {feedback && (
-                  <p
-                    className={`mt-2 rounded-lg border px-4 py-3 text-sm leading-6 ${
-                      alert.options[dispositions[alert.id]].correct
-                        ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
-                        : alert.options[dispositions[alert.id]].partial
-                          ? "border-amber-400/40 bg-amber-400/10 text-amber-200"
-                          : "border-rose-400/40 bg-rose-400/10 text-rose-200"
-                    }`}
-                  >
-                    {feedback}
+                    <button
+                      onClick={() => {
+                        const next = TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total];
+                        selectAlert(next.id);
+                      }}
+                      className="mt-3 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+                    >
+                      Next alert →
+                    </button>
+                  </div>
+                ) : !stepsDone ? (
+                  <p className="mt-3 rounded-lg border border-dashed border-white/15 px-4 py-3 text-[13px] text-slate-500">
+                    Complete the {alert.steps.length}-stage investigation in the Playbook tab to unlock disposition.
                   </p>
+                ) : (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {alert.options.map((o, i) => (
+                      <button
+                        key={i}
+                        onClick={() => pick(alert.id, i)}
+                        className={`rounded-lg border px-4 py-2.5 text-left text-[13px] font-medium transition-colors ${KIND_STYLE[o.kind]}`}
+                      >
+                        {KIND_LABEL[o.kind]}
+                        <span className="mt-0.5 block text-[11px] font-normal opacity-70">
+                          {o.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
-                <button
-                  onClick={() => {
-                    const next = TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total];
-                    selectAlert(next.id);
-                  }}
-                  className="mt-3 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300"
-                >
-                  Next alert →
-                </button>
-              </div>
-            ) : !stepsDone ? (
-              <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-faint">
-                Complete the {alert.steps.length}-stage investigation above to unlock disposition.
-              </p>
-            ) : (
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {alert.options.map((o, i) => (
-                  <button
-                    key={i}
-                    onClick={() => pick(alert.id, i)}
-                    className={`rounded-lg border px-4 py-2.5 text-left text-sm font-medium transition-colors ${KIND_STYLE[o.kind]}`}
-                  >
-                    {KIND_LABEL[o.kind]}
-                    <span className="mt-0.5 block text-[11px] font-normal opacity-70">
-                      {o.label}
-                    </span>
-                  </button>
-                ))}
               </div>
             )}
           </div>
 
+          {/* score footer */}
           {score !== null && (
-            <div className="border-t border-line bg-surface px-5 py-6 text-center">
-              <p className="text-3xl font-bold text-emerald-400">{score}%</p>
-              <p className="mt-1 text-sm text-muted">
+            <div className="border-t border-white/10 bg-[#0d1420] px-5 py-4 text-center">
+              <p className="text-2xl font-bold text-emerald-400">{score}%</p>
+              <p className="mt-1 text-[13px] text-slate-400">
                 {score >= 80
                   ? "Shift signed off — clean dispositions, correct SAR routing."
                   : score >= 50
@@ -452,7 +542,7 @@ export default function TmConsole() {
               </p>
               <button
                 onClick={reset}
-                className="mt-4 rounded-lg border border-line px-4 py-2 text-xs text-muted hover:text-ink"
+                className="mt-3 rounded-lg border border-white/10 px-4 py-1.5 text-xs text-slate-400 transition-colors hover:text-white"
               >
                 Run the shift again
               </button>
