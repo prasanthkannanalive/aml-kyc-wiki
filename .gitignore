@@ -44,3 +44,6 @@ data/
 # generated chapter audio + tts voices (hosted on GitHub releases)
 public/audio/
 audio-voices/
+
+# Local Netlify folder
+.netlify
