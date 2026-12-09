@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  # No publish dir — Netlify's Next.js runtime (OpenNext) serves the app.
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Next.js apps on Netlify need the runtime to handle routing/SSR
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Vercel cron replacement: Netlify has no vercel.json crons — schedule
+# /api/cron/digest via a Netlify scheduled function or an external cron
+# (e.g. cron-job.org) hitting the endpoint with the CRON_SECRET header.
