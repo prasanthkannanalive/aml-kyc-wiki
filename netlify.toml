@@ -7,6 +7,7 @@
   # Next.js apps on Netlify need the runtime to handle routing/SSR
   NEXT_TELEMETRY_DISABLED = "1"
 
-# Vercel cron replacement: Netlify has no vercel.json crons — schedule
-# /api/cron/digest via a Netlify scheduled function or an external cron
-# (e.g. cron-job.org) hitting the endpoint with the CRON_SECRET header.
+# Vercel cron replacement: netlify/functions/digest.ts is a scheduled
+# function ("0 2 * * *") that calls /api/cron/digest with CRON_SECRET.
+# It needs CRON_SECRET set in Netlify env vars; URL is provided by
+# Netlify automatically (falls back to NEXT_PUBLIC_SITE_URL).

@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import Footer from "@/components/Footer";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
-import { Analytics } from "@vercel/analytics/next";
+
 import AuthNudge from "@/components/AuthNudge";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import ProExpiryBanner from "@/components/ProExpiryBanner";
@@ -120,7 +120,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <FeedbackWidget />
         </div>
         <ServiceWorkerRegister />
-        <Analytics />
       </body>
     </html>
   );
