@@ -20,10 +20,11 @@ export default function TmConsolePage() {
       <h1 className="mt-2 text-3xl font-bold tracking-tight">US TM Console</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
         A realistic alert queue in the FinCEN BSA regime — the same workflow a
-        US bank TM analyst runs in Actimize or NICE: open the alert, read the
-        transaction ledger, check the KYC profile, then disposition — close,
-        escalate, or hand to the BSA Officer under the 30-day SAR clock.
-        Work all five alerts and score your shift.
+        US bank TM analyst runs in Actimize or NICE. Each alert walks you
+        through a 5-stage investigation playbook — triage the rule, read the
+        ledger, interrogate the profile, run the counterparty check, then
+        disposition under the 30-day SAR clock. Work all five and score your
+        shift.
       </p>
       <div className="mt-8">
         <ProGate

@@ -28,45 +28,44 @@ const RISK_STYLE: Record<TmAlert["risk"], string> = {
 
 export default function TmConsole() {
   const [selectedId, setSelectedId] = useState(TM_ALERTS[0].id);
+  const [stepIdx, setStepIdx] = useState<Record<string, number>>({});
   const [dispositions, setDispositions] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [score, setScore] = useState<number | null>(null);
 
   const alert = TM_ALERTS.find((a) => a.id === selectedId)!;
+  const curStep = stepIdx[alert.id] ?? 0;
+  const stepsDone = curStep >= alert.steps.length;
   const done = Object.keys(dispositions).length;
   const total = TM_ALERTS.length;
 
-  const scoreIfFinished = useMemo(() => {
+  const score = useMemo(() => {
     if (done < total) return null;
     let pts = 0;
-    let max = 0;
     for (const a of TM_ALERTS) {
-      const idx = dispositions[a.id];
-      const opt = a.options[idx];
-      max += 1;
+      const opt = a.options[dispositions[a.id]];
       if (opt?.correct) pts += 1;
       else if (opt?.partial) pts += 0.5;
     }
-    return Math.round((pts / max) * 100);
+    return Math.round((pts / total) * 100);
   }, [dispositions, done, total]);
 
   const pick = (alertId: string, optIdx: number) => {
     if (dispositions[alertId] !== undefined) return;
     const a = TM_ALERTS.find((x) => x.id === alertId)!;
-    const opt = a.options[optIdx];
     setDispositions((d) => ({ ...d, [alertId]: optIdx }));
-    setFeedback(opt.feedback);
-    setScore(null);
+    setFeedback(a.options[optIdx].feedback);
   };
 
   const reset = () => {
+    setStepIdx({});
     setDispositions({});
     setFeedback(null);
-    setScore(null);
   };
 
   const inflow = alert.ledger.filter((t) => t.direction === "in").reduce((s, t) => s + t.amount, 0);
   const outflow = alert.ledger.filter((t) => t.direction === "out").reduce((s, t) => s + t.amount, 0);
+
+  const step = alert.steps[Math.min(curStep, alert.steps.length - 1)];
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-surface/60">
@@ -87,13 +86,10 @@ export default function TmConsole() {
           <span className="hidden sm:inline">
             SAR deadline: <span className="text-amber-300">{SAR_CLOCK_DAYS} days from detection</span>
           </span>
-          {scoreIfFinished !== null && (
-            <button
-              onClick={() => setScore(scoreIfFinished)}
-              className="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-300"
-            >
-              Score shift: {scoreIfFinished}%
-            </button>
+          {score !== null && (
+            <span className="rounded-lg bg-emerald-400/15 px-2.5 py-1 font-semibold text-emerald-300">
+              Shift score: {score}%
+            </span>
           )}
           <button
             onClick={reset}
@@ -114,6 +110,7 @@ export default function TmConsole() {
             {TM_ALERTS.map((a) => {
               const state = dispositions[a.id];
               const active = a.id === selectedId;
+              const reached = (stepIdx[a.id] ?? 0) >= a.steps.length;
               return (
                 <li key={a.id}>
                   <button
@@ -128,14 +125,14 @@ export default function TmConsole() {
                     <span
                       className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
                         state !== undefined
-                          ? state === undefined
-                            ? "bg-zinc-600"
-                            : TM_ALERTS.find((x) => x.id === a.id)!.options[state]?.correct
-                              ? "bg-emerald-400"
-                              : TM_ALERTS.find((x) => x.id === a.id)!.options[state]?.partial
-                                ? "bg-amber-400"
-                                : "bg-rose-400"
-                          : "bg-sky-400"
+                          ? a.options[state]?.correct
+                            ? "bg-emerald-400"
+                            : a.options[state]?.partial
+                              ? "bg-amber-400"
+                              : "bg-rose-400"
+                          : reached
+                            ? "bg-violet-400"
+                            : "bg-sky-400"
                       }`}
                     />
                     <span className="min-w-0">
@@ -152,6 +149,9 @@ export default function TmConsole() {
                         <span className="text-[10px] text-faint">{a.openedDaysAgo}d old</span>
                         {state !== undefined && (
                           <span className="text-[10px] text-emerald-400">dispositioned</span>
+                        )}
+                        {reached && state === undefined && (
+                          <span className="text-[10px] text-violet-300">ready</span>
                         )}
                       </span>
                     </span>
@@ -176,6 +176,63 @@ export default function TmConsole() {
               {alert.rule}
             </p>
             <p className="mt-2 text-sm leading-6 text-muted">{alert.summary}</p>
+          </div>
+
+          {/* investigation stepper — the guided IDE part */}
+          <div className="border-b border-line bg-[#0a0f18] px-5 py-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-faint">
+                Investigation playbook
+              </span>
+              <span className="font-mono text-[10px] text-faint">
+                Stage {Math.min(curStep + 1, alert.steps.length)}/{alert.steps.length}
+              </span>
+            </div>
+            {/* stage dots */}
+            <div className="mt-2 flex gap-1.5">
+              {alert.steps.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: i }))}
+                  className={`h-1.5 flex-1 rounded-full transition-colors ${
+                    i < curStep ? "bg-emerald-400" : i === curStep ? "bg-sky-400" : "bg-zinc-700"
+                  }`}
+                  aria-label={`Stage ${i + 1}`}
+                />
+              ))}
+            </div>
+
+            <div className="mt-4 rounded-xl border border-line bg-surface/50 p-4">
+              <p className="text-sm font-semibold text-ink">{step.title}</p>
+              <p className="mt-2 text-sm leading-6 text-muted">{step.guidance}</p>
+              <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                  Extract
+                </span>
+                <p className="mt-1 text-sm leading-6 text-emerald-100/90">{step.lookFor}</p>
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <button
+                  onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: Math.max(0, curStep - 1) }))}
+                  disabled={curStep === 0}
+                  className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:text-ink disabled:opacity-30"
+                >
+                  ← Back
+                </button>
+                {curStep < alert.steps.length - 1 ? (
+                  <button
+                    onClick={() => setStepIdx((s) => ({ ...s, [alert.id]: curStep + 1 }))}
+                    className="rounded-lg bg-sky-400/90 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-300"
+                  >
+                    Next stage →
+                  </button>
+                ) : (
+                  <span className="font-mono text-[11px] font-semibold text-violet-300">
+                    Disposition unlocked ↓
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-0 md:grid-cols-2">
@@ -265,12 +322,20 @@ export default function TmConsole() {
                   </p>
                 )}
                 <button
-                  onClick={() => setSelectedId(TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total].id)}
+                  onClick={() => {
+                    const next = TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total];
+                    setSelectedId(next.id);
+                    setFeedback(null);
+                  }}
                   className="mt-3 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300"
                 >
                   Next alert →
                 </button>
               </div>
+            ) : !stepsDone ? (
+              <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-faint">
+                Complete the {alert.steps.length}-stage investigation above to unlock disposition.
+              </p>
             ) : (
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {alert.options.map((o, i) => (
@@ -289,7 +354,7 @@ export default function TmConsole() {
             )}
           </div>
 
-          {score !== null && scoreIfFinished !== null && (
+          {score !== null && (
             <div className="border-t border-line bg-surface px-5 py-6 text-center">
               <p className="text-3xl font-bold text-emerald-400">{score}%</p>
               <p className="mt-1 text-sm text-muted">
