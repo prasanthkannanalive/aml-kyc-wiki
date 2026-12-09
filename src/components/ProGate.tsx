@@ -6,8 +6,10 @@ import ProToolMenu, {
 } from "@/components/ProToolMenu";
 import type { ReactNode } from "react";
 
+// TEMPORARY: all Pro tools unlocked while the business model is being
+// reworked post-domain-purchase. Restore `plan === "pro" || "team"`.
 export function isProPlan(plan?: string): boolean {
-  return plan === "pro" || plan === "team";
+  return true;
 }
 
 /** True once the user has passed at least one module check — the paywall

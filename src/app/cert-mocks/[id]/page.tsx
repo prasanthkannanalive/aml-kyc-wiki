@@ -37,7 +37,8 @@ export default async function CertMockPage({
   if (!mock) notFound();
 
   const user = await getSessionUser();
-  const isPro = user?.plan === "pro" || user?.plan === "team";
+  // TEMPORARY: all mocks unlocked while the business model is reworked.
+  const isPro = true;
   const gated = mock.pro === true && !isPro;
 
   return (
