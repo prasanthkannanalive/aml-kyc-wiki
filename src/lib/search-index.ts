@@ -89,6 +89,13 @@ items.push(
     text: "Every major money-laundering, fraud and sanctions-evasion typology — placement, layering, integration, fraud, evasion and emerging — with how each works and what an analyst sees, plus quick-reference glossary terms.",
   },
   {
+    title: "Crypto Risk Categories — virtual asset ML/TF reference",
+    subtitle: "Reference · virtual assets",
+    href: "/crypto-risk",
+    kind: "Tool",
+    text: "Virtual-asset money-laundering and terrorist-financing risk categories — sanctions exposure, mixers and tumblers, darknet markets, ransomware, scams, theft, privacy coins, unhosted wallets, mule networks, nested services and geographic risk — each with how the typology works on-chain, the red flags analysts screen for, and severity weighting. Distilled from FATF red-flag guidance and VASP risk-based approach documents.",
+  },
+  {
     title: "Banking Systems & Examination Regimes — worldwide AML/KYC",
     subtitle: "Reference · jurisdictions & exams",
     href: "/banking",

@@ -25,6 +25,7 @@ const GROUPS: { key: string; links: [string, string][] }[] = [
       ["nav.disciplines", "/disciplines"],
       ["cheatsheets", "/cheatsheets"],
       ["typologies", "/typologies"],
+      ["cryptoRisk", "/crypto-risk"],
       ["tech", "/tech"],
       ["sqlTrack", "/sql"],
     ],

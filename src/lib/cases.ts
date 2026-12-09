@@ -792,6 +792,50 @@ export const enforcementCases: EnforcementCase[] = [
       "Personal accountability is now real in crypto enforcement: the CEO pleaded guilty and served time — 'corporate veil' defence is gone.",
     ],
   },
+  {
+    slug: "garantex",
+    study: [
+      { label: "Virtual asset compliance", href: "/courses/virtual-asset-compliance" },
+      { label: "Sanctions screening", href: "/courses/sanctions-screening" },
+      { label: "Crypto risk categories", href: "/crypto-risk" },
+    ],
+    org: "Garantex",
+    headline: "The first crypto exchange sanctioned for ransomware laundering",
+    country: "Estonia (operated from Russia)",
+    year: 2022,
+    fineUsd: null,
+    penalty: "OFAC SDN designation (April 2022); domain seizures; $27M+ in seized crypto; UK sanctions designation",
+    typologies: ["Sanctions evasion", "Ransomware proceeds", "Mixers", "Unlicensed money transmission"],
+    status: "Ongoing — sanctioned entity; assets seized; operators indicted",
+    people: ["Garantex OU (entity)", "Aleksandr Vinnik-linked networks (attribution)", "US Treasury OFAC, DOJ, UK OFSI"],
+    regulator: "US Treasury OFAC, UK OFSI, EU sanctions regimes",
+    rootFailure: "An unlicensed exchange that openly processed darknet market, ransomware and sanctions-evasion flows — laundering hundreds of millions in criminal proceeds including Conti ransomware payments — became the first crypto platform designated under US sanctions for systemic illicit-finance facilitation.",
+    analystAngle: "A chain-analytics or VASP monitoring analyst would have flagged Garantex daily — its deposit addresses carried darknet-market, ransomware and mixer exposure scores that no competent KYT programme could miss. The exchange was the typology.",
+    summary:
+      "In April 2022, OFAC designated Garantex — a crypto exchange operating without licences — for facilitating money laundering, including ransomware proceeds. The exchange had processed hundreds of millions in funds tied to darknet markets, Conti ransomware payments and sanctioned actors, with chain analysis showing direct exposure to those flows. OFAC's action was novel: it sanctioned the *service itself*, not just users — establishing that crypto exchanges can be designated as sanctions targets, making any transaction touching them a strict-liability problem for US persons. The UK and EU followed with parallel designations, and US authorities later seized domains and over $27 million in crypto.",
+    mistakes: [
+      {
+        title: "Operating as an unlicensed on-ramp for criminal flows",
+        detail:
+          "Garantex had no AML programme, no KYC, no transaction monitoring — it functioned as a conversion point where darknet and ransomware proceeds became spendable crypto. The exchange's business model was the laundering service.",
+      },
+      {
+        title: "Exposure treated as someone else's problem",
+        detail:
+          "Every deposit into Garantex carried darknet-market, ransomware or mixer exposure — visible on any chain-analytics dashboard. The exchange ignored attribution data that its own users' banks and VASP partners were screening against.",
+      },
+      {
+        title: "First-of-kind designation tested the perimeter",
+        detail:
+          "OFAC sanctioning a crypto exchange (not just a wallet or actor) set the precedent that the *service* can be a sanctioned party — meaning counterparties, banks and payment processors now had to screen against exchange-level designations, not just address lists.",
+      },
+    ],
+    lessons: [
+      "Exchanges themselves can be sanctioned — screening must include VASP-level designations, not just wallet addresses and individuals.",
+      "Indirect exposure to a sanctioned service creates downstream liability — a deposit two hops from Garantex can taint funds for US persons.",
+      "Unlicensed crypto on-ramps are enforcement targets, not grey-market conveniences — the perimeter follows the flows, not the licence.",
+    ],
+  },
 ];
 
 export function getCase(slug: string): EnforcementCase | undefined {
