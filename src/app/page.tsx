@@ -331,6 +331,7 @@ export default async function Home() {
             {[
               ["Full job simulation — a whole analyst shift", "/job-simulation"],
               ["Alert sandbox — 8 scored scenarios", "/sandbox"],
+              ["US TM console — work a real alert queue", "/tm-console"],
               ["SAR writer — draft narratives that pass QA", "/sar-writer"],
               ["Certification mocks — IIBF, NISM, CAMS", "/cert-mocks"],
               ["SQL IDE — the data skills JDs ask for", "/sql"],

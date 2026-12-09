@@ -37,6 +37,7 @@ const GROUPS: { key: string; links: [string, string][] }[] = [
       ["certMocks", "/cert-mocks"],
       ["nav.review", "/review"],
       ["nav.simulation", "/job-simulation"],
+      ["tmConsole", "/tm-console"],
       ["nav.arcade", "/arcade"],
       ["challenge", "/challenge"],
       ["weeklySprint", "/sprint"],

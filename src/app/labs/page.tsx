@@ -35,7 +35,12 @@ export default function LabsPage() {
       <p className="mt-6 text-xs leading-5 text-faint">
         All data is generated client-side — nothing leaves your browser. Rule
         logic mirrors real TM concepts: sliding-window aggregation, threshold
-        checks and first-seen counterparty detection.
+        checks and first-seen counterparty detection. Ready to work the other
+        side of the desk? Try the{" "}
+        <a href="/tm-console" className="text-emerald-400 hover:underline">
+          US TM Console
+        </a>{" "}
+        — disposition real FinCEN-regime alerts under the SAR clock.
       </p>
     </div>
   );
