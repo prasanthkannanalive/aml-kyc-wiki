@@ -1192,4 +1192,22 @@ export const TM_ALERTS: TmAlert[] = [
   },
 ];
 
+// Key findings each alert's investigation should surface — used to score
+// the analyst's written notes and SAR draft for coverage.
+export const ALERT_FINDINGS: Record<string, string[]> = {
+  "TM-1042": ["structuring", "10,000", "third-party", "same-day", "wire", "shell", "unexplained"],
+  "TM-2077": ["velocity", "layering", "offshore", "corridor", "sanctioned", "fan-out", "dormant"],
+  "TM-3310": ["sanctions", "sdn", "fuzzy", "match", "hold", "strict liability", "dubai"],
+  "TM-4471": ["pep", "edd", "volume", "cash", "structuring", "source of wealth", "real estate"],
+  "TM-5590": ["over-invoicing", "tbml", "intermediary", "benchmark", "trade"],
+  "TM-6010": ["income", "unexplained", "payer", "atm", "gambling", "smurfing", "sar", "ctr"],
+  "TM-6011": ["structuring", "ctr", "layering", "third part", "atm", "funnel", "sar"],
+  "TM-7001": ["under-invoicing", "market", "sister", "related", "free zone", "customs"],
+  "TM-7002": ["multiple invoicing", "consulting fee", "customs", "skim", "dubai"],
+  "TM-7003": ["sanctions", "front company", "nominee", "kyrgyzstan", "freeze", "ubo", "transshipment"],
+  "TM-7004": ["money mule", "unlicensed", "crypto", "funnel", "msb", "fincen"],
+  "TM-7005": ["elder", "exploit", "caregiver", "grandchild", "wire", "protective", "aps"],
+  "TM-7006": ["ransomware", "sdn", "sanctions", "ofac", "wallet", "cannot process", "license"],
+};
+
 export const SAR_CLOCK_DAYS = 30; // FinCEN: file within 30 days of initial detection

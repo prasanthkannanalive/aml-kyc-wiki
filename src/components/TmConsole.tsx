@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TM_ALERTS, SAR_CLOCK_DAYS, type TmAlert, type TmTxn } from "@/lib/tm-console";
+import { TM_ALERTS, SAR_CLOCK_DAYS, ALERT_FINDINGS, type TmAlert, type TmTxn } from "@/lib/tm-console";
 
 const LS_KEY = "tmconsole:v2";
 
@@ -17,14 +17,26 @@ const PANES: { id: Pane; label: string; hint: string }[] = [
 interface SavedState {
   stepIdx: Record<string, number>;
   dispositions: Record<string, number>;
+  notes: Record<string, string>;
+  sarDrafts: Record<string, string>;
 }
 
 function loadSaved(): SavedState {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) return JSON.parse(raw) as SavedState;
+    if (raw) {
+      const s = JSON.parse(raw) as SavedState;
+      return { stepIdx: s.stepIdx ?? {}, dispositions: s.dispositions ?? {}, notes: s.notes ?? {}, sarDrafts: s.sarDrafts ?? {} };
+    }
   } catch {}
-  return { stepIdx: {}, dispositions: {} };
+  return { stepIdx: {}, dispositions: {}, notes: {}, sarDrafts: {} };
+}
+
+/** score free text against the alert's key findings — substring match */
+function coverage(text: string, keywords: string[]) {
+  const lower = text.toLowerCase();
+  const matched = keywords.filter((k) => lower.includes(k));
+  return { matched, missing: keywords.filter((k) => !lower.includes(k)), pct: keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0 };
 }
 
 const fmt$ = (n: number) =>
@@ -75,21 +87,25 @@ export default function TmConsole() {
   const [dispositions, setDispositions] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [ledgerQuery, setLedgerQuery] = useState<string>("all");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [sarDrafts, setSarDrafts] = useState<Record<string, string>>({});
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     const saved = loadSaved();
     setStepIdx(saved.stepIdx ?? {});
     setDispositions(saved.dispositions ?? {});
+    setNotes(saved.notes ?? {});
+    setSarDrafts(saved.sarDrafts ?? {});
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify({ stepIdx, dispositions }));
+      localStorage.setItem(LS_KEY, JSON.stringify({ stepIdx, dispositions, notes, sarDrafts }));
     } catch {}
-  }, [stepIdx, dispositions, hydrated]);
+  }, [stepIdx, dispositions, notes, sarDrafts, hydrated]);
 
   const alert = TM_ALERTS.find((a) => a.id === selectedId)!;
   const curStep = Math.min(stepIdx[alert.id] ?? 0, alert.steps.length - 1);
@@ -119,6 +135,8 @@ export default function TmConsole() {
   const reset = () => {
     setStepIdx({});
     setDispositions({});
+    setNotes({});
+    setSarDrafts({});
     setFeedback(null);
     setLedgerQuery("all");
     try {
@@ -472,7 +490,16 @@ export default function TmConsole() {
               </div>
             )}
 
-            {pane === "disposition" && (
+            {pane === "disposition" && (() => {
+              const findings = ALERT_FINDINGS[alert.id] ?? [];
+              const note = notes[alert.id] ?? "";
+              const noteCov = coverage(note, findings);
+              const notesReady = note.trim().length >= 30 && noteCov.pct >= 50;
+              const picked = myDisposition !== undefined ? alert.options[myDisposition] : null;
+              const showSarDraft = picked?.kind === "sar";
+              const sarDraft = sarDrafts[alert.id] ?? "";
+              const sarCov = coverage(sarDraft, findings);
+              return (
               <div className="mx-auto max-w-2xl px-5 py-5">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
                   Disposition — choose the analyst action
@@ -495,6 +522,55 @@ export default function TmConsole() {
                         {feedback}
                       </p>
                     )}
+                    {showSarDraft && (
+                      <div className="mt-4 rounded-xl border border-violet-400/30 bg-violet-400/5 p-4">
+                        <p className="text-sm font-semibold text-slate-100">
+                          SAR narrative — draft it like a filing
+                        </p>
+                        <p className="mt-1 text-[12px] leading-5 text-slate-400">
+                          Write 2–3 sentences an investigator could file. Who is involved, what happened,
+                          which typology, why it&rsquo;s suspicious. Scored on key-finding coverage.
+                        </p>
+                        <textarea
+                          value={sarDraft}
+                          onChange={(e) => setSarDrafts((d) => ({ ...d, [alert.id]: e.target.value }))}
+                          rows={4}
+                          placeholder="On March 3–7, account holder QuickCash Solutions LLC structured cash deposits…"
+                          className="mt-3 w-full rounded-lg border border-white/10 bg-[#0d1420] px-3 py-2 text-[13px] leading-6 text-slate-200 placeholder:text-slate-600 focus:border-emerald-400/50 focus:outline-none"
+                        />
+                        {sarDraft.trim().length > 0 && (
+                          <div className="mt-2">
+                            <div className="flex items-center gap-2 font-mono text-[10px]">
+                              <span className="text-slate-500">Finding coverage:</span>
+                              <span className={sarCov.pct >= 70 ? "text-emerald-400" : sarCov.pct >= 40 ? "text-amber-300" : "text-rose-300"}>
+                                {sarCov.pct}%
+                              </span>
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {findings.map((f) => (
+                                <span
+                                  key={f}
+                                  className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${
+                                    sarCov.matched.includes(f)
+                                      ? "bg-emerald-400/15 text-emerald-300"
+                                      : "bg-white/5 text-slate-600"
+                                  }`}
+                                >
+                                  {sarCov.matched.includes(f) ? "✓ " : ""}{f}
+                                </span>
+                              ))}
+                            </div>
+                            <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                              {sarCov.pct >= 70
+                                ? "Strong narrative — covers the key elements a SAR needs."
+                                : sarCov.pct >= 40
+                                  ? "Decent start — weave in the missing elements to strengthen the filing."
+                                  : "Thin coverage — name the typology, the amounts and the red flags explicitly."}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <button
                       onClick={() => {
                         const next = TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total];
@@ -510,23 +586,75 @@ export default function TmConsole() {
                     Complete the {alert.steps.length}-stage investigation in the Playbook tab to unlock disposition.
                   </p>
                 ) : (
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {alert.options.map((o, i) => (
-                      <button
-                        key={i}
-                        onClick={() => pick(alert.id, i)}
-                        className={`rounded-lg border px-4 py-2.5 text-left text-[13px] font-medium transition-colors ${KIND_STYLE[o.kind]}`}
-                      >
-                        {KIND_LABEL[o.kind]}
-                        <span className="mt-0.5 block text-[11px] font-normal opacity-70">
-                          {o.label}
-                        </span>
-                      </button>
-                    ))}
+                  <div className="mt-3">
+                    {/* investigation notes — required before disposition */}
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                      <p className="text-sm font-semibold text-slate-100">
+                        Investigation notes — what did you find?
+                      </p>
+                      <p className="mt-1 text-[12px] leading-5 text-slate-400">
+                        Write your findings before dispositioning — a real analyst documents red flags
+                        before making the call. Minimum 30 characters; unlocks the disposition at ≥50% finding coverage.
+                      </p>
+                      <textarea
+                        value={note}
+                        onChange={(e) => setNotes((d) => ({ ...d, [alert.id]: e.target.value }))}
+                        rows={4}
+                        placeholder="Customer structured 6 cash deposits of $9,400–$9,800 just under the $10,000 CTR threshold across 3 branches. Deposits by third parties, same-day wires to a Nevada shell…"
+                        className="mt-3 w-full rounded-lg border border-white/10 bg-[#0d1420] px-3 py-2 text-[13px] leading-6 text-slate-200 placeholder:text-slate-600 focus:border-emerald-400/50 focus:outline-none"
+                      />
+                      {note.trim().length > 0 && (
+                        <div className="mt-2">
+                          <div className="flex items-center gap-2 font-mono text-[10px]">
+                            <span className="text-slate-500">Coverage:</span>
+                            <span className={noteCov.pct >= 70 ? "text-emerald-400" : noteCov.pct >= 40 ? "text-amber-300" : "text-rose-300"}>
+                              {noteCov.pct}%
+                            </span>
+                            <span className="text-slate-600">({note.trim().length} chars)</span>
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {findings.map((f) => (
+                              <span
+                                key={f}
+                                className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${
+                                  noteCov.matched.includes(f)
+                                    ? "bg-emerald-400/15 text-emerald-300"
+                                    : "bg-white/5 text-slate-600"
+                                }`}
+                              >
+                                {noteCov.matched.includes(f) ? "✓ " : ""}{f}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {!notesReady && note.trim().length > 0 && (
+                        <p className="mt-2 text-[11px] text-slate-500">
+                          {note.trim().length < 30
+                            ? "Keep writing — need at least 30 characters."
+                            : "Mention more key findings to unlock disposition."}
+                        </p>
+                      )}
+                    </div>
+                    <div className={`mt-3 grid gap-2 sm:grid-cols-2 ${notesReady ? "" : "pointer-events-none opacity-40"}`}>
+                      {alert.options.map((o, i) => (
+                        <button
+                          key={i}
+                          onClick={() => notesReady && pick(alert.id, i)}
+                          className={`rounded-lg border px-4 py-2.5 text-left text-[13px] font-medium transition-colors ${KIND_STYLE[o.kind]}`}
+                        >
+                          {KIND_LABEL[o.kind]}
+                          <span className="mt-0.5 block text-[11px] font-normal opacity-70">
+                            {o.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* score footer */}
