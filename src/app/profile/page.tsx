@@ -491,6 +491,12 @@ export default async function ProfilePage() {
           >
             Start an adaptive review session →
           </Link>
+          <Link
+            href="/analytics"
+            className="mt-3 ml-4 inline-block text-xs font-medium text-emerald-400 hover:underline"
+          >
+            Full skill report →
+          </Link>
         </>
       )}
 

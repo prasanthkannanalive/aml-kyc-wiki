@@ -22,6 +22,8 @@ export interface TmAlert {
   rule: string;
   customer: string;
   risk: "High" | "Medium" | "Low";
+  /** regime label shown in queue — defaults to US/FinCEN */
+  jurisdiction?: string;
   openedDaysAgo: number;
   summary: string;
   profile: string[];
@@ -1190,6 +1192,182 @@ export const TM_ALERTS: TmAlert[] = [
       },
     ],
   },
+  {
+    id: "TM-8001",
+    rule: "NCA-INT-07 · POCA suspicion report",
+    customer: "Thameside Property Partners LLP",
+    risk: "High",
+    jurisdiction: "UK · POCA 2002 / NCA",
+    openedDaysAgo: 3,
+    summary:
+      "UK law firm client account shows £480k in client-money movements inconsistent with the firm's conveyancing practice — third-party funds in, rapid onward transfers to a Baltic jurisdiction, then back as 'loan repayments'.",
+    profile: [
+      "SRA-regulated law firm — client account rules prohibit holding client funds beyond transaction scope",
+      "Matter files show only 2 active conveyancing matters; account activity is ~40x typical for the firm",
+      "New 'investor' client onboarded 6 weeks ago — introduced by a corporate introducer, UBO not identified",
+      "Funds route: client deposits → onward to Riga/London nominee company → return as 'loan repayments'",
+    ],
+    ledger: [
+      { id: "uk1", date: "Wk 1", desc: "Client funds received — 'completion monies'", counterparty: "R. Okafor (investor client)", amount: 120000, direction: "in", channel: "CHAPS" },
+      { id: "uk2", date: "Wk 1", desc: "Onward transfer — same day", counterparty: "Baltic Nominees SIA", amount: 118000, direction: "out", channel: "CHAPS" },
+      { id: "uk3", date: "Wk 2", desc: "Client funds received — second tranche", counterparty: "R. Okafor", amount: 180000, direction: "in", channel: "CHAPS" },
+      { id: "uk4", date: "Wk 2", desc: "Return receipt — 'loan repayment'", counterparty: "Baltic Nominees SIA", amount: 175000, direction: "in", channel: "CHAPS" },
+      { id: "uk5", date: "Wk 3", desc: "Onward transfer — third-party account", counterparty: "Harlow Developments Ltd", amount: 160000, direction: "out", channel: "Faster Payments" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — The UK regime is different",
+        guidance:
+          "UK firms don't file 'SARs' to FinCEN — they file Suspicious Activity Reports to the National Crime Agency under POCA 2002. Critically, the UK has a 'tipping-off' offence: telling the customer you've reported them is a crime. Also note the 31-day moratorium regime for transactions that may be criminal property.",
+        lookFor:
+          "This is a law firm — SRA rules + POCA + NCA reporting, not BSA/FinCEN. The regime change matters: different form, different deadline culture, tipping-off prohibition.",
+      },
+      {
+        title: "Stage 2 — Client money vs firm money",
+        guidance:
+          "The account is a client account — the firm holds money on behalf of clients. £480k moving through with no matching conveyancing matters is a breach of SRA Accounts Rules AND a money-laundering indicator. Check whether the 'investor client' ever had a matter file.",
+        lookFor:
+          "40x normal activity + 2 matter files + 'completion monies' that complete nothing = client account used as a laundering conduit.",
+      },
+      {
+        title: "Stage 3 — Trace the round-trip",
+        guidance:
+          "Money in → Baltic nominee → 'loan repayment' back → out to a third UK company. The round-trip launders the origin: once funds return labelled 'loan repayments', they look like legitimate firm income. Harlow Developments needs a Companies House check.",
+        lookFor:
+          "Layering via round-trip + nominee company in a high-risk jurisdiction + final hop to an unrelated UK entity = classic TBML-adjacent layering.",
+      },
+      {
+        title: "Stage 4 — The tipping-off trap",
+        guidance:
+          "In the UK you cannot tell the customer you're suspicious — that's the tipping-off offence under POCA s.333A. Any customer contact must be routine and non-committal. Unlike the US, there's no 'request information' disposition that warns the client.",
+        lookFor:
+          "'Call the customer to ask about the payments' is the WRONG move here — it risks tipping-off. Internal escalation only.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to the MLRO for an NCA SAR. Consider the 31-day moratorium request if pending transactions should be held. SAR must be filed within the knowledge/suspicion timeframe — UK has no fixed 30-day clock but 'promptly' is the standard and delays are scrutinised.",
+        lookFor:
+          "NCA SAR (not FinCEN), MLRO sign-off, moratorium consideration, SRA notification if accounts rules breached.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — law firms can hold client funds legitimately",
+        kind: "close",
+        feedback:
+          "Incorrect. Client money is protected — but £480k with 2 matter files and a round-trip through a Baltic nominee isn't client money, it's laundering. Volume-to-matter mismatch is the tell.",
+      },
+      {
+        label: "Escalate to MLRO — file NCA SAR, consider moratorium, no customer contact",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. NCA SAR via the MLRO, moratorium consideration on pending items, zero customer contact to avoid tipping-off. The regime change (UK vs US) is what this alert tests.",
+      },
+      {
+        label: "Call the client to ask about the payments before deciding",
+        kind: "info",
+        feedback:
+          "Wrong — this is tipping-off territory. Asking 'why are you sending money to Riga?' tells the customer they're suspected, which is a POCA offence. Internal escalation only until the SAR is filed.",
+      },
+      {
+        label: "Freeze the account immediately and notify the customer",
+        kind: "escalate",
+        partial: true,
+        feedback:
+          "Partial — freezing may be right under the moratorium regime, but notifying the customer risks tipping-off. Escalate to MLRO; let compliance decide on holds and any customer communication.",
+      },
+    ],
+  },
+  {
+    id: "TM-8002",
+    rule: "GOAML-STR-12 · VASP suspicious activity",
+    customer: "Credito Unionario Nord",
+    risk: "High",
+    jurisdiction: "EU · 6AMLD / goAML",
+    openedDaysAgo: 2,
+    summary:
+      "Credit union's new crypto on-ramp partner shows deposits spiking 12x, instant conversions to privacy coins, and withdrawals to wallets in a jurisdiction under EU restrictive measures — pattern consistent with sanctions evasion via nested service.",
+    profile: [
+      "EU credit union — 6th AMLD applies; VASP partners must be CASP-registered or equivalent",
+      "New crypto on-ramp partner onboarded 8 weeks ago — claimed 'technology provider', no CASP licence verified",
+      "Member transactions via partner: small fiat in → instant crypto → privacy-coin conversion → unhosted withdrawal",
+      "Counterparty exchange cluster shows exposure to addresses on EU consolidated sanctions list",
+    ],
+    ledger: [
+      { id: "eu1", date: "D-30", desc: "Member fiat deposits — crypto purchase", counterparty: "Various members", amount: 45000, direction: "in", channel: "SEPA" },
+      { id: "eu2", date: "D-21", desc: "Crypto purchase via partner — instant XMR conversion", counterparty: "On-ramp partner", amount: 38000, direction: "out", channel: "VASP" },
+      { id: "eu3", date: "D-14", desc: "Partner settlement — aggregated member funds", counterparty: "On-ramp partner", amount: 61000, direction: "out", channel: "VASP" },
+      { id: "eu4", date: "D-7", desc: "Partner settlement — same pattern", counterparty: "On-ramp partner", amount: 72000, direction: "out", channel: "VASP" },
+      { id: "eu5", date: "D-2", desc: "Partner flagged — EU sanctions list exposure", counterparty: "On-ramp partner", amount: 0, direction: "in", channel: "Internal alert" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — EU regime: goAML, not SAR",
+        guidance:
+          "EU institutions file STRs (Suspicious Transaction Reports) via goAML to the national FIU — not FinCEN SARs. 6th AMLD expanded the predicate offences and harmonised some definitions, but reporting goes to the member state's FIU (e.g., FIU Germany, TRACFIN in France, UIF in Italy).",
+        lookFor:
+          "goAML STR to national FIU — different form, different taxonomy, sometimes different deadlines than the US 30-day SAR clock.",
+      },
+      {
+        title: "Stage 2 — VASP partner due diligence",
+        guidance:
+          "Under 6AMLD + MiCA, crypto service providers need authorisation. This 'technology provider' has no verified CASP licence — meaning the credit union may be onboarding an unregistered VASP, which is itself a compliance breach. Check the partner's registration status.",
+        lookFor:
+          "Unregistered VASP partner + instant privacy-coin conversion + sanctions-list exposure = the partner should never have been onboarded.",
+      },
+      {
+        title: "Stage 3 — The nested-service pattern",
+        guidance:
+          "Member funds pool at the partner, convert to crypto, then privacy coins, then unhosted wallets — the partner is a nested service hiding the real flows. The credit union sees 'member purchases crypto'; the actual destination is invisible.",
+        lookFor:
+          "Fiat in → crypto → privacy coin → unhosted wallet in a restrictive-measures jurisdiction = layered sanctions evasion through a nested on-ramp.",
+      },
+      {
+        title: "Stage 4 — Member-level vs partner-level reporting",
+        guidance:
+          "Two reporting questions: (a) the STR on the partner relationship itself (institutional ML/TF risk), and (b) whether individual member transactions need separate STRs. EU practice often files one STR covering the relationship plus affected members.",
+        lookFor:
+          "STR covers the partner relationship AND the member flows — don't file 400 individual STRs for what is one systemic issue.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to MLRO: file goAML STR to the national FIU covering the partner relationship, suspend the partner pending CASP verification, and consider whether member-level EDD is needed for anyone who used the crypto service.",
+        lookFor:
+          "goAML STR + partner suspension + CASP verification request. The credit union's exposure is the partner it onboarded, not just the transactions.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — members chose to buy crypto, that's their risk",
+        kind: "close",
+        feedback:
+          "Incorrect. The credit union onboarded an unregistered VASP partner — the institutional exposure is yours, not the members'. Privacy-coin conversion + sanctions-list exposure makes this a reportable relationship, not member choice.",
+      },
+      {
+        label: "Escalate — file goAML STR on the partner, suspend onboarding pending CASP check",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. goAML STR to the national FIU covering the partner relationship + member flows, suspend the partner, verify CASP registration. That's the EU-regime answer.",
+      },
+      {
+        label: "Ask members why they bought privacy coins before reporting",
+        kind: "info",
+        feedback:
+          "Partial at best — member intent matters for EDD but doesn't discharge the institutional STR obligation on the unregistered partner. File the STR; member outreach can follow.",
+      },
+      {
+        label: "Report only the individual suspicious member transactions",
+        kind: "escalate",
+        partial: true,
+        feedback:
+          "Partial — member-level STRs may be needed but the systemic issue is the partner relationship. One STR covering the partner + affected members is the correct structure; don't fragment it.",
+      },
+    ],
+  },
 ];
 
 // Key findings each alert's investigation should surface — used to score
@@ -1208,6 +1386,67 @@ export const ALERT_FINDINGS: Record<string, string[]> = {
   "TM-7004": ["money mule", "unlicensed", "crypto", "funnel", "msb", "fincen"],
   "TM-7005": ["elder", "exploit", "caregiver", "grandchild", "wire", "protective", "aps"],
   "TM-7006": ["ransomware", "sdn", "sanctions", "ofac", "wallet", "cannot process", "license"],
+  "TM-8001": ["nca", "poca", "uk", "mlro", "tipping-off", "moratorium", "client account", "sra"],
+  "TM-8002": ["goaml", "eu", "fiu", "casp", "vasp", "nested", "privacy coin", "restrictive measures"],
 };
 
 export const SAR_CLOCK_DAYS = 30; // FinCEN: file within 30 days of initial detection
+
+/* ------------------------------------------------------------------ */
+/* Multi-alert correlation — senior-analyst exercise: which alerts in  */
+/* the queue are the same underlying scheme?                           */
+/* ------------------------------------------------------------------ */
+
+export interface CorrelationCase {
+  id: string;
+  title: string;
+  brief: string;
+  /** alert ids shown as suspects (must exist in TM_ALERTS) */
+  suspects: string[];
+  /** alert ids that are actually the same scheme */
+  linked: string[];
+  evidence: string[];
+}
+
+export const CORRELATION_CASES: CorrelationCase[] = [
+  {
+    id: "cc-01",
+    title: "Case file — 'the corridor'",
+    brief:
+      "Three alerts fired this week on unrelated customers. One analyst suspects they're the same funnel scheme hitting different fronts — placement at one end, offshore consolidation in the middle, front-company integration at the other. Which alerts belong together?",
+    suspects: ["TM-1042", "TM-2077", "TM-7003", "TM-4471", "TM-7005"],
+    linked: ["TM-1042", "TM-2077", "TM-7003"],
+    evidence: [
+      "TM-1042's sub-$10k cash structuring is the placement leg — small deposits structured to dodge CTR reporting.",
+      "TM-2077's dormant-account velocity spike is the consolidation leg — funds pooled and pushed offshore fast.",
+      "TM-7003's brand-new Swedish entity with a nominee UBO receiving corridor wires is the integration leg — the shell that makes the money look legitimate.",
+      "TM-4471 is a PEP unexplained-wealth case and TM-7005 is elder exploitation — different predicates entirely. Including them is the classic correlation mistake: same queue ≠ same scheme.",
+    ],
+  },
+  {
+    id: "cc-02",
+    title: "Case file — 'the invoice ring'",
+    brief:
+      "Trade-finance monitoring flagged three customers in the same quarter. Compliance wonders whether these are independent TBML cases or one ring using the same trade corridor and intermediary. Connect them — or prove they're separate.",
+    suspects: ["TM-5590", "TM-7001", "TM-7002", "TM-3310", "TM-7006"],
+    linked: ["TM-5590", "TM-7001", "TM-7002"],
+    evidence: [
+      "All three TBML alerts reference the same Dubai free-zone trade intermediary and the same 'price adjustment' wire pattern — under-invoicing on exports, over-invoicing on imports, split invoicing across documents.",
+      "The corridor (US/EU ↔ Gulf free zone) and the intermediary entity recur across all three files — that's the ring signature, not coincidence.",
+      "TM-3310 is a sanctions fuzzy-match and TM-7006 is a ransomware-payment alert — unrelated typologies that happen to be in the same queue.",
+    ],
+  },
+  {
+    id: "cc-03",
+    title: "Case file — 'the recruiter'",
+    brief:
+      "Two alerts this month involve vulnerable customers and new authorized users. A veteran analyst thinks one case recruited the other — exploitation feeding a mule network. Is there a link?",
+    suspects: ["TM-7005", "TM-7004", "TM-6011", "TM-1042", "TM-3310"],
+    linked: ["TM-7005", "TM-7004"],
+    evidence: [
+      "TM-7005's 'caregiver' authorized user matches the recruitment profile in TM-7004's mule network — new trusted person, unexplained incoming transfers, immediate crypto off-ramp.",
+      "The elder exploitation case may be the *recruitment front*: the 'granddaughter in distress' script is a documented mule-recruitment lure. If the caregiver is moving funds for the network, both alerts are one scheme.",
+      "TM-6011 is cash-intensive layering and TM-1042 is classic structuring — typology-adjacent but no shared actor or corridor with the recruitment pair.",
+    ],
+  },
+];

@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CRYPTO_RISK_CATEGORIES } from "@/lib/crypto-risk";
+
+const LS_KEY = "spotter:v1";
 
 /* ------------------------------------------------------------------ */
 /* Crypto Risk Spotter — tag-the-typology drill built on the           */
@@ -234,6 +236,26 @@ export default function CryptoRiskSpotter() {
   const [results, setResults] = useState<
     { tp: number; fp: number; fn: number; trOk: boolean | null }[]
   >([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (Array.isArray(s.results)) setResults(s.results);
+        if (typeof s.idx === "number") setIdx(Math.min(s.idx, CASES.length));
+      }
+    } catch {}
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ idx, results }));
+    } catch {}
+  }, [idx, results, hydrated]);
 
   const c = CASES[idx];
   const done = idx >= CASES.length;

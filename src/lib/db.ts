@@ -559,6 +559,18 @@ export async function consumeProCode(code: string): Promise<boolean> {
 
 /* ----------------------------- teams ------------------------------- */
 
+export interface TeamAssignment {
+  id: string;
+  title: string;
+  href: string; // practice target, e.g. /tm-console
+  note?: string;
+  dueDate?: string; // ISO date
+  createdBy: string;
+  createdAt: string;
+  /** userId -> ISO completion timestamp (self-reported by member) */
+  completions: Record<string, string>;
+}
+
 export interface TeamRecord {
   id: string;
   name: string;
@@ -568,6 +580,7 @@ export interface TeamRecord {
   members: string[]; // user ids
   /** max members; undefined = unlimited */
   seatLimit?: number;
+  assignments?: TeamAssignment[];
 }
 
 const TEAM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

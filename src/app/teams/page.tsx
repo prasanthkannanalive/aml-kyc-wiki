@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { getTeams, getAllProgress, getUsers, type TeamRecord } from "@/lib/db";
 import TeamManager from "@/components/TeamManager";
+import TeamAssignments from "@/components/TeamAssignments";
 import CopyButton from "@/components/CopyButton";
 import ViewTracker from "@/components/ViewTracker";
 
@@ -123,6 +124,15 @@ export default async function TeamsPage() {
                       ))}
                     </tbody>
                   </table>
+                  <TeamAssignments
+                    teamId={team.id}
+                    isManager={team.createdBy === user!.id}
+                    userId={user!.id}
+                    memberNames={Object.fromEntries(
+                      team.members.map((uid) => [uid, nameFor.get(uid) ?? `Reader ${uid.slice(0, 6)}`])
+                    )}
+                    assignments={team.assignments ?? []}
+                  />
                 </div>
               ))}
             </div>

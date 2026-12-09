@@ -14,6 +14,14 @@ const PANES: { id: Pane; label: string; hint: string }[] = [
   { id: "disposition", label: "Disposition", hint: "close / escalate / SAR" },
 ];
 
+interface AiGrade {
+  score: number | null;
+  verdict: string;
+  strengths: string[];
+  gaps: string[];
+  missedFindings: string[];
+}
+
 interface SavedState {
   stepIdx: Record<string, number>;
   dispositions: Record<string, number>;
@@ -41,6 +49,8 @@ function coverage(text: string, keywords: string[]) {
 
 const fmt$ = (n: number) =>
   `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+
+const TIME_LIMIT_S = 20 * 60; // 20-minute shift SLA
 
 const KIND_LABEL: Record<string, string> = {
   close: "Close — false positive",
@@ -89,7 +99,10 @@ export default function TmConsole() {
   const [ledgerQuery, setLedgerQuery] = useState<string>("all");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [sarDrafts, setSarDrafts] = useState<Record<string, string>>({});
+  const [aiGrades, setAiGrades] = useState<Record<string, AiGrade | "loading">>({});
   const [hydrated, setHydrated] = useState(false);
+  const [timed, setTimed] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(TIME_LIMIT_S);
 
   useEffect(() => {
     const saved = loadSaved();
@@ -106,6 +119,21 @@ export default function TmConsole() {
       localStorage.setItem(LS_KEY, JSON.stringify({ stepIdx, dispositions, notes, sarDrafts }));
     } catch {}
   }, [stepIdx, dispositions, notes, sarDrafts, hydrated]);
+
+  // shift timer — counts down only in timed mode until queue cleared or time expires
+  useEffect(() => {
+    if (!timed) return;
+    const t = setInterval(() => {
+      setTimeLeft((s) => {
+        if (s <= 1) {
+          clearInterval(t);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [timed]);
 
   const alert = TM_ALERTS.find((a) => a.id === selectedId)!;
   const curStep = Math.min(stepIdx[alert.id] ?? 0, alert.steps.length - 1);
@@ -130,6 +158,49 @@ export default function TmConsole() {
     setDispositions((d) => ({ ...d, [alertId]: optIdx }));
     setFeedback(a.options[optIdx].feedback);
     setPane("disposition");
+  };
+
+  const aiGrade = async (key: string, a: TmAlert, kind: "notes" | "sar", text: string) => {
+    if (aiGrades[key] === "loading" || !text.trim()) return;
+    setAiGrades((g) => ({ ...g, [key]: "loading" }));
+    try {
+      const res = await fetch("/api/ai-grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          alertTitle: `${a.rule} — ${a.customer}`,
+          scenario: `${a.summary}\nProfile: ${a.profile.join(" | ")}`,
+          text,
+          findings: ALERT_FINDINGS[a.id] ?? [],
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setAiGrades((g) => ({
+          ...g,
+          [key]: {
+            score: data.score ?? null,
+            verdict: data.verdict ?? "",
+            strengths: data.strengths ?? [],
+            gaps: data.gaps ?? [],
+            missedFindings: data.missedFindings ?? [],
+          },
+        }));
+      } else {
+        setAiGrades((g) => {
+          const next = { ...g };
+          delete next[key];
+          return next;
+        });
+      }
+    } catch {
+      setAiGrades((g) => {
+        const next = { ...g };
+        delete next[key];
+        return next;
+      });
+    }
   };
 
   const reset = () => {
@@ -167,7 +238,7 @@ export default function TmConsole() {
             TM Console
           </span>
           <span className="hidden rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-400 sm:inline">
-            FinCEN BSA · US regime
+            Multi-regime · US/UK/EU
           </span>
         </div>
         <div className="flex items-center gap-4 font-mono text-[11px] text-slate-500">
@@ -177,10 +248,36 @@ export default function TmConsole() {
           <span className="hidden md:inline">
             SAR clock <span className="text-amber-300">{SAR_CLOCK_DAYS}d</span>
           </span>
+          {timed && (
+            <span
+              className={`rounded-md px-2 py-0.5 font-semibold ${
+                timeLeft <= 120
+                  ? "bg-rose-400/15 text-rose-300"
+                  : timeLeft <= 300
+                    ? "bg-amber-400/15 text-amber-300"
+                    : "bg-sky-400/15 text-sky-300"
+              }`}
+            >
+              {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
+            </span>
+          )}
           {score !== null && (
             <span className="rounded-md bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300">
               {score}%
+              {timed && timeLeft > 0 && ` · ${Math.floor((TIME_LIMIT_S - timeLeft) / 60)}m used`}
             </span>
+          )}
+          {!timed && done < total && (
+            <button
+              onClick={() => {
+                setTimed(true);
+                setTimeLeft(TIME_LIMIT_S);
+              }}
+              className="rounded-md border border-sky-400/40 bg-sky-400/10 px-2 py-1 text-[10px] font-medium text-sky-300 transition-colors hover:bg-sky-400/20"
+              title="Start a timed 20-minute shift — disposition the whole queue under SLA pressure"
+            >
+              ⏱ Timed shift
+            </button>
           )}
           <button
             onClick={reset}
@@ -231,6 +328,9 @@ export default function TmConsole() {
                       </span>
                       <span className="block truncate font-mono text-[10px] text-slate-500">
                         {a.id}
+                        {a.jurisdiction && (
+                          <span className="ml-1.5 text-sky-400/70">· {a.jurisdiction.split("·")[0].trim()}</span>
+                        )}
                       </span>
                       <span className="mt-1 flex items-center gap-1.5">
                         <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${RISK_STYLE[a.risk]}`}>
@@ -276,6 +376,11 @@ export default function TmConsole() {
                 {alert.risk} risk
               </span>
               <span className="font-mono text-[10px] text-slate-500">{alert.id}</span>
+              {alert.jurisdiction && (
+                <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[9px] font-semibold text-sky-300">
+                  {alert.jurisdiction}
+                </span>
+              )}
               <span className="ml-auto hidden font-mono text-[10px] text-slate-600 sm:inline">
                 opened {alert.openedDaysAgo}d ago · SAR due within {SAR_CLOCK_DAYS}d of detection
               </span>
@@ -567,6 +672,11 @@ export default function TmConsole() {
                                   ? "Decent start — weave in the missing elements to strengthen the filing."
                                   : "Thin coverage — name the typology, the amounts and the red flags explicitly."}
                             </p>
+                            <AiGradePanel
+                              grade={aiGrades[`${alert.id}:sar`]}
+                              onGrade={() => aiGrade(`${alert.id}:sar`, alert, "sar", sarDraft)}
+                              canGrade={sarDraft.trim().length >= 40}
+                            />
                           </div>
                         )}
                       </div>
@@ -626,6 +736,11 @@ export default function TmConsole() {
                               </span>
                             ))}
                           </div>
+                          <AiGradePanel
+                            grade={aiGrades[`${alert.id}:notes`]}
+                            onGrade={() => aiGrade(`${alert.id}:notes`, alert, "notes", note)}
+                            canGrade={note.trim().length >= 60}
+                          />
                         </div>
                       )}
                       {!notesReady && note.trim().length > 0 && (
@@ -679,5 +794,78 @@ export default function TmConsole() {
         </div>
       </div>
     </div>
+  );
+}
+
+function AiGradePanel({
+  grade,
+  onGrade,
+  canGrade,
+}: {
+  grade: AiGrade | "loading" | undefined;
+  onGrade: () => void;
+  canGrade: boolean;
+}) {
+  if (grade === "loading") {
+    return (
+      <p className="mt-2 font-mono text-[10px] text-violet-300">
+        AI reviewer reading your work…
+      </p>
+    );
+  }
+  if (grade) {
+    return (
+      <div className="mt-3 rounded-lg border border-violet-400/30 bg-violet-400/5 p-3">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-violet-300">
+            AI review
+          </span>
+          {grade.score !== null && (
+            <span
+              className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                grade.score >= 75
+                  ? "bg-emerald-400/15 text-emerald-300"
+                  : grade.score >= 50
+                    ? "bg-amber-400/15 text-amber-300"
+                    : "bg-rose-400/15 text-rose-300"
+              }`}
+            >
+              {grade.score}/100
+            </span>
+          )}
+        </div>
+        {grade.verdict && (
+          <p className="mt-1.5 text-[12px] leading-5 text-slate-300">{grade.verdict}</p>
+        )}
+        {grade.strengths.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {grade.strengths.map((s, i) => (
+              <li key={i} className="flex gap-1.5 text-[11px] leading-4 text-emerald-200/80">
+                <span className="text-emerald-400">+</span> {s}
+              </li>
+            ))}
+          </ul>
+        )}
+        {(grade.gaps.length > 0 || grade.missedFindings.length > 0) && (
+          <ul className="mt-2 space-y-1">
+            {[...grade.gaps, ...grade.missedFindings.map((m) => `Missed: ${m}`)].map((s, i) => (
+              <li key={i} className="flex gap-1.5 text-[11px] leading-4 text-amber-200/80">
+                <span className="text-amber-400">−</span> {s}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+  return (
+    <button
+      onClick={onGrade}
+      disabled={!canGrade}
+      title={canGrade ? "Have the AI reviewer grade this" : "Write a bit more first"}
+      className="mt-2 rounded-md border border-violet-400/30 bg-violet-400/10 px-2.5 py-1 font-mono text-[10px] font-medium text-violet-300 transition-colors hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      ✦ AI review
+    </button>
   );
 }

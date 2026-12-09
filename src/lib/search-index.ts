@@ -75,6 +75,13 @@ items.push(
     text: "Role-based learning paths: AML analyst, fraud analyst, sanctions specialist, crypto compliance, FIU intelligence and trade finance — ordered courses with a path certificate.",
   },
   {
+    title: "Skill Analytics — progress & practice report",
+    subtitle: "Progress · personal dashboard",
+    href: "/analytics",
+    kind: "Tool",
+    text: "Personal AML/KYC skill report — course coverage per programme, quiz accuracy by topic with weakest-area flags, and hands-on practice scores from the TM Console, Crypto Risk Spotter, job simulations and arcade streaks.",
+  },
+  {
     title: "Cheat Sheets — quick recap of every course",
     subtitle: "Reference · one-page recaps",
     href: "/cheatsheets",

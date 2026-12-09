@@ -40,7 +40,12 @@ export default function LabsPage() {
         <a href="/tm-console" className="text-emerald-400 hover:underline">
           US TM Console
         </a>{" "}
-        — disposition real FinCEN-regime alerts under the SAR clock.
+        — disposition real FinCEN-regime alerts under the SAR clock.{" "}
+        Once you can work the queue, try the{" "}
+        <a href="/tm-console/cases" className="text-emerald-400 hover:underline">
+          Correlation Lab
+        </a>{" "}
+        — decide which alerts are the same underlying scheme.
       </p>
     </div>
   );

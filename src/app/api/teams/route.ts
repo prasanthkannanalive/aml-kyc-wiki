@@ -7,7 +7,18 @@ export async function POST(req: NextRequest) {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ ok: false, error: "auth" }, { status: 401 });
 
-    const { action, name, code, seatLimit } = await req.json();
+    const {
+      action,
+      name,
+      code,
+      seatLimit,
+      teamId,
+      assignId,
+      aTitle,
+      aHref,
+      aNote,
+      aDue,
+    } = await req.json();
     const teams = await getTeams();
 
     if (action === "create") {
@@ -42,6 +53,62 @@ export async function POST(req: NextRequest) {
         team.members.push(user.id);
         await saveTeams(teams);
       }
+      return NextResponse.json({ ok: true, team });
+    }
+
+    /* ---- assignments ---- */
+
+    const team = teams.find((t) => t.id === teamId);
+    if (!team) return NextResponse.json({ ok: false, error: "not-found" }, { status: 404 });
+    if (!team.members.includes(user.id)) {
+      return NextResponse.json({ ok: false, error: "not-member" }, { status: 403 });
+    }
+    team.assignments = team.assignments ?? [];
+    const isManager = team.createdBy === user.id;
+
+    if (action === "assign") {
+      if (!isManager) {
+        return NextResponse.json({ ok: false, error: "manager-only" }, { status: 403 });
+      }
+      const title = typeof aTitle === "string" ? aTitle.trim().slice(0, 120) : "";
+      const href = typeof aHref === "string" ? aHref.trim().slice(0, 200) : "";
+      if (!title || !href.startsWith("/")) {
+        return NextResponse.json({ ok: false }, { status: 400 });
+      }
+      team.assignments.push({
+        id: crypto.randomUUID(),
+        title,
+        href,
+        note: typeof aNote === "string" ? aNote.trim().slice(0, 300) : undefined,
+        dueDate: typeof aDue === "string" && aDue ? aDue.slice(0, 10) : undefined,
+        createdBy: user.id,
+        createdAt: new Date().toISOString(),
+        completions: {},
+      });
+      await saveTeams(teams);
+      return NextResponse.json({ ok: true, team });
+    }
+
+    if (action === "complete" || action === "uncomplete") {
+      const aId = typeof assignId === "string" ? assignId : "";
+      const asg = team.assignments.find((a) => a.id === aId);
+      if (!asg) return NextResponse.json({ ok: false, error: "not-found" }, { status: 404 });
+      if (action === "complete") {
+        asg.completions[user.id] = new Date().toISOString();
+      } else {
+        delete asg.completions[user.id];
+      }
+      await saveTeams(teams);
+      return NextResponse.json({ ok: true, team });
+    }
+
+    if (action === "unassign") {
+      if (!isManager) {
+        return NextResponse.json({ ok: false, error: "manager-only" }, { status: 403 });
+      }
+      const aId = typeof assignId === "string" ? assignId : "";
+      team.assignments = team.assignments.filter((a) => a.id !== aId);
+      await saveTeams(teams);
       return NextResponse.json({ ok: true, team });
     }
 

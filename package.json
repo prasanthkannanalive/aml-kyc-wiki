@@ -10,6 +10,7 @@
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "@xyflow/react": "^13.0.3",
     "animejs": "^4.5.0",
     "canvas-confetti": "^1.9.3",

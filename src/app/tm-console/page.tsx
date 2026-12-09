@@ -7,7 +7,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "US TM Console — Transaction Monitoring IDE",
   description:
-    "Work a FinCEN BSA-regime alert queue like a real US bank analyst — guided investigation playbooks, queryable transaction ledgers, KYC profiles and dispositions under the 30-day SAR clock.",
+    "Work a multi-regime transaction-monitoring queue like a real analyst — US FinCEN BSA, UK POCA/NCA and EU goAML alerts with guided investigation playbooks, queryable ledgers, AI-graded notes and SAR drafting under the SAR clock.",
 };
 
 export default function TmConsolePage() {
@@ -28,7 +28,7 @@ export default function TmConsolePage() {
           </span>
         </div>
         <p className="hidden font-mono text-[10px] text-slate-600 md:block">
-          FinCEN BSA regime · all data synthetic, runs in your browser
+          Multi-regime TM IDE — US FinCEN BSA, UK POCA/NCA and EU goAML queues in one console.
         </p>
       </div>
 
@@ -52,7 +52,10 @@ export default function TmConsolePage() {
         <Link href="/labs" className="text-emerald-400 hover:underline">
           Data Lab
         </Link>
-        .
+        . Ready for the senior layer?{" "}
+        <Link href="/tm-console/cases" className="text-emerald-400 hover:underline">
+          Correlation Lab — link alerts into case files →
+        </Link>
       </p>
     </div>
   );
