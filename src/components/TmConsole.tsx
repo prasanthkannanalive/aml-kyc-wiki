@@ -1,7 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { TM_ALERTS, SAR_CLOCK_DAYS, type TmAlert } from "@/lib/tm-console";
+import { useEffect, useMemo, useState } from "react";
+import { TM_ALERTS, SAR_CLOCK_DAYS, type TmAlert, type TmTxn } from "@/lib/tm-console";
+
+const LS_KEY = "tmconsole:v1";
+
+interface SavedState {
+  stepIdx: Record<string, number>;
+  dispositions: Record<string, number>;
+}
+
+function loadSaved(): SavedState {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw) as SavedState;
+  } catch {}
+  return { stepIdx: {}, dispositions: {} };
+}
 
 const fmt$ = (n: number) =>
   `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
@@ -26,11 +41,47 @@ const RISK_STYLE: Record<TmAlert["risk"], string> = {
   Low: "bg-zinc-400/15 text-zinc-300",
 };
 
+/* preset investigation queries — the filters a TM analyst actually runs */
+interface LedgerQuery {
+  id: string;
+  label: string;
+  sql: string; // shown as a hint of the "query" being run
+  test: (t: TmTxn) => boolean;
+}
+
+const LEDGER_QUERIES: LedgerQuery[] = [
+  { id: "all", label: "All txns", sql: "SELECT * FROM ledger", test: () => true },
+  { id: "in", label: "Inflows only", sql: "WHERE direction = 'in'", test: (t) => t.direction === "in" },
+  { id: "out", label: "Outflows only", sql: "WHERE direction = 'out'", test: (t) => t.direction === "out" },
+  { id: "sub10k", label: "Sub-$10k (CTR zone)", sql: "WHERE amount < 10000", test: (t) => t.amount < 10000 },
+  { id: "wires", label: "Wires only", sql: "WHERE channel = 'Wire'", test: (t) => t.channel === "Wire" },
+  { id: "cash", label: "Cash deposits", sql: "WHERE channel LIKE '%cash%'", test: (t) => t.channel.toLowerCase().includes("cash") },
+  { id: "large", label: "≥ $10k", sql: "WHERE amount >= 10000", test: (t) => t.amount >= 10000 },
+];
+
 export default function TmConsole() {
   const [selectedId, setSelectedId] = useState(TM_ALERTS[0].id);
   const [stepIdx, setStepIdx] = useState<Record<string, number>>({});
   const [dispositions, setDispositions] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [ledgerQuery, setLedgerQuery] = useState<string>("all");
+  const [hydrated, setHydrated] = useState(false);
+
+  // hydrate saved progress after mount (localStorage isn't available during SSR)
+  useEffect(() => {
+    const saved = loadSaved();
+    setStepIdx(saved.stepIdx ?? {});
+    setDispositions(saved.dispositions ?? {});
+    setHydrated(true);
+  }, []);
+
+  // persist progress
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ stepIdx, dispositions }));
+    } catch {}
+  }, [stepIdx, dispositions, hydrated]);
 
   const alert = TM_ALERTS.find((a) => a.id === selectedId)!;
   const curStep = stepIdx[alert.id] ?? 0;
@@ -64,6 +115,15 @@ export default function TmConsole() {
 
   const inflow = alert.ledger.filter((t) => t.direction === "in").reduce((s, t) => s + t.amount, 0);
   const outflow = alert.ledger.filter((t) => t.direction === "out").reduce((s, t) => s + t.amount, 0);
+
+  const activeQuery = LEDGER_QUERIES.find((q) => q.id === ledgerQuery) ?? LEDGER_QUERIES[0];
+  const visibleLedger = alert.ledger.filter(activeQuery.test);
+
+  const selectAlert = (id: string) => {
+    setSelectedId(id);
+    setFeedback(null);
+    setLedgerQuery("all");
+  };
 
   const step = alert.steps[Math.min(curStep, alert.steps.length - 1)];
 
@@ -114,10 +174,7 @@ export default function TmConsole() {
               return (
                 <li key={a.id}>
                   <button
-                    onClick={() => {
-                      setSelectedId(a.id);
-                      setFeedback(null);
-                    }}
+                    onClick={() => selectAlert(a.id)}
                     className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
                       active ? "bg-emerald-400/10" : "hover:bg-surface/60"
                     }`}
@@ -241,6 +298,29 @@ export default function TmConsole() {
               <div className="border-b border-line px-5 py-2.5 font-mono text-[10px] uppercase tracking-widest text-faint">
                 Transaction ledger
               </div>
+              {/* query bar — preset filters an analyst would run */}
+              <div className="border-b border-line bg-[#0a0f18] px-4 py-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {LEDGER_QUERIES.map((q) => (
+                    <button
+                      key={q.id}
+                      onClick={() => setLedgerQuery(q.id)}
+                      title={q.sql}
+                      className={`rounded-md px-2 py-1 font-mono text-[10px] transition-colors ${
+                        ledgerQuery === q.id
+                          ? "bg-emerald-400/20 text-emerald-300"
+                          : "text-faint hover:bg-white/5 hover:text-muted"
+                      }`}
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 font-mono text-[10px] text-faint">
+                  <span className="text-emerald-400/70">query&gt;</span> {activeQuery.sql}{" "}
+                  <span className="text-zinc-600">— {visibleLedger.length} of {alert.ledger.length} rows</span>
+                </p>
+              </div>
               <div className="max-h-72 overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-surface">
@@ -251,7 +331,7 @@ export default function TmConsole() {
                     </tr>
                   </thead>
                   <tbody>
-                    {alert.ledger.map((t) => (
+                    {visibleLedger.map((t) => (
                       <tr key={t.id} className="border-b border-line/50">
                         <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] text-faint">
                           {t.date}
@@ -272,6 +352,13 @@ export default function TmConsole() {
                         </td>
                       </tr>
                     ))}
+                    {visibleLedger.length === 0 && (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-6 text-center text-[11px] text-faint">
+                          No transactions match this query.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -324,8 +411,7 @@ export default function TmConsole() {
                 <button
                   onClick={() => {
                     const next = TM_ALERTS[(TM_ALERTS.findIndex((a) => a.id === alert.id) + 1) % total];
-                    setSelectedId(next.id);
-                    setFeedback(null);
+                    selectAlert(next.id);
                   }}
                   className="mt-3 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300"
                 >
