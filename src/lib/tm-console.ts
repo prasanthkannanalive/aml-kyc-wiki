@@ -666,6 +666,530 @@ export const TM_ALERTS: TmAlert[] = [
       },
     ],
 },
+  // ---- Additional market typologies ----
+  {
+    id: "TM-7001",
+    rule: "TBA-072 · TBML under-invoicing",
+    customer: "Global Electronics Export Co.",
+    risk: "High",
+    openedDaysAgo: 2,
+    summary:
+      "Export invoices consistently priced 45–60% below market benchmarks for declared HS codes; the 'missing' value settles into a related offshore account.",
+    profile: [
+      "Exporter, 4 years tenure — declared HS codes: consumer electronics, semiconductors",
+      "Single buyer in a free-trade zone; no other export customers",
+      "Invoice values 45–60% below comparable market prices across 5 consecutive shipments",
+      "Buyer pays the balance to 'GEC Holdings Ltd' — a sister entity in the same free zone",
+    ],
+    ledger: [
+      { id: "e1", date: "Oct", desc: "Export invoice #EX-101 — declared value", counterparty: "GEC Buyer FZE", amount: 180000, direction: "in", channel: "Trade finance" },
+      { id: "e2", date: "Nov", desc: "Export invoice #EX-102 — declared value", counterparty: "GEC Buyer FZE", amount: 195000, direction: "in", channel: "Trade finance" },
+      { id: "e3", date: "Nov", desc: "Offshore settlement — 'price adjustment'", counterparty: "GEC Holdings Ltd", amount: 155000, direction: "in", channel: "Wire" },
+      { id: "e4", date: "Dec", desc: "Export invoice #EX-103 — declared value", counterparty: "GEC Buyer FZE", amount: 210000, direction: "in", channel: "Trade finance" },
+      { id: "e5", date: "Dec", desc: "Offshore settlement — 'price adjustment'", counterparty: "GEC Holdings Ltd", amount: 170000, direction: "in", channel: "Wire" },
+      { id: "e6", date: "Jan", desc: "Outbound — supplier payments", counterparty: "Component vendors", amount: 320000, direction: "out", channel: "Wire" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Recognise the under-invoicing variant",
+        guidance:
+          "TBA-071 was over-invoicing on imports (value moved out disguised as purchase). This is the export-side mirror: goods leave declared below market value, and the 'missing' value is settled offshore — value extraction disguised as trade.",
+        lookFor:
+          "Consistent 45–60% below-market pricing across 5 shipments is not commercial — it's systematic undervaluation.",
+      },
+      {
+        title: "Stage 2 — Find where the missing value goes",
+        guidance:
+          "Under-invoicing only makes sense if the difference is recovered somewhere. Look for parallel 'price adjustment' or 'settlement' payments to related offshore entities — that's the value recapture leg.",
+        lookFor:
+          "Two 'price adjustment' wires to GEC Holdings Ltd in the same free zone — the sister entity captures what the invoice under-declared.",
+      },
+      {
+        title: "Stage 3 — Related-party check",
+        guidance:
+          "Pull the corporate registry on GEC Buyer FZE and GEC Holdings Ltd. Same free zone, similar names — check for common directors, registered agents, or addresses. Related-party trade at below-market prices is a self-dealing red flag.",
+        lookFor:
+          "If the buyer and the settlement entity share ownership, this isn't trade — it's intra-group value shifting that also misstates customs value.",
+      },
+      {
+        title: "Stage 4 — Customs & enforcement angle",
+        guidance:
+          "Under-invoicing is also a customs fraud problem — declared value affects duties. Note this in the escalation: your bank's trade-finance team may need to involve customs authorities, which is a different channel than a SAR.",
+        lookFor:
+          "Two parallel issues: suspicious fund flows (SAR territory) AND customs undervaluation (enforcement referral). Escalation should flag both.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to BSA Officer with the invoice-vs-market comparison and the settlement wires to the sister entity. This is TBML — the SAR narrative needs the price-variance math and the related-party link.",
+        lookFor:
+          "Unlike TBA-071 (import over-invoicing), here value moves IN via under-declared exports plus offshore adjustments — same typology family, opposite direction.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — export pricing is commercially negotiated",
+        kind: "close",
+        feedback:
+          "Incorrect. 45–60% below market across 5 consecutive shipments, a single buyer, and 'adjustment' payments to a related offshore entity is systematic undervaluation — not negotiation.",
+      },
+      {
+        label: "Escalate for TBML review — under-invoicing + related-party settlement",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. Under-invoicing with offshore value recapture to a related entity is textbook TBML. Escalate with the market-benchmark comparison and the GEC Holdings settlement trail — customs referral may also be warranted.",
+      },
+      {
+        label: "Report to customs for undervaluation only",
+        kind: "escalate",
+        partial: true,
+        feedback:
+          "Partial — customs undervaluation is real, but the offshore settlement wires to a related entity are a money-movement issue too. Escalate to BSA; trade-finance compliance can make the customs referral in parallel.",
+      },
+      {
+        label: "Request updated invoices and close if consistent",
+        kind: "info",
+        partial: true,
+        feedback:
+          "Partial — updated invoices won't fix a 5-shipment pattern with offshore settlement legs. Escalate the structural issue.",
+      },
+    ],
+  },
+  {
+    id: "TM-7002",
+    rule: "TBML-073 · TBML multiple invoicing",
+    customer: "Apex Textiles Ltd",
+    risk: "Medium",
+    openedDaysAgo: 1,
+    summary:
+      "Same shipment documented under multiple invoices — one for customs (low value), one for the bank (high value), and a third 'service invoice' routing the difference to an intermediary.",
+    profile: [
+      "Textile importer, 3 years tenure — declared: garment sourcing",
+      "Single supplier relationship; invoices arrive via freight forwarder",
+      "Three invoice versions per shipment: customs invoice, bank payment invoice, 'consulting fee' invoice",
+      "Consulting-fee invoices pay a Dubai 'consultant' 18–22% of shipment value",
+    ],
+    ledger: [
+      { id: "m1", date: "Jan", desc: "Shipment payment — bank invoice value", counterparty: "Via freight forwarder", amount: 340000, direction: "out", channel: "Wire" },
+      { id: "m2", date: "Jan", desc: "Consulting fee — same shipment", counterparty: "Gulf Trade Consulting, Dubai", amount: 68000, direction: "out", channel: "Wire" },
+      { id: "m3", date: "Feb", desc: "Shipment payment — bank invoice value", counterparty: "Via freight forwarder", amount: 365000, direction: "out", channel: "Wire" },
+      { id: "m4", date: "Feb", desc: "Consulting fee — same shipment", counterparty: "Gulf Trade Consulting, Dubai", amount: 73000, direction: "out", channel: "Wire" },
+      { id: "m5", date: "Mar", desc: "Inbound — customer payment", counterparty: "Retail chain", amount: 290000, direction: "in", channel: "ACH" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Spot the duplicate documentation",
+        guidance:
+          "Multiple invoicing is a TBML technique where one physical shipment generates several paper invoices at different values — one for customs (under-declared), one for the bank (over-stated to move more money), and 'service' invoices that skim the difference.",
+        lookFor:
+          "Every shipment has TWO outflows: the goods payment AND a 'consulting fee' to the same Dubai entity at 18–22% — that's the skim leg.",
+      },
+      {
+        title: "Stage 2 — Reconcile the invoice versions",
+        guidance:
+          "Request all three invoice versions for one shipment. If the customs invoice shows a lower value than the bank payment invoice, the gap is the laundered amount. The consulting fee is the extraction mechanism.",
+        lookFor:
+          "The bank invoice value exceeds the customs value — money moves based on the inflated figure while goods enter at the deflated figure.",
+      },
+      {
+        title: "Stage 3 — Vet the 'consultant'",
+        guidance:
+          "Gulf Trade Consulting receives ~20% of every shipment as 'consulting fees' — check if this entity provides any real service, has a physical presence, or is a related party. A fee proportional to shipment value with no deliverable is a value-extraction pipe.",
+        lookFor:
+          "Fee scales with shipment value (not hours/deliverables) — classic TBML 'service invoice' skim.",
+      },
+      {
+        title: "Stage 4 — Trace the full chain",
+        guidance:
+          "The pattern: goods enter undervalued → bank pays inflated invoice → difference flows to Dubai consultant → consultant likely forwards to the supplier or beneficial owner. Value moved across borders disguised as trade and services.",
+        lookFor:
+          "Three legs (customs, bank, consultant) must all be documented in the escalation — partial pictures weaken the SAR.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to BSA Officer / trade-finance compliance with all three invoice versions, the consultant's corporate profile, and the fee-percentage math. This is coordinated TBML — SAR plus likely customs referral.",
+        lookFor:
+          "Multiple invoicing is harder to detect than simple over/under-invoicing because each document looks plausible alone — the correlation is the evidence.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — consulting fees are a normal business expense",
+        kind: "close",
+        feedback:
+          "Incorrect. Consulting fees that scale exactly with shipment value (18–22%), pay a single Dubai entity with no apparent deliverable, and appear on every invoice are a TBML skim — not a business expense.",
+      },
+      {
+        label: "Escalate for TBML review — multiple invoicing + consultant skim",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. Multiple invoice versions plus a proportional 'consulting fee' to an opaque intermediary is textbook TBML. Escalate with the three invoice versions and the fee math — customs referral likely follows.",
+      },
+      {
+        label: "Discontinue the consultant relationship and monitor",
+        kind: "escalate",
+        partial: true,
+        feedback:
+          "Partial — stopping future fees is prudent but doesn't address past flows or the customs undervaluation. Escalate the historical pattern for SAR review.",
+      },
+      {
+        label: "Request service agreements from the consultant",
+        kind: "info",
+        partial: true,
+        feedback:
+          "Partial — documentation helps, but a 'service agreement' won't explain why fees scale with shipment value across every invoice. Escalate the pattern; request docs in parallel.",
+      },
+    ],
+  },
+  {
+    id: "TM-7003",
+    rule: "SAN-101 · Sanctions evasion — front company",
+    customer: "NORDIC STEEL TRADING AB",
+    risk: "High",
+    openedDaysAgo: 0,
+    summary:
+      "New customer onboarded 3 weeks ago; first transaction is a $2.4M wire to a jurisdiction under active sanctions evasion enforcement. Counterparty name partially matches a known sanctions-evading network.",
+    profile: [
+      "Swedish-registered steel trader, incorporated 5 weeks ago — no trading history",
+      "Declared business: 'steel products' — no website, no employees listed",
+      "First transaction: $2.4M wire to 'Eurasian Metals LLC', Kyrgyzstan — a known transshipment hub for sanctioned goods",
+      "UBO declared as a nominee; beneficial owner trace leads to a jurisdiction under sanctions",
+    ],
+    ledger: [
+      { id: "f1", date: "D+3", desc: "Inbound — share capital", counterparty: "Founder (nominee)", amount: 50000, direction: "in", channel: "Wire" },
+      { id: "f2", date: "D+8", desc: "Inbound — 'trade advance'", counterparty: "Baltic Metals OÜ", amount: 1200000, direction: "in", channel: "Wire" },
+      { id: "f3", date: "D+15", desc: "Outbound — goods payment", counterparty: "Eurasian Metals LLC, Kyrgyzstan", amount: 2400000, direction: "out", channel: "Wire" },
+      { id: "f4", date: "D+18", desc: "Inbound — 'balance payment'", counterparty: "Baltic Metals OÜ", amount: 1350000, direction: "in", channel: "Wire" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Recognise the front-company pattern",
+        guidance:
+          "This is sanctions evasion via front company: a newly-formed entity with no operating history receives 'trade advances' and immediately forwards inflated values to a transshipment hub. OFAC and EU have documented this exact pattern for sanctioned-goods rerouting.",
+        lookFor:
+          "5-week-old company + $1.2M 'advance' + immediate $2.4M out = pass-through, not trade. The inbound is roughly half the outbound — classic margin-padding.",
+      },
+      {
+        title: "Stage 2 — Check the counterparty nexus",
+        guidance:
+          "Eurasian Metals LLC in Kyrgyzstan — Kyrgyzstan is a documented transshipment point for sanctioned Russian/Belarusian goods. 'Eurasian Metals' name pattern matches known sanctions-evading networks. Check World-Check/Refinitiv and OFAC advisories.",
+        lookFor:
+          "Destination jurisdiction + entity name pattern + timing = potential sanctions nexus. This is the highest-consequence alert type.",
+      },
+      {
+        title: "Stage 3 — UBO & nominee check",
+        guidance:
+          "The declared UBO is a nominee — trace the beneficial owner. If the real owner is in a sanctioned jurisdiction or has sanctions ties, this is a sanctions violation, not just suspicious activity. Pull the corporate registry extract for both entities.",
+        lookFor:
+          "Nominee UBO + opaque ownership = the bank may be processing payments for a sanctioned party through a front.",
+      },
+      {
+        title: "Stage 4 — Freeze consideration",
+        guidance:
+          "If sanctions nexus is confirmed or even plausibly indicated, funds may need to be blocked under OFAC strict liability. Your escalation must flag this IMMEDIATELY — the 30-day SAR clock is secondary to a potential asset freeze.",
+        lookFor:
+          "Unlike money-laundering alerts, sanctions alerts can require same-day action. Escalate as URGENT, not routine.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to sanctions compliance IMMEDIATELY with: entity profiles, the wire details, the Kyrgyzstan nexus, and the nominee-UBO finding. Do NOT release the outbound wire pending disposition. SAR decision follows the sanctions review.",
+        lookFor:
+          "The correct path is sanctions review FIRST (potential freeze), then SAR if suspicious activity is confirmed. Never release pending review on a sanctions-nexus alert.",
+      },
+    ],
+    options: [
+      {
+        label: "Process the wire — customer passed KYC and sanctions screening",
+        kind: "close",
+        feedback:
+          "Dangerous. Onboarding screening passed because the FRONT isn't listed — the nexus is in the counterparty and beneficial owner. OFAC strict liability means processing a payment to a sanctions-evading network is a violation regardless of the customer's clean file.",
+      },
+      {
+        label: "Escalate to sanctions compliance immediately — hold the wire",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. New entity + nominee UBO + transshipment-hub counterparty + pass-through flow = urgent sanctions escalation. Hold the outbound wire pending disposition — strict liability leaves no margin for 'process and review later'.",
+      },
+      {
+        label: "File a SAR and close — suspicious but not sanctions",
+        kind: "sar",
+        feedback:
+          "Under-triaged. The Kyrgyzstan nexus and nominee UBO make this a SANCTIONS question first. SAR filing without the sanctions review misses the freeze obligation. Escalate to sanctions compliance; SAR follows their finding.",
+      },
+      {
+        label: "Request trade documents and process if satisfactory",
+        kind: "info",
+        partial: true,
+        feedback:
+          "Partial — document requests are reasonable but cannot cure a sanctions nexus. Escalate urgently in parallel; do not process pending review.",
+      },
+    ],
+  },
+  {
+    id: "TM-7004",
+    rule: "MUL-090 · Money mule funneling",
+    customer: "QuickTransfer Services",
+    risk: "High",
+    openedDaysAgo: 1,
+    summary:
+      "Account receives 30+ inbound P2P transfers daily from unrelated individuals, then immediately forwards aggregated amounts to a single crypto exchange account. Classic money-mule funnel.",
+    profile: [
+      "Money services business (MSB), 8 months tenure — declared: remittances",
+      "Inbound: 30–40 P2P transfers daily from unrelated individuals, $200–$2,000 each",
+      "Outbound: daily aggregated transfers to a single crypto exchange deposit address",
+      "No licensing documentation for crypto transmission on file",
+    ],
+    ledger: [
+      { id: "mu1", date: "Mon", desc: "P2P transfers in ×35 — unrelated senders", counterparty: "35 individuals", amount: 48500, direction: "in", channel: "P2P" },
+      { id: "mu2", date: "Mon", desc: "Outbound — crypto deposit", counterparty: "Crypto exchange (unlicensed)", amount: 48000, direction: "out", channel: "Crypto" },
+      { id: "mu3", date: "Tue", desc: "P2P transfers in ×38 — unrelated senders", counterparty: "38 individuals", amount: 51200, direction: "in", channel: "P2P" },
+      { id: "mu4", date: "Tue", desc: "Outbound — crypto deposit", counterparty: "Crypto exchange (unlicensed)", amount: 50500, direction: "out", channel: "Crypto" },
+      { id: "mu5", date: "Wed", desc: "P2P transfers in ×41 — unrelated senders", counterparty: "41 individuals", amount: 55800, direction: "in", channel: "P2P" },
+      { id: "mu6", date: "Wed", desc: "Outbound — crypto deposit", counterparty: "Crypto exchange (unlicensed)", amount: 55000, direction: "out", channel: "Crypto" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Recognise the funnel pattern",
+        guidance:
+          "Money mules receive funds from many unrelated individuals and forward them, keeping a small fee. This account shows textbook funneling: 30–40 unrelated inbound P2P transfers daily, immediately aggregated and sent to a single crypto destination.",
+        lookFor:
+          "High-volume small inbound transfers from unrelated people + immediate aggregation + single outbound destination = mule network or unlicensed MSB.",
+      },
+      {
+        title: "Stage 2 — Check the outbound destination",
+        guidance:
+          "The crypto exchange receiving daily $50k deposits — is it licensed? Does the MSB have crypto transmission licensing? Unlicensed crypto transmission is a FinCEN violation separate from the mule activity. Check FinCEN's MSB registry.",
+        lookFor:
+          "No crypto licensing on file + daily crypto outflows = regulatory violation AND money-movement concern.",
+      },
+      {
+        title: "Stage 3 — Sender analysis",
+        guidance:
+          "The 35–41 daily senders are likely victims or recruited mules themselves. Their pattern — sending small amounts to an MSB that forwards to crypto — matches the 'reshipping' or 'money mule' recruitment typology FinCEN has flagged.",
+        lookFor:
+          "Unrelated senders with no prior relationship + consistent daily volumes = the senders are the mule network's input layer.",
+      },
+      {
+        title: "Stage 4 — Regulatory escalation",
+        guidance:
+          "This isn't just suspicious activity — it's potentially an unlicensed money transmitter AND a mule network. Escalation must go to BOTH BSA (SAR) and the regulatory team (licensing violation). FinCEN has assessed penalties for unlicensed MSB activity.",
+        lookFor:
+          "Two parallel violations: unlicensed transmission (regulatory) and mule funneling (SAR). The escalation package must flag both.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to BSA Officer AND regulatory compliance immediately. Recommend account restriction pending review — allowing continued operation means continued victimization. SAR for the mule activity; regulatory referral for unlicensed transmission.",
+        lookFor:
+          "Unlike single-customer alerts, this is a NETWORK pattern — the SAR should document the funnel structure, not just one transaction.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — MSB activity is expected for a remittance business",
+        kind: "close",
+        feedback:
+          "Incorrect. A licensed MSB has declared corridors, licensed partners and transaction limits. 35+ unrelated daily senders funneling to unlicensed crypto is not remittance — it's mule activity or unlicensed transmission.",
+      },
+      {
+        label: "Escalate to BSA + regulatory — SAR for mule funneling, licensing violation",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. Dual escalation: SAR for the money-mule funnel AND regulatory referral for unlicensed crypto transmission. Recommend account restriction — every day of operation means more victim deposits.",
+      },
+      {
+        label: "File SAR only — licensing is a separate issue",
+        kind: "sar",
+        feedback:
+          "Under-scoped. The unlicensed transmission is a FinCEN violation requiring regulatory action, not just a SAR. Escalate to both teams — the SAR documents the mule activity, the regulatory referral addresses the licensing gap.",
+      },
+      {
+        label: "Request MSB licensing documentation and close if provided",
+        kind: "info",
+        partial: true,
+        feedback:
+          "Partial — licensing docs are needed but won't explain the mule funneling pattern. Escalate the activity; request docs in parallel.",
+      },
+    ],
+  },
+  {
+    id: "TM-7005",
+    rule: "ELD-044 · Elder financial exploitation",
+    customer: "M. T. — Age 78",
+    risk: "High",
+    openedDaysAgo: 1,
+    summary:
+      "Account holder aged 78 shows sudden spike in outbound wires to a 'grandchild in distress' and a new 'caregiver' added as authorized user. Classic elder exploitation pattern.",
+    profile: [
+      "Account holder: 78 years old, retired teacher — no prior wire activity",
+      "Sudden wires: $15k, $25k, $40k over 5 days to 'Granddaughter Sarah' — a new payee",
+      "New authorized user added 2 weeks ago: 'caregiver' with no prior relationship",
+      "Customer appears confused on phone — could not explain the wires when contacted",
+    ],
+    ledger: [
+      { id: "el1", date: "D-14", desc: "New authorized user added", counterparty: "J. Caregiver", amount: 0, direction: "out", channel: "Internal" },
+      { id: "el2", date: "D-5", desc: "Outbound wire — new payee", counterparty: "Sarah M. (granddaughter)", amount: 15000, direction: "out", channel: "Wire" },
+      { id: "el3", date: "D-3", desc: "Outbound wire — same payee", counterparty: "Sarah M. (granddaughter)", amount: 25000, direction: "out", channel: "Wire" },
+      { id: "el4", date: "D-1", desc: "Outbound wire — same payee", counterparty: "Sarah M. (granddaughter)", amount: 40000, direction: "out", channel: "Wire" },
+      { id: "el5", date: "D-1", desc: "Outbound wire — new payee", counterparty: "Legal fees — 'attorney'", amount: 12000, direction: "out", channel: "Wire" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Recognise the exploitation pattern",
+        guidance:
+          "Elder financial exploitation is a SAR-reportable crime (18 U.S.C. § 4 exploitation of elderly). The pattern: isolated senior + new 'trusted' person + sudden large wires + confusion about the transactions. FinCEN has issued specific advisories on this.",
+        lookFor:
+          "78-year-old with no wire history suddenly sending $80k to a 'granddaughter' + a new caregiver with account access = textbook exploitation setup.",
+      },
+      {
+        title: "Stage 2 — Verify the story",
+        guidance:
+          "Call the customer directly (not through the caregiver). The 'granddaughter in distress' story is the most common exploitation script — verify the relationship, the emergency, and whether the customer can articulate why money is being sent.",
+        lookFor:
+          "Customer could not explain the wires — that's the key finding. Exploited seniors often can't articulate the story they're being told.",
+      },
+      {
+        title: "Stage 3 — Check the new payees",
+        guidance:
+          "'Sarah M.' and the 'attorney' — are these real people? Check if the phone number, email or address matches any known exploitation networks. The 'granddaughter' may not exist or may be a scammer using a stolen identity.",
+        lookFor:
+          "New payees + new authorized user + wires to 'legal fees' = coordinated extraction, not family emergency.",
+      },
+      {
+        title: "Stage 4 — Time-sensitive intervention",
+        guidance:
+          "Unlike money-laundering alerts, elder exploitation is TIME-CRITICAL — funds sent are often gone within hours. Escalate IMMEDIATELY for a hold on pending wires and adult protective services referral. The SAR clock matters but the customer's money matters more.",
+        lookFor:
+          "This is the rare alert where speed > completeness — escalate now, document as you go.",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to BSA Officer IMMEDIATELY with: the wire details, the new authorized user, the customer's confusion, and a recommendation to hold pending transfers. SAR for exploitation; APS referral for victim protection.",
+        lookFor:
+          "The SAR narrative centers on the VICTIM (the account holder), not a suspect customer — elder exploitation SARs are filed on the exploited senior's account.",
+      },
+    ],
+    options: [
+      {
+        label: "Close — customer authorized the wires and it's their money",
+        kind: "close",
+        feedback:
+          "Incorrect. Capacity matters — a confused 78-year-old who can't explain $80k in wires to a new 'granddaughter' isn't exercising free will. The new caregiver's presence suggests undue influence.",
+      },
+      {
+        label: "Escalate immediately — suspected elder exploitation, hold pending wires",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. Time-critical escalation: hold pending wires, SAR for exploitation, APS referral. Document the customer's confusion and the new caregiver's timing — that's the evidence.",
+      },
+      {
+        label: "Call the 'granddaughter' to verify before acting",
+        kind: "info",
+        partial: true,
+        feedback:
+          "Partial — verification is good but calling the alleged exploiters' 'family member' (who may be the scammer) is not verification. Call the CUSTOMER directly and escalate in parallel.",
+      },
+      {
+        label: "Remove the caregiver's access and close",
+        kind: "escalate",
+        partial: true,
+        feedback:
+          "Partial — removing access is prudent but doesn't recover sent funds or file the required SAR. Escalate for exploitation review; access changes are part of the protective response.",
+      },
+    ],
+  },
+  {
+    id: "TM-7006",
+    rule: "RAN-033 · Ransomware payment — sanctions nexus",
+    customer: "Midwest Manufacturing Inc.",
+    risk: "High",
+    openedDaysAgo: 0,
+    summary:
+      "Customer requests urgent wire to a cryptocurrency wallet demanding ransomware payment. Wallet address matches a known sanctioned ransomware group (LockBit/Lazarus pattern).",
+    profile: [
+      "Manufacturing company, 12 years tenure — victim of ransomware attack",
+      "Attack encrypted systems 48 hours ago; deadline for payment is 72 hours",
+      "Demand: $450,000 in Bitcoin to a wallet address matching OFAC SDN-listed ransomware infrastructure",
+      "Cyber insurance policy covers ransom up to $500k — insurer pushing for payment",
+    ],
+    ledger: [
+      { id: "r1", date: "D-2", desc: "Inbound — operating revenue", counterparty: "Customers (normal)", amount: 280000, direction: "in", channel: "ACH" },
+      { id: "r2", date: "D-2", desc: "Outbound — requested ransom", counterparty: "BTC wallet (SDN-listed)", amount: 450000, direction: "out", channel: "Crypto" },
+      { id: "r3", date: "D-2", desc: "Outbound — IT forensics", counterparty: "Incident response firm", amount: 85000, direction: "out", channel: "Wire" },
+    ],
+    steps: [
+      {
+        title: "Stage 1 — Recognise the sanctions nexus",
+        guidance:
+          "This isn't just a ransom payment — the wallet address matches OFAC SDN-listed ransomware infrastructure (LockBit, Lazarus Group, etc.). OFAC has issued explicit advisories: paying ransomware to sanctioned actors is a sanctions violation, even for victims.",
+        lookFor:
+          "SDN match on the wallet = strict liability exposure. The bank cannot process this payment regardless of the victim's situation.",
+      },
+      {
+        title: "Stage 2 — OFAC advisory check",
+        guidance:
+          "OFAC Advisory on ransomware (October 2020, updated 2021) explicitly states: companies may face sanctions liability for ransomware payments to sanctioned entities, AND ransomware negotiators/payors may facilitate sanctions violations. Check the specific advisory for your jurisdiction.",
+        lookFor:
+          "The advisory recommends: report to law enforcement (FBI/CISA), do NOT pay if sanctions nexus exists, and consider OFAC licensing for payments to sanctioned parties.",
+      },
+      {
+        title: "Stage 3 — Alternative paths",
+        guidance:
+          "The customer needs options: (1) OFAC specific license application for the payment, (2) incident response without payment, (3) restore from backups, (4) law enforcement involvement. Your job is to present the compliant paths, not just process the wire.",
+        lookFor:
+          "OFAC licensing exists for ransom payments to sanctioned actors — but it's a formal process taking weeks, not a same-day wire.",
+      },
+      {
+        title: "Stage 4 — SAR obligation",
+        guidance:
+          "Even if the payment doesn't proceed, the ATTEMPT to pay a sanctioned ransomware group is itself suspicious activity. SAR may be required for the attempted transaction. Additionally, the ransomware attack itself may have been a sanctions-related incident.",
+        lookFor:
+          "The SAR documents the attempted payment and the sanctions nexus — not the payment itself (which didn't happen).",
+      },
+      {
+        title: "Stage 5 — Disposition",
+        guidance:
+          "Escalate to sanctions compliance IMMEDIATELY — do NOT process the wire. SAR for the attempted payment. Advise customer on OFAC licensing path and law enforcement reporting. This is a 'do not process' alert, not a 'process carefully' alert.",
+        lookFor:
+          "The correct disposition is BLOCK + ESCALATE + SAR — the rare case where the answer is 'you cannot do this transaction'.",
+      },
+    ],
+    options: [
+      {
+        label: "Process the wire — customer is a victim and payment is insured",
+        kind: "close",
+        feedback:
+          "Illegal. OFAC strict liability applies to ransomware payments to sanctioned actors — victim status doesn't cure the violation. Insurance coverage doesn't override sanctions law.",
+      },
+      {
+        label: "Block the wire, escalate to sanctions compliance, file SAR",
+        kind: "sar",
+        correct: true,
+        feedback:
+          "Correct. SDN-listed wallet = cannot process. Escalate for OFAC licensing guidance, SAR for the attempt, and advise law enforcement reporting. The customer's recovery path is OFAC license or restore-from-backup, not payment.",
+      },
+      {
+        label: "Process half the amount — below reporting threshold",
+        kind: "close",
+        feedback:
+          "Worse than processing full — structuring a sanctions payment to evade thresholds is an additional violation. The SDN match applies regardless of amount.",
+      },
+      {
+        label: "Advise customer to pay via a different exchange",
+        kind: "escalate",
+        feedback:
+          "Facilitating sanctions evasion — routing around the SDN match through another exchange is itself a violation. The correct path is OFAC licensing or non-payment.",
+      },
+    ],
+  },
 ];
 
 export const SAR_CLOCK_DAYS = 30; // FinCEN: file within 30 days of initial detection
