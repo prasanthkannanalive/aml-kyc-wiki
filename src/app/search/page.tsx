@@ -7,6 +7,7 @@ import SearchBox from "@/components/SearchBox";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search the AML/KYC knowledge base — courses, chapters, interview questions and glossary terms.",
+  robots: { index: false, follow: true },
 };
 
 export default function SearchPage() {

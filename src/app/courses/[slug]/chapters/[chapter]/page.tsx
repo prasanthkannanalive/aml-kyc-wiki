@@ -54,9 +54,14 @@ export async function generateMetadata({
   const meta = getChapter(slug, chapter);
   const course = getCourse(slug);
   if (!meta || !course) return {};
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
   return {
     title: `${meta.num} ${meta.title} — ${course.code}`,
     description: `${meta.title} from the ${course.title} (${course.code}) study guide.`,
+    alternates: {
+      canonical: `${siteUrl}/courses/${slug}/chapters/${chapter}`,
+    },
   };
 }
 

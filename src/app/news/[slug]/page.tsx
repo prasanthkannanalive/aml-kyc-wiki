@@ -14,7 +14,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const a = news.find((x) => x.slug === slug);
-  return a ? { title: a.title, description: a.dek } : {};
+  if (!a) return {};
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  return {
+    title: a.title,
+    description: a.dek,
+    alternates: { canonical: `${siteUrl}/news/${a.slug}` },
+  };
 }
 
 export default async function NewsArticlePage({

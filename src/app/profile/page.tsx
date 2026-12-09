@@ -16,7 +16,7 @@ import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = { title: "Profile", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {

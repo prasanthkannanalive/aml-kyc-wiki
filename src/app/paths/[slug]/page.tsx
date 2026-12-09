@@ -20,10 +20,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const p = LEARNING_PATHS.find((x) => x.slug === slug);
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
   return p
     ? {
         title: `${p.title} — Learning Path`,
         description: p.tagline,
+        alternates: { canonical: `${siteUrl}/paths/${p.slug}` },
       }
     : {};
 }

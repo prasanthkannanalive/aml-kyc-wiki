@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
@@ -11,6 +12,10 @@ import { getSessionUser } from "@/lib/auth";
 import { getProgress, getCourseReads } from "@/lib/db";
 import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const PATH = [
   { step: "1", label: "Learn", body: "Read every chapter free — practitioner-built courses.", href: "#learn" },

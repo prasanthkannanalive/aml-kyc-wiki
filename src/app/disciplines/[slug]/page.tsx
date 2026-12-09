@@ -15,7 +15,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const d = getDiscipline(slug);
   if (!d) return {};
-  return { title: d.title, description: d.tagline };
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  return {
+    title: d.title,
+    description: d.tagline,
+    alternates: { canonical: `${siteUrl}/disciplines/${d.slug}` },
+  };
 }
 
 export default async function DisciplinePage({

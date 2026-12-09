@@ -43,6 +43,7 @@ export async function generateMetadata({
   return {
     title: `${course.title} (${course.code})`,
     description: course.description.slice(0, 160),
+    alternates: { canonical: `${siteUrl}/courses/${course.slug}` },
   };
 }
 

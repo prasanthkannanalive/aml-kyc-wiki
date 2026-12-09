@@ -14,10 +14,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const c = getCase(slug);
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
   return c
     ? {
         title: `${c.org} — Enforcement Case`,
         description: c.summary.slice(0, 155),
+        alternates: { canonical: `${siteUrl}/cases/${c.slug}` },
       }
     : {};
 }
