@@ -23,8 +23,10 @@ export default function TmConsolePage() {
         US bank TM analyst runs in Actimize or NICE. Each alert walks you
         through a 5-stage investigation playbook — triage the rule, read the
         ledger, interrogate the profile, run the counterparty check, then
-        disposition under the 30-day SAR clock. Work all five and score your
-        shift.
+        disposition under the 30-day SAR clock. Two alerts are built from a
+        real sample transaction sheet — income-mismatch smurfing and
+        cash-intensive layering — so you practise the SAR-vs-CTR decision on
+        actual statement data. Work all seven and score your shift.
       </p>
       <div className="mt-8">
         <ProGate

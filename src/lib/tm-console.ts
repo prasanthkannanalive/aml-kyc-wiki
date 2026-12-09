@@ -474,6 +474,198 @@ export const TM_ALERTS: TmAlert[] = [
       },
     ],
   },
+  // ---- Case file alerts built from the sample transaction sheet ----
+// Sheet1: stated income $5–7k/yr vs $80k credits — income mismatch + smurfing.
+// Sheets2–5: cash-intensive variants — cash deposits, gambling credits,
+// ATM withdrawals, pass-through transfers to third parties (A/B/C).
+
+{
+  id: "TM-6010",
+  rule: "INC-330 · Income mismatch + smurfing",
+  customer: "J. M. — Case File SF-114",
+  risk: "High",
+  openedDaysAgo: 4,
+  summary:
+    "Statement review flagged credits of $80,000 against a stated annual income of $5,000–$7,000. Credits include payroll-like pushes, three unidentified payers, gambling winnings and person-to-person transfers; debits show gambling losses, heavy ATM withdrawals and minimal spending.",
+  profile: [
+    "Stated annual income at onboarding: $5,000–$7,000",
+    "Occupation on file: hourly retail — no business income declared",
+    "Credit mix: telecom push $50k, three unexplained payers ($15k/$15k/$20k), gambling winnings $20k (DraftKings/Hardrock/Betfair), P2P transfers $10k, SSA Treasury $5.5k",
+    "Debit mix: gambling $40k, ATM withdrawals $25k, general shopping $10k — spending does not match income",
+    "No CTR filed against these credits — none exceeded $10,000 individually",
+  ],
+  ledger: [
+    { id: "c1", date: "P1", desc: "Credit — telecom payroll push", counterparty: "Verizon", amount: 50000, direction: "in", channel: "ACH" },
+    { id: "c2", date: "P1", desc: "Credit — unidentified payer", counterparty: "Payer 45667", amount: 15000, direction: "in", channel: "ACH" },
+    { id: "c3", date: "P1", desc: "Credit — unidentified payer", counterparty: "Payer 45668", amount: 15000, direction: "in", channel: "ACH" },
+    { id: "c4", date: "P1", desc: "Credit — unidentified payer", counterparty: "Payer 45669", amount: 20000, direction: "in", channel: "ACH" },
+    { id: "c5", date: "P1", desc: "Gambling winnings credit", counterparty: "DraftKings / Hardrock / Betfair", amount: 20000, direction: "in", channel: "Gambling" },
+    { id: "c6", date: "P1", desc: "Direct credits — mixed", counterparty: "Amazon / John M. / Candy / SSA Treasury", amount: 10000, direction: "in", channel: "ACH" },
+    { id: "d1", date: "P1", desc: "Gambling debit", counterparty: "Gambling merchant", amount: 40000, direction: "out", channel: "Card" },
+    { id: "d2", date: "P1", desc: "ATM withdrawals", counterparty: "ATM network", amount: 25000, direction: "out", channel: "ATM" },
+    { id: "d3", date: "P1", desc: "General shopping", counterparty: "Retail", amount: 10000, direction: "out", channel: "Card" },
+  ],
+  steps: [
+    {
+      title: "Stage 1 — Triage: count the red flags",
+      guidance:
+        "This is a statement-review case, not a single-rule hit. Apply 5W1H: WHO is the customer (hourly retail, $5–7k stated income)? WHAT moved ($80k credits / $75k debits)? WHEN (period under review)? WHERE (telecom push, gambling rails, P2P, ATM)? WHY — the money's origin is unexplained. HOW — credits arrive from multiple unrelated sources.",
+      lookFor:
+        "Multiple independent red flags converging on one account: income mismatch, unexplained payers, gambling rails, cash-out via ATM. Convergence is what separates SAR-worthy suspicion from noise.",
+    },
+    {
+      title: "Stage 2 — Quantify the income mismatch",
+      guidance:
+        "Do the arithmetic an examiner will do. $80,000 in credits vs a stated $5–7k annual income is a ~12–16× deviation. Even excluding gambling winnings ($20k) and the SSA Treasury payment, unexplained credits are ~$55k — still ~8× income.",
+      lookFor:
+        "The unexplained-payer cluster ($15k + $15k + $20k) has no invoice, payroll or declared relationship behind it — classic smurfing/mule-account credit pattern.",
+    },
+    {
+      title: "Stage 3 — Trace the outflows",
+      guidance:
+        "Follow where the money went: $40k gambling (churn — in and back out), $25k ATM cash (placement back into the system), $10k retail. Net position is roughly flat — money in ≈ money out, which is the layering/pass-through signature, not spending.",
+      lookFor:
+        "ATM withdrawals convert digital funds to untraceable cash — the standard cash-out leg. High ATM volume on a low-income profile is a documented red flag.",
+    },
+    {
+      title: "Stage 4 — Sanctions & counterparty screen",
+      guidance:
+        "Screen the counterparties: Verizon (legitimate payroll push — verify it's actually payroll, telecom companies don't pay customers $50k), the three unidentified payers, gambling merchants (DraftKings/Hardrock/Betfair are licensed US operators — legitimate rails, but their presence explains only $20k of credits), SSA Treasury (legitimate benefit).",
+      lookFor:
+        "Most counterparties screen clean — the issue isn't sanctions, it's unexplained source of funds. Payer IDs 45667/45668/45669 need identification before disposition.",
+    },
+    {
+      title: "Stage 5 — SAR vs CTR decision",
+      guidance:
+        "CTR analysis: no single credit exceeded $10,000, so no CTR was triggered — structuring below threshold may itself be the evasion technique. SAR analysis: does the bank 'know, suspect or have reason to suspect' the funds involve illegal activity? An 8–16× unexplained income deviation plus cash-out pattern meets that standard. SAR decision goes to the BSA Officer within the 30-day window.",
+      lookFor:
+        "CTR and SAR are different instruments: CTR reports the cash transaction automatically; SAR reports the suspicion. Sub-$10k credits dodge the CTR but not the SAR obligation.",
+    },
+  ],
+  options: [
+    {
+      label: "Close — gambling winnings and transfers explain the credits",
+      kind: "close",
+      feedback:
+        "Incorrect. Gambling credits explain only $20k of $80k. The $50k telecom push, three unidentified payers ($50k) and unexplained P2P transfers remain — plus a 12× income deviation. 'Explained partially' is not 'explained'.",
+    },
+    {
+      label: "File a CTR for the period and close",
+      kind: "close",
+      feedback:
+        "Wrong instrument. CTRs report currency transactions over $10,000 — these were electronic credits, none triggered CTR. And a CTR reports the transaction, not the suspicion. The income mismatch and smurfing pattern require SAR review.",
+    },
+    {
+      label: "Escalate to BSA Officer for SAR — unexplained funds + smurfing pattern",
+      kind: "sar",
+      correct: true,
+      feedback:
+        "Correct. Documented suspicion: credits 12× stated income, unexplained third-party payers, ATM cash-out, gambling churn. Package for the BSA Officer: the income comparison, payer IDs, flow analysis and the CTR analysis showing no reporting gap was exploited.",
+      },
+    {
+      label: "Escalate to fraud — possible account takeover",
+      kind: "escalate",
+      partial: true,
+      feedback:
+        "Partial — unauthorized-activity checks are reasonable parallel work, but the pattern (structured credits, cash-out, income mismatch) is money-movement laundering, not ATO. Route to BSA with fraud looped in if unauthorized use is confirmed.",
+      },
+    ],
+},
+{
+  id: "TM-6011",
+  rule: "CASH-118 · Cash-intensive smurfing + layering",
+  customer: "R. K. — Case File SF-207",
+  risk: "High",
+  openedDaysAgo: 3,
+  summary:
+    "Cash deposits of $100,000 alongside $50,000 gambling credits; outflows split between gambling ($40k), ATM withdrawals ($100k) and structured transfers to third parties A/B/C ($100k total). Variants show the same inflow recycled through person-to-person transfers (John/Michael/Smith/Wilson).",
+  profile: [
+    "Stated income: modest — activity is ~10× declared earnings",
+    "Cash deposits $100k — multiple deposits kept below the $10,000 CTR threshold",
+    "Gambling credits $50k (DraftKings/BetMGM/Coinbase rails in variants)",
+    "Outflows: ATM $100k, gambling $40k, transfers to third parties A/B/C $100k — and person-level transfers to John/Michael/Smith/Samuel/Wilson",
+    "External bank transfers in from Chase/Wells Fargo/Citi/BofA — possible funneling from other accounts",
+  ],
+  ledger: [
+    { id: "s1", date: "W1", desc: "Cash deposit — sub-CTR", counterparty: "Branch", amount: 3500, direction: "in", channel: "Branch cash" },
+    { id: "s2", date: "W1", desc: "Cash deposit — sub-CTR", counterparty: "Branch", amount: 4500, direction: "in", channel: "Branch cash" },
+    { id: "s3", date: "W1", desc: "Cash deposit — sub-CTR", counterparty: "Branch", amount: 6700, direction: "in", channel: "Branch cash" },
+    { id: "s4", date: "W1", desc: "Cash deposit — sub-CTR", counterparty: "Branch", amount: 8200, direction: "in", channel: "Branch cash" },
+    { id: "s5", date: "W2", desc: "Cash deposit — sub-CTR", counterparty: "Branch", amount: 12000, direction: "in", channel: "Branch cash" },
+    { id: "s6", date: "W3", desc: "Gambling winnings credit", counterparty: "DraftKings / BetMGM", amount: 4500, direction: "in", channel: "Gambling" },
+    { id: "s7", date: "W3", desc: "External transfer in", counterparty: "Chase / Wells Fargo / Citi", amount: 45000, direction: "in", channel: "Wire" },
+    { id: "o1", date: "W2", desc: "Transfer to third party A", counterparty: "Person A", amount: 40000, direction: "out", channel: "P2P" },
+    { id: "o2", date: "W2", desc: "Transfer to third party B", counterparty: "Person B", amount: 10000, direction: "out", channel: "P2P" },
+    { id: "o3", date: "W3", desc: "Transfer to third party C", counterparty: "Person C", amount: 50000, direction: "out", channel: "P2P" },
+    { id: "o4", date: "W3", desc: "ATM withdrawals", counterparty: "ATM network", amount: 100000, direction: "out", channel: "ATM" },
+    { id: "o5", date: "W3", desc: "Gambling debit", counterparty: "Gambling merchant", amount: 40000, direction: "out", channel: "Card" },
+  ],
+  steps: [
+    {
+      title: "Stage 1 — 5W1H on the statement",
+      guidance:
+        "WHO: account holder with modest stated income. WHAT: $100k+ cash deposits, $50k gambling credits, $240k outflows. WHEN: concentrated period. WHERE: branch cash, gambling rails, P2P transfers, ATM. WHY: origin of cash unexplained; WHERE the outflow went: three named third parties + ATM + gambling. HOW: deposits kept under $10k, funds moved out via multiple rails.",
+      lookFor:
+        "This is a layering case — money comes in via cash and gambling, moves out through person-to-person transfers to A/B/C and named individuals, and exits as ATM cash. Each leg is small enough to look normal; the chain is not.",
+    },
+    {
+      title: "Stage 2 — Reconstruct the flow chain",
+      guidance:
+        "The sheet variants reveal the real structure: credits from external banks (Chase/Wells/Citi) + cash + gambling get recycled through P2P transfers to John/Michael/Smith/Samuel/Wilson — classic funneling. Funds enter from multiple sources, consolidate, then distribute to multiple recipients.",
+      lookFor:
+        "Funnel-in (external banks + cash + gambling) → consolidate → fan-out (A/B/C + named persons + ATM). This is how mule networks move aggregated funds.",
+    },
+    {
+      title: "Stage 3 — CTR analysis per transaction",
+      guidance:
+        "Check each cash deposit against the $10k CTR threshold. Most are structured just under it — but note deposit s5 at $12,000 DOES exceed the threshold and would have triggered a CTR automatically. The sub-threshold deposits around it are the evasion pattern.",
+      lookFor:
+        "A $12k cash deposit means a CTR was filed for that transaction — but the surrounding sub-$10k deposits show deliberate structuring. CTR filing doesn't cure the suspicion.",
+    },
+    {
+      title: "Stage 4 — Counterparty & sanctions screen",
+      guidance:
+        "Screen the third parties: Person A/B/C, John, Michael, Smith, Samuel, Wilson — request identification. Screen external banks (Chase/Wells/Citi/BoA are legitimate — the question is WHO at those banks originated the transfers). Gambling merchants screen clean as licensed operators.",
+      lookFor:
+        "The risk isn't OFAC-listed parties — it's unverified person-to-person recipients receiving structured funds. Identification of A/B/C and the named transferors is the critical EDD step.",
+    },
+    {
+      title: "Stage 5 — SAR determination",
+      guidance:
+        "Does the bank know/suspect/has reason to suspect? Yes — structuring (sub-CTR deposits), funneling through third parties, cash-out via ATM, activity ~10× income. This is SAR territory regardless of whether individual CTRs were filed. The BSA Officer decides; you escalate with the flow map.",
+      lookFor:
+        "Key teaching point: CTR and SAR are complementary, not alternatives. CTRs report currency transactions; SARs report the suspicion. A filed CTR does not eliminate the SAR obligation.",
+    },
+  ],
+  options: [
+    {
+      label: "Close — cash deposits are legal and gambling is licensed",
+      kind: "close",
+      feedback:
+        "Incorrect. Each element alone is legal; the pattern is not. Sub-CTR structuring + funneling to third parties + 10× income deviation + ATM cash-out is a documented laundering chain, not a coincidence of legal activities.",
+    },
+    {
+      label: "Ensure all cash CTRs are filed and close — reporting done",
+      kind: "close",
+      feedback:
+        "Wrong — this confuses the two regimes. CTRs report the cash transaction; they don't resolve the suspicion of structuring, funneling and unexplained income. The SAR obligation exists independently of CTR filing.",
+    },
+    {
+      label: "Escalate to BSA Officer — SAR for structuring + layering; note the $12k CTR",
+      kind: "sar",
+      correct: true,
+      feedback:
+        "Correct. Your escalation should note: (1) sub-CTR structuring pattern, (2) funnel-in from external banks + gambling, (3) fan-out to A/B/C and named persons, (4) ATM cash-out, (5) one $12k deposit already CTR'd — showing evasion was attempted around it. That package lets the BSA Officer file a complete SAR.",
+      },
+    {
+      label: "Freeze all outgoing transfers immediately",
+      kind: "escalate",
+      partial: true,
+      feedback:
+        "Partial — protective holds may be appropriate for the third-party transfers, but only compliance can direct them, and freezing doesn't replace the SAR escalation. Escalate with a hold recommendation on the A/B/C transfers.",
+      },
+    ],
+},
 ];
 
 export const SAR_CLOCK_DAYS = 30; // FinCEN: file within 30 days of initial detection
