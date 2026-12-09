@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import CryptoRiskSpotter from "@/components/CryptoRiskSpotter";
 import { CRYPTO_RISK_CATEGORIES, SEVERITY_ORDER } from "@/lib/crypto-risk";
 
 export const metadata: Metadata = {
@@ -45,6 +46,10 @@ export default function CryptoRiskPage() {
           of indicators with no logical business explanation, exactly as FATF
           frames it.
         </p>
+      </div>
+
+      <div className="mt-10">
+        <CryptoRiskSpotter />
       </div>
 
       <div className="mt-10 space-y-10">
