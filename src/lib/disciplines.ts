@@ -116,7 +116,7 @@ export const disciplines: Discipline[] = [
     links: [
       { label: "TBML Analyst course", href: "/courses/trade-based-laundering" },
       { label: "Troika Laundromat case study", href: "/cases/troika-laundromat" },
-      { label: "Deutsche Bank mirror trades case", href: "/cases/deutsche-bank" },
+      { label: "Deutsche Bank mirror trades case", href: "/cases/deutsche-mirror" },
       { label: "Trade finance & sanctions chapters", href: "/courses/sanctions-screening" },
       { label: "Correspondent banking glossary", href: "/glossary" },
     ],
