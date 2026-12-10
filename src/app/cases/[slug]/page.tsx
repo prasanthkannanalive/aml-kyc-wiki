@@ -15,7 +15,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const c = getCase(slug);
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return c
     ? {
         title: `${c.org} — Enforcement Case`,
@@ -38,7 +38,7 @@ export default async function CasePage({
   if (!c) notFound();
 
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",

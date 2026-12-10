@@ -151,7 +151,7 @@ export default function SprintRun({
     }
   };
 
-  const shareText = `I scored ${score}/${total} on this week's AML/KYC triage sprint (${weekKey.replace("sprint-", "Week ")})${rank ? ` — rank #${rank}` : ""} on aml-kyc-wiki.vercel.app/sprint`;
+  const shareText = `I scored ${score}/${total} on this week's AML/KYC triage sprint (${weekKey.replace("sprint-", "Week ")})${rank ? ` — rank #${rank}` : ""} on amlkyc.wiki/sprint`;
   const copyShare = async () => {
     try {
       await navigator.clipboard.writeText(shareText);

@@ -19,7 +19,7 @@ export async function generateMetadata({
   const mock = getCertMock(id);
   if (!mock) return {};
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return {
     title: `${mock.cert} Mock — AML/KYC Wiki`,
     description: `Full-length ${mock.format.toLowerCase()} practice mock with explanations.`,

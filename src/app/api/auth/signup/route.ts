@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
         <h2 style="margin:0 0 12px">Welcome${user.name ? `, ${user.name}` : ""} 👋</h2>
         <p>Your account is ready and <strong>7 days of full Pro access</strong> just started — SAR writer, job simulation, SQL IDE and cert mocks are all unlocked, no card needed.</p>
-        <p style="margin:24px 0"><a href="https://aml-kyc-wiki.vercel.app/sandbox" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Start your first alert scenario →</a></p>
+        <p style="margin:24px 0"><a href="https://amlkyc.wiki/sandbox" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Start your first alert scenario →</a></p>
         <p style="font-size:12px;color:#888">You'll get a daily digest with one real AML case study each morning. Unsubscribe anytime via the link in any email.</p>
       </div>`,
     }).catch(() => {});

@@ -26,7 +26,7 @@ import { getLang } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
 export function generateStaticParams() {
   return courses.map((c) => ({ slug: c.slug }));

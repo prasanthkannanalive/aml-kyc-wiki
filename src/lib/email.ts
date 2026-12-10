@@ -16,7 +16,7 @@ export async function sendEmail(opts: {
   if (!key) return false;
   const from =
     process.env.EMAIL_FROM ??
-    "AML/KYC Wiki <alerts@aml-kyc-wiki.vercel.app>";
+    "AML/KYC Wiki <alerts@amlkyc.wiki>";
   try {
     const res = await fetch(API, {
       method: "POST",

@@ -16,7 +16,7 @@ export async function generateMetadata({
   const d = getDiscipline(slug);
   if (!d) return {};
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return {
     title: d.title,
     description: d.tagline,

@@ -111,7 +111,7 @@ export async function GET(
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ fontSize: "22px", color: "#a1a1aa" }}>
-            aml-kyc-wiki.vercel.app/portfolio
+            amlkyc.wiki/portfolio
           </div>
           <div style={{ fontSize: "18px", color: "#71717a" }}>
             Server-verified · not self-reported

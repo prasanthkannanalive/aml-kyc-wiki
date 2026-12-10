@@ -64,7 +64,7 @@ export default async function VerifyPage({
           <div className="mx-auto mt-6 max-w-md">
             <a
               href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-                `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app"}/verify/${cert.id}`
+                `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki"}/verify/${cert.id}`
               )}`}
               target="_blank"
               rel="noopener noreferrer"

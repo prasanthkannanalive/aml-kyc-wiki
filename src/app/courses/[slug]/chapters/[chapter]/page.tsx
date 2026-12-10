@@ -37,7 +37,7 @@ import TocSidebar from "@/components/TocSidebar";
 import { getLang } from "@/lib/i18n";
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
 export function generateStaticParams() {
   return courses.flatMap((c) =>
@@ -55,7 +55,7 @@ export async function generateMetadata({
   const course = getCourse(slug);
   if (!meta || !course) return {};
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return {
     title: `${meta.num} ${meta.title} — ${course.code}`,
     description: `${meta.title} from the ${course.title} (${course.code}) study guide.`,

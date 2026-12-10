@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const SITE =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
 /**
  * Daily digest cron — emails subscribers today's challenge teaser.
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 
   const from =
     process.env.EMAIL_FROM ??
-    "AML/KYC Wiki <alerts@aml-kyc-wiki.vercel.app>";
+    "AML/KYC Wiki <alerts@amlkyc.wiki>";
   const outbox: { to: string[]; subject: string; html: string }[] = [];
 
   /* ---- daily digest: today's challenge teaser for every subscriber ---- */

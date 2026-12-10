@@ -16,7 +16,7 @@ export async function generateMetadata({
   const a = research.find((x) => x.slug === slug);
   if (!a) return {};
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return {
     title: a.title,
     description: a.dek,

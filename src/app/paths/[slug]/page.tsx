@@ -21,7 +21,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const p = LEARNING_PATHS.find((x) => x.slug === slug);
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return p
     ? {
         title: `${p.title} — Learning Path`,
@@ -52,7 +52,7 @@ export default async function PathPage({
   const isJurisdiction = !!path.country;
 
   const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",

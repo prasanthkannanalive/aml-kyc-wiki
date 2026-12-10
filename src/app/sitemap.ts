@@ -7,7 +7,7 @@ import { news, research } from "@/lib/editorial";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   const routes: MetadataRoute.Sitemap = [
     "",
     "/courses",

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const base =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://aml-kyc-wiki.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
 export default function robots(): MetadataRoute.Robots {
   return {

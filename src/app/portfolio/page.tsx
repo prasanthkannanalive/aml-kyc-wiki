@@ -169,7 +169,7 @@ function PortfolioView({
         <h2 className="text-sm font-bold text-ink">How a recruiter verifies this</h2>
         <ul className="mt-2 space-y-1.5 text-[12px] leading-5 text-muted">
           <li>▸ Course completion issues a verifiable certificate — any holder can check it at{" "}
-            <span className="font-mono text-emerald-300">aml-kyc-wiki.vercel.app/verify/&#123;cert-id&#125;</span></li>
+            <span className="font-mono text-emerald-300">amlkyc.wiki/verify/&#123;cert-id&#125;</span></li>
           <li>▸ SQL rank and XP are computed server-side from checkpoint completions in the IDE — they can&apos;t be edited client-side</li>
           <li>▸ Quiz accuracy aggregates every mock exam, module check and daily challenge attempt</li>
         </ul>
