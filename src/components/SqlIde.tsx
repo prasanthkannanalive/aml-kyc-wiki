@@ -5,8 +5,9 @@ import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
 import confetti from "canvas-confetti";
 import { generate } from "@/components/DataLab";
 import { generateChain } from "@/lib/chain-data";
-import { SQL_CHALLENGES } from "@/lib/sql-challenges";
+import { SQL_CHALLENGES, DATASET_META } from "@/lib/sql-challenges";
 import { CONTACTS, SQL_LESSONS } from "@/lib/sql-lessons";
+import { generateIbm, generateKyc, SDN_SEED, SCREENING_APPLICANTS } from "@/lib/sql-lab-data";
 import {
   lowerTierPrereqs,
   questModuleOf,
@@ -68,6 +69,31 @@ contacts(
 
 customers(
   name, kyc_tier, country, onboarded
+)
+
+-- sanctions screening lab (OFAC SDN format)
+sdn_list(
+  name, entry_type, program, dob, pob, nationality
+)
+screening_applicants(
+  id, full_name, first_name, last_name, dob,
+  nationality, applicant_type
+)
+
+-- KYC / EDD risk lab
+kyc_customers(
+  id, name, customer_type, geography, country_risk,
+  pep_status, sanctions_flag, adverse_media,
+  ownership_complexity, cash_intensity, cross_border,
+  activity_mismatch, txn_spike, profile_change,
+  kyc_complete, monthly_turnover
+)
+
+-- IBM Transactions-for-AML (HI-Small) schema benchmark
+ibm_trans(
+  timestamp, from_bank, account, to_bank, account_to,
+  amount_received, receiving_currency, amount_paid,
+  payment_currency, payment_format, is_laundering, pattern
 )`;
 
 /** KYC reference table — joined to transactions.customer by name. */
@@ -94,6 +120,23 @@ const TABLE_COLS: Record<string, string[]> = {
   ],
   contacts: ["id", "name", "email", "role", "country"],
   customers: ["name", "kyc_tier", "country", "onboarded"],
+  sdn_list: ["name", "entry_type", "program", "dob", "pob", "nationality"],
+  screening_applicants: [
+    "id", "full_name", "first_name", "last_name", "dob",
+    "nationality", "applicant_type",
+  ],
+  kyc_customers: [
+    "id", "name", "customer_type", "geography", "country_risk",
+    "pep_status", "sanctions_flag", "adverse_media",
+    "ownership_complexity", "cash_intensity", "cross_border",
+    "activity_mismatch", "txn_spike", "profile_change",
+    "kyc_complete", "monthly_turnover",
+  ],
+  ibm_trans: [
+    "timestamp", "from_bank", "account", "to_bank", "account_to",
+    "amount_received", "receiving_currency", "amount_paid",
+    "payment_currency", "payment_format", "is_laundering", "pattern",
+  ],
 };
 const TABLES = Object.keys(TABLE_COLS);
 
@@ -114,6 +157,21 @@ const CHALLENGE_FLAGS: Record<string, string> = {
   "nightly-batch": "Scheduled monitoring batch — daily digest",
   "chain-exchange-inflow": "Exchange hot-wallet inflow — cash-out point",
   "chain-fanin-aggregation": "Fan-in aggregation — many sources converging",
+  "screen-surname-sweep": "Onboarding applicant vs SDN list — surname collision",
+  "screen-dob-confirm": "Name + DOB two-factor match adjudication",
+  "screen-false-positives": "Same-name different-person reject file",
+  "screen-entity-exposure": "Corporate name containment vs listed entities",
+  "screen-program-map": "Confirmed-match exposure by sanctions program",
+  "kyc-edd-queue": "KYC refresh — flag-count EDD threshold review",
+  "kyc-incomplete-cdd": "High-risk customers with incomplete CDD files",
+  "kyc-pep-geography": "Annual PEP census for the MLRO return",
+  "kyc-sanctions-adverse-priority": "Sanctions/adverse-media hard-stop queue",
+  "kyc-risk-band-census": "Month-end risk-band MI aggregation",
+  "ibm-pattern-census": "Benchmark typology census — pattern distribution",
+  "ibm-laundering-accounts": "Hot-account ranking by laundering value",
+  "ibm-fanin-detect": "Unsupervised fan-in detection vs labelled truth",
+  "ibm-cross-currency": "Currency-mismatch layering indicator",
+  "ibm-stacking-window": "Same-day sub-threshold stacking detector",
 };
 const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 
@@ -619,6 +677,58 @@ export default function SqlIde({
         for (const c of CUSTOMERS_SEED) kstmt.run(c);
         kstmt.free();
 
+        db.run(
+          "CREATE TABLE sdn_list (name TEXT, entry_type TEXT, program TEXT, dob TEXT, pob TEXT, nationality TEXT)"
+        );
+        const sstmt = db.prepare(
+          "INSERT INTO sdn_list VALUES (?,?,?,?,?,?)"
+        );
+        for (const s of SDN_SEED) sstmt.run(s);
+        sstmt.free();
+
+        db.run(
+          "CREATE TABLE screening_applicants (id INTEGER, full_name TEXT, first_name TEXT, last_name TEXT, dob TEXT, nationality TEXT, applicant_type TEXT)"
+        );
+        const astmt = db.prepare(
+          "INSERT INTO screening_applicants VALUES (?,?,?,?,?,?,?)"
+        );
+        for (const a of SCREENING_APPLICANTS)
+          astmt.run([
+            a.id, a.fullName, a.firstName, a.lastName, a.dob,
+            a.nationality, a.applicantType,
+          ]);
+        astmt.free();
+
+        db.run(
+          "CREATE TABLE kyc_customers (id TEXT, name TEXT, customer_type TEXT, geography TEXT, country_risk TEXT, pep_status INTEGER, sanctions_flag INTEGER, adverse_media INTEGER, ownership_complexity INTEGER, cash_intensity INTEGER, cross_border INTEGER, activity_mismatch INTEGER, txn_spike INTEGER, profile_change INTEGER, kyc_complete INTEGER, monthly_turnover REAL)"
+        );
+        const ystmt = db.prepare(
+          "INSERT INTO kyc_customers VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        );
+        for (const c of generateKyc(SEED))
+          ystmt.run([
+            c.id, c.name, c.customerType, c.geography, c.countryRisk,
+            c.pepStatus, c.sanctionsFlag, c.adverseMedia,
+            c.ownershipComplexity, c.cashIntensity, c.crossBorder,
+            c.activityMismatch, c.txnSpike, c.profileChange,
+            c.kycComplete, c.monthlyTurnover,
+          ]);
+        ystmt.free();
+
+        db.run(
+          "CREATE TABLE ibm_trans (timestamp TEXT, from_bank TEXT, account TEXT, to_bank TEXT, account_to TEXT, amount_received REAL, receiving_currency TEXT, amount_paid REAL, payment_currency TEXT, payment_format TEXT, is_laundering INTEGER, pattern TEXT)"
+        );
+        const ismt = db.prepare(
+          "INSERT INTO ibm_trans VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+        );
+        for (const t of generateIbm(SEED))
+          ismt.run([
+            t.timestamp, t.fromBank, t.account, t.toBank, t.accountTo,
+            t.amountReceived, t.receivingCurrency, t.amountPaid,
+            t.paymentCurrency, t.paymentFormat, t.isLaundering, t.pattern,
+          ]);
+        ismt.free();
+
         if (!dead) {
           dbRef.current = db;
           setReady(true);
@@ -1100,14 +1210,11 @@ export default function SqlIde({
     if (!challenge || sel.kind !== "challenge") return "";
     const rows = result?.values.length ?? 0;
     const sev = SEVERITIES[sel.idx % 3];
+    const meta = DATASET_META[challenge.dataset];
     return `SUSPICIOUS ACTIVITY REPORT — DRAFT (not yet filed)
-Alert: ALERT-${1040 + sel.idx} | Severity: ${sev} | Source: ${
-      challenge.dataset === "bank" ? "core-banking TM engine" : "chain-analytics"
-    }
-Typology: ${challenge.dataset === "bank" ? "CTR-evasion / structuring" : "Mixing / peel-chain"}
-Investigation: analyst ran investigative SQL against the ${
-      challenge.dataset === "bank" ? "core-banking ledger" : "on-chain transaction table"
-    }; query returned ${rows} matching record(s).
+Alert: ALERT-${1040 + sel.idx} | Severity: ${sev} | Source: ${meta.source} engine
+Typology: ${meta.typology}
+Investigation: analyst ran investigative SQL against the ${meta.table}; query returned ${rows} matching record(s).
 Findings: ${challenge.explain}
 Recommended action: escalate to MLRO for STR filing within regulatory timelines. Preserve the query text and result export as audit evidence.`;
   };
@@ -1422,7 +1529,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{c.title}</span>
                     <span className="block text-[10px] text-slate-500">
-                      {c.dataset === "bank" ? "bank ledger" : "on-chain"}
+                      {DATASET_META[c.dataset].tag}
                       {tierMeta && (
                         <span
                           className={`ml-1.5 rounded-full border px-1.5 py-px font-mono text-[8px] font-bold uppercase tracking-wider ${tierMeta.chip}`}
@@ -1487,7 +1594,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               <div>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
                   Scenario {sel.idx + 1} of {SQL_CHALLENGES.length} ·{" "}
-                  {challenge.dataset === "bank" ? "bank ledger" : "on-chain table"}
+                  {DATASET_META[challenge.dataset].table}
                 </p>
                 <h3 className="mt-1 text-sm font-bold text-slate-100">
                   {challenge.title}
@@ -1514,7 +1621,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     Flagged: {CHALLENGE_FLAGS[challenge.id] ?? "Anomalous activity pattern"}
                   </p>
                   <p className="mt-0.5 font-mono text-[9px] text-slate-600">
-                    source: {challenge.dataset === "bank" ? "core-banking TM" : "chain-analytics"} · rule auto-generated
+                    source: {DATASET_META[challenge.dataset].source} · rule auto-generated
                   </p>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-slate-400">
@@ -2066,9 +2173,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
               {sel.kind === "lesson" && lesson
                 ? lesson.table.replace("_", " ")
                 : sel.kind === "challenge" && challenge
-                  ? challenge.dataset === "bank"
-                    ? "bank ledger"
-                    : "on-chain table"
+                  ? DATASET_META[challenge.dataset].table
                   : "all tables"}
             </span>
           </div>
@@ -2303,9 +2408,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                       Typology Match Analysis
                     </span>
                     <span className="rounded border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 font-mono text-[9px] text-rose-400">
-                      {challenge.dataset === "bank"
-                        ? "CTR Evasion Typology"
-                        : "Mixing / Peel-Chain Typology"}
+                      {DATASET_META[challenge.dataset].typology}
                     </span>
                   </div>
 
@@ -2336,18 +2439,7 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
                     </div>
                     {verdict === "pass" ? (
                       <ul className="list-inside list-disc space-y-0.5">
-                        {(challenge.dataset === "chain"
-                          ? [
-                              "Export the counterparty cluster addresses into the SAR exhibit.",
-                              "Note hop depth and % forwarded in the chain-of-funds section.",
-                              "Tag deposit addresses for travel-rule / VASP follow-up.",
-                            ]
-                          : [
-                              "Attach this query + row count to the case narrative as evidence.",
-                              "Cite the typology (structuring / funneling / dormancy) in the SAR.",
-                              "Set a review window — recurring patterns escalate faster.",
-                            ]
-                        ).map((n) => (
+                        {DATASET_META[challenge.dataset].caseNotes.map((n) => (
                           <li key={n}>{n}</li>
                         ))}
                       </ul>

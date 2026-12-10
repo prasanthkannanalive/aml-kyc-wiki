@@ -2,12 +2,14 @@
 // Each challenge has a scenario, a reference query; user results are
 // compared to the reference result set.
 
+export type SqlDataset = "bank" | "chain" | "sanctions" | "kyc" | "ibm";
+
 export interface SqlChallenge {
   id: string;
   title: string;
   /** Analyst roleplay framing — the "real" scenario. */
   scenario: string;
-  dataset: "bank" | "chain";
+  dataset: SqlDataset;
   prompt: string;
   hint: string;
   /** Reference SQL producing the expected result set (run in the same engine). */
@@ -16,6 +18,81 @@ export interface SqlChallenge {
   /** Optional link to try the pattern on the real platform. */
   tryOn?: { label: string; url: string };
 }
+
+/** Per-dataset labels used across the IDE chrome (alert card, SAR draft,
+ *  typology chip, debrief notes). */
+export const DATASET_META: Record<
+  SqlDataset,
+  {
+    tag: string;
+    table: string;
+    primaryTable: string;
+    typology: string;
+    source: string;
+    caseNotes: string[];
+  }
+> = {
+  bank: {
+    tag: "bank ledger",
+    table: "bank ledger",
+    primaryTable: "transactions",
+    typology: "CTR-evasion / structuring",
+    source: "core-banking TM",
+    caseNotes: [
+      "Attach this query + row count to the case narrative as evidence.",
+      "Cite the typology (structuring / funneling / dormancy) in the SAR.",
+      "Set a review window — recurring patterns escalate faster.",
+    ],
+  },
+  chain: {
+    tag: "on-chain",
+    table: "on-chain table",
+    primaryTable: "chain_transactions",
+    typology: "Mixing / peel-chain",
+    source: "chain-analytics",
+    caseNotes: [
+      "Export the counterparty cluster addresses into the SAR exhibit.",
+      "Note hop depth and % forwarded in the chain-of-funds section.",
+      "Tag deposit addresses for travel-rule / VASP follow-up.",
+    ],
+  },
+  sanctions: {
+    tag: "sanctions screening",
+    table: "SDN list + applicants",
+    primaryTable: "sdn_list",
+    typology: "Sanctions evasion / listed-party exposure",
+    source: "name-screening queue",
+    caseNotes: [
+      "Freeze onboarding pending MLRO adjudication on true matches.",
+      "Record the match logic (name tokens + DOB) as screening evidence.",
+      "Escalate near-misses to the screening team for fuzzy re-review.",
+    ],
+  },
+  kyc: {
+    tag: "KYC risk file",
+    table: "customer risk records",
+    primaryTable: "kyc_customers",
+    typology: "EDD / high-risk customer review",
+    source: "periodic KYC refresh",
+    caseNotes: [
+      "Route flagged customers into the EDD queue with source-of-wealth requests.",
+      "Attach the risk-flag breakdown to the customer file.",
+      "Set a review date — incomplete CDD must be remediated first.",
+    ],
+  },
+  ibm: {
+    tag: "benchmark ledger",
+    table: "HI-Small transactions",
+    primaryTable: "ibm_trans",
+    typology: "Money-laundering pattern (Fan-In/Out, Cycle, Stacking, Scattering)",
+    source: "IBM AML benchmark",
+    caseNotes: [
+      "Export laundering rows + pattern labels as the investigation exhibit.",
+      "Quantify exposure per pattern for the typology report.",
+      "Cross-check is_laundering labels against your detection logic.",
+    ],
+  },
+};
 
 export const SQL_CHALLENGES: SqlChallenge[] = [
   // ---------- bank ledger scenarios ----------
@@ -236,5 +313,221 @@ export const SQL_CHALLENGES: SqlChallenge[] = [
     explain:
       "COUNT(DISTINCT ...) inside HAVING is the fan-in detector — one address, many independent sources. This is the same aggregation heuristic behind 'mixer' and 'exchange' labels in Chainalysis/TRM clusters.",
     tryOn: { label: "Try on Dune ↗", url: "https://dune.com" },
+  },
+
+  // ---------- sanctions screening (OFAC SDN-format data) ----------
+  {
+    id: "screen-surname-sweep",
+    title: "The inverted-list problem",
+    scenario:
+      "Your bank's screening queue just received 40 onboarding applicants. The compliance team loaded the OFAC SDN list into the screening table — but OFAC stores person names as 'SURNAME, Given', while applicants arrive as 'Given Surname'. First job: cast the widest sensible net — every applicant whose surname appears on the list.",
+    dataset: "sanctions",
+    prompt:
+      "Find every applicant whose last_name matches an SDN *person's* surname (the text before the comma in sdn_list.name). Show applicant name, DOB, nationality and the matching SDN entry.",
+    hint: "JOIN on upper(substr(s.name,1,instr(s.name,',')-1)) = upper(a.last_name) with s.entry_type='person'.",
+    referenceSql:
+      "SELECT a.full_name, a.dob, a.nationality, s.name AS sdn_name FROM screening_applicants a JOIN sdn_list s ON s.entry_type = 'person' AND upper(substr(s.name, 1, instr(s.name, ',') - 1)) = upper(a.last_name) ORDER BY a.id, s.name",
+    explain:
+      "OFAC person names are inverted ('SURNAME, Given'), so the surname lives before the comma — substr + instr extracts it. This sweep returns candidates, not verdicts: same-name different-person false positives are expected and get culled by DOB next.",
+  },
+  {
+    id: "screen-dob-confirm",
+    title: "DOB does the adjudicating",
+    scenario:
+      "The surname sweep returned candidates — now the real screening skill: confirm or reject each hit on date of birth. A sanctions match needs name AND biographical agreement, not just a shared surname.",
+    dataset: "sanctions",
+    prompt:
+      "From the surname candidates, keep only DOB-confirmed matches — applicant DOB equals the SDN entry's DOB. Show applicant, matched SDN name and sanctions program.",
+    hint: "Same surname join, plus a.dob = s.dob. Restrict to applicant_type='individual'.",
+    referenceSql:
+      "SELECT a.full_name, s.name AS sdn_name, s.program FROM screening_applicants a JOIN sdn_list s ON s.entry_type = 'person' AND upper(substr(s.name, 1, instr(s.name, ',') - 1)) = upper(a.last_name) AND a.dob = s.dob WHERE a.applicant_type = 'individual' ORDER BY a.id",
+    explain:
+      "Name + DOB is the classic two-factor sanctions match. Note what survived: 'Nabil Ben Attia' matched 'BEN ATTIA, Nabil Ben Mohamed Ben Ali' — middle-name variance is normal on real lists. What died: same-name/different-DOB duplicates, exactly the false positives screening teams adjudicate daily.",
+  },
+  {
+    id: "screen-false-positives",
+    title: "Audit the rejects",
+    scenario:
+      "Your MLRO wants the false-positive file before sign-off: which candidates did DOB rule out, and what did they collide with? This is the evidence trail a screening audit asks for.",
+    dataset: "sanctions",
+    prompt:
+      "List every applicant who matched an SDN surname but FAILED the DOB check. Show applicant name, applicant DOB, the SDN name and the SDN DOB.",
+    hint: "Same surname join, but WHERE a.dob <> s.dob.",
+    referenceSql:
+      "SELECT a.full_name, a.dob AS applicant_dob, s.name AS sdn_name, s.dob AS sdn_dob FROM screening_applicants a JOIN sdn_list s ON s.entry_type = 'person' AND upper(substr(s.name, 1, instr(s.name, ',') - 1)) = upper(a.last_name) WHERE a.dob <> s.dob ORDER BY a.id",
+    explain:
+      "Three applicants collided on surname alone — 'Vladimir Potanin' (b.1985 vs listed b.1961), a second 'Gulmurod Khalimov' (b.1990 vs b.1975) and 'Sergey Morozov' (b.1975 vs b.1959). Documenting WHY each was rejected is what makes screening defensible to an examiner.",
+  },
+  {
+    id: "screen-entity-exposure",
+    title: "Entity screening is containment, not equality",
+    scenario:
+      "Corporate applicants screen differently — entity names on the SDN list are natural-order strings, and a listed name can sit inside a longer legal name ('Wagner Group Logistics LLC' contains listed 'WAGNER GROUP'). Find every exposed company.",
+    dataset: "sanctions",
+    prompt:
+      "For company applicants, find matches where either name contains the other (LIKE '%name%' both directions) against SDN entity entries. Show applicant, SDN entity, program.",
+    hint: "s.entry_type='entity' AND (lower(a.full_name) LIKE '%'||lower(s.name)||'%' OR lower(s.name) LIKE '%'||lower(a.full_name)||'%').",
+    referenceSql:
+      "SELECT a.full_name AS applicant, s.name AS sdn_entity, s.program FROM screening_applicants a JOIN sdn_list s ON s.entry_type = 'entity' AND (lower(a.full_name) LIKE '%' || lower(s.name) || '%' OR lower(s.name) LIKE '%' || lower(a.full_name) || '%') WHERE a.applicant_type = 'company' ORDER BY a.id, s.name",
+    explain:
+      "Entity matching is substring containment in both directions — 'Air Koryo Trading Corporation' contains listed 'AIR KORYO'. Watch the near-misses that correctly did NOT match: 'Gazprom Export LLC' shares the Gazprom brand family but no listed entity name, and 'Nord Stream Trading' is clean. Brand adjacency is not a match.",
+  },
+  {
+    id: "screen-program-map",
+    title: "Which regimes are you exposed to?",
+    scenario:
+      "Compliance committee wants the exposure view: of the DOB-confirmed person matches, which sanctions programs do the listed entries fall under? One customer can appear under several programs — count each listing.",
+    dataset: "sanctions",
+    prompt:
+      "For DOB-confirmed person matches, count matches per sanctions program. Show program and match count, most-exposed first.",
+    hint: "Same confirmed-match join as the DOB check, then GROUP BY s.program.",
+    referenceSql:
+      "SELECT s.program, COUNT(*) AS confirmed_matches FROM screening_applicants a JOIN sdn_list s ON s.entry_type = 'person' AND upper(substr(s.name, 1, instr(s.name, ',') - 1)) = upper(a.last_name) AND a.dob = s.dob GROUP BY s.program ORDER BY confirmed_matches DESC, s.program",
+    explain:
+      "Russia-related programs dominate this queue — realistic, since EO14424 designations have flooded the SDN list since 2022. Programs are semicolon/composite strings on the real list; production systems normalize them into a separate table before reporting.",
+  },
+
+  // ---------- KYC / EDD risk scoring ----------
+  {
+    id: "kyc-edd-queue",
+    title: "Rebuild the EDD queue from raw flags",
+    scenario:
+      "A new analyst inherited the KYC file refresh — 72 customer records, nine risk flags each, no pre-computed score. Your firm's rule: 4 or more flags means Enhanced Due Diligence. Rebuild the queue the MLRO expects.",
+    dataset: "kyc",
+    prompt:
+      "Find customers with 4 or more risk flags (sum of pep_status, sanctions_flag, adverse_media, ownership_complexity, cash_intensity, cross_border, activity_mismatch, txn_spike, profile_change). Show id, name, flag count — highest first.",
+    hint: "Add the nine flag columns together; WHERE sum >= 4 after aliasing or repeating the expression.",
+    referenceSql:
+      "SELECT id, name, (pep_status + sanctions_flag + adverse_media + ownership_complexity + cash_intensity + cross_border + activity_mismatch + txn_spike + profile_change) AS flag_count FROM kyc_customers WHERE (pep_status + sanctions_flag + adverse_media + ownership_complexity + cash_intensity + cross_border + activity_mismatch + txn_spike + profile_change) >= 4 ORDER BY flag_count DESC, name",
+    explain:
+      "Risk scoring in KYC is arithmetic over flags — the SQL IS the policy. In production these weights live in a rules table a compliance officer can tune without a developer; here the expression is the rule.",
+  },
+  {
+    id: "kyc-incomplete-cdd",
+    title: "The remediation queue",
+    scenario:
+      "Internal audit flagged a gap: high-risk customers whose CDD files are incomplete. Build the remediation list — customers who are either High country-risk or carry 3+ flags, AND have kyc_complete = 0.",
+    dataset: "kyc",
+    prompt:
+      "List customers needing CDD remediation: kyc_complete = 0 AND (country_risk = 'High' OR flag count >= 3). Show id, name, country_risk, monthly_turnover — biggest exposure first.",
+    hint: "Combine the flag-sum expression with OR logic against country_risk.",
+    referenceSql:
+      "SELECT id, name, country_risk, monthly_turnover FROM kyc_customers WHERE kyc_complete = 0 AND (country_risk = 'High' OR (pep_status + sanctions_flag + adverse_media + ownership_complexity + cash_intensity + cross_border + activity_mismatch + txn_spike + profile_change) >= 3) ORDER BY monthly_turnover DESC",
+    explain:
+      "Incomplete CDD on a risky customer is the worst combination — you can't evidence why you onboarded them. Ordering by turnover prioritises remediation by financial exposure, the standard MI ranking.",
+  },
+  {
+    id: "kyc-pep-geography",
+    title: "PEP exposure by geography",
+    scenario:
+      "The board asks a simple question every year: how many PEPs are on the book, and where? PEP status triggers senior-management approval — this report feeds the annual MLRO return.",
+    dataset: "kyc",
+    prompt:
+      "List every customer flagged as a PEP (pep_status = 1) with their geography, country risk band and customer type.",
+    hint: "WHERE pep_status = 1 — then ORDER BY for a clean report.",
+    referenceSql:
+      "SELECT name, geography, country_risk, customer_type FROM kyc_customers WHERE pep_status = 1 ORDER BY country_risk, name",
+    explain:
+      "PEP customers need enhanced approval and closer monitoring — the annual return counts them explicitly. Notice the mix: domestic PEPs (e.g., local politicians' businesses) are just as reportable as foreign ones.",
+  },
+  {
+    id: "kyc-sanctions-adverse-priority",
+    title: "Hard-stop priority list",
+    scenario:
+      "Two flags override everything else in the review manual: sanctions_flag and adverse_media. Any customer carrying either goes to the top of the queue regardless of score. Produce that list with turnover for context.",
+    dataset: "kyc",
+    prompt:
+      "List customers with sanctions_flag = 1 OR adverse_media = 1. Show id, name, both flag values and monthly_turnover, highest turnover first.",
+    hint: "WHERE sanctions_flag = 1 OR adverse_media = 1 — OR, not AND.",
+    referenceSql:
+      "SELECT id, name, sanctions_flag, adverse_media, monthly_turnover FROM kyc_customers WHERE sanctions_flag = 1 OR adverse_media = 1 ORDER BY monthly_turnover DESC",
+    explain:
+      "OR vs AND is the classic boolean trap — AND would return only customers with BOTH flags and silently drop most of the priority list. Sanctions hits especially may require immediate filing consideration, not just review.",
+  },
+  {
+    id: "kyc-risk-band-census",
+    title: "Risk-band census for the MI pack",
+    scenario:
+      "Month-end MI needs the whole book bucketed: Low (0-2 flags), Medium (3-4 flags), High (5+ flags). This is a CASE expression — the same construct used for every banded risk report in compliance.",
+    dataset: "kyc",
+    prompt:
+      "Bucket all customers into risk bands by flag count (<=2 Low, 3-4 Medium, 5+ High) and count customers per band.",
+    hint: "CASE WHEN flag_sum <= 2 THEN 'Low' WHEN flag_sum <= 4 THEN 'Medium' ELSE 'High' END, then GROUP BY the alias.",
+    referenceSql:
+      "SELECT CASE WHEN (pep_status + sanctions_flag + adverse_media + ownership_complexity + cash_intensity + cross_border + activity_mismatch + txn_spike + profile_change) <= 2 THEN 'Low' WHEN (pep_status + sanctions_flag + adverse_media + ownership_complexity + cash_intensity + cross_border + activity_mismatch + txn_spike + profile_change) <= 4 THEN 'Medium' ELSE 'High' END AS band, COUNT(*) AS customers FROM kyc_customers GROUP BY band ORDER BY band",
+    explain:
+      "CASE WHEN is SQL's if/else — the workhorse of banded reporting. Note the thresholds are a policy choice: this firm's bands differ from the EDD queue cutoff (4+), which is why MI reports and operational queues are built separately.",
+  },
+
+  // ---------- IBM HI-Small benchmark ledger ----------
+  {
+    id: "ibm-pattern-census",
+    title: "The typology census",
+    scenario:
+      "Your team is benchmarking detection logic against the IBM Transactions-for-AML dataset — the standard academic AML corpus. First question: what does the laundering actually look like? Census the labelled patterns.",
+    dataset: "ibm",
+    prompt:
+      "For all laundering transactions (is_laundering = 1), show each pattern's transaction count and total value moved, highest value first.",
+    hint: "WHERE is_laundering = 1, GROUP BY pattern, SUM(amount_received).",
+    referenceSql:
+      "SELECT pattern, COUNT(*) AS txns, SUM(amount_received) AS total_value FROM ibm_trans WHERE is_laundering = 1 GROUP BY pattern ORDER BY total_value DESC",
+    explain:
+      "IBM's simulator injects five named typologies — Fan-In, Fan-Out, Cycle, Stacking, Scattering — the same vocabulary real TM rules use. This census is your baseline: any detection logic you build should recover these patterns from the unlabeled majority.",
+  },
+  {
+    id: "ibm-laundering-accounts",
+    title: "Who originates the dirty money?",
+    scenario:
+      "The investigator assignment: rank the accounts that originate laundering transactions by total value. This is the 'hot accounts' view every AML analytics team produces first.",
+    dataset: "ibm",
+    prompt:
+      "Find the top 10 sender accounts (account column) by total laundering value sent. Show account, total value and transaction count.",
+    hint: "WHERE is_laundering = 1 GROUP BY account ORDER BY SUM(amount_received) DESC LIMIT 10.",
+    referenceSql:
+      "SELECT account, SUM(amount_received) AS laundering_value, COUNT(*) AS txns FROM ibm_trans WHERE is_laundering = 1 GROUP BY account ORDER BY laundering_value DESC LIMIT 10",
+    explain:
+      "Sender-side aggregation surfaces the distribution hubs — Fan-Out mules and Cycle nodes dominate this ranking. In a real investigation this list becomes the account-freeze priority order.",
+  },
+  {
+    id: "ibm-fanin-detect",
+    title: "Detect fan-in without the label",
+    scenario:
+      "Labels are a luxury real banks don't have — that's the whole point of the benchmark. Try structural detection: which accounts receive from 6 or more DISTINCT sender accounts? Compare what you find against the Fan-In labels.",
+    dataset: "ibm",
+    prompt:
+      "Find receiver accounts (account_to) fed by at least 6 distinct sender accounts. Show the receiver, number of distinct sources and total amount received.",
+    hint: "GROUP BY account_to with COUNT(DISTINCT account) and HAVING >= 6.",
+    referenceSql:
+      "SELECT account_to AS collector, COUNT(DISTINCT account) AS sources, SUM(amount_received) AS total_in FROM ibm_trans GROUP BY account_to HAVING COUNT(DISTINCT account) >= 6 ORDER BY sources DESC",
+    explain:
+      "COUNT(DISTINCT ...) is the fan-in detector — and it doesn't need the is_laundering label. Expect overlap with labelled Fan-In collectors plus some legitimate high-fanin accounts: that's the false-positive reality of typology detection, and why analysts review rather than auto-file.",
+  },
+  {
+    id: "ibm-cross-currency",
+    title: "Currency-mismatch laundering",
+    scenario:
+      "A classic layering tell: value moving across currencies inside one payment chain. The IBM schema records both the received and paid currency per transaction — find the laundering rows where they differ.",
+    dataset: "ibm",
+    prompt:
+      "List laundering transactions where receiving_currency differs from payment_currency. Show timestamp, sender account, receiver account, both amounts and both currencies.",
+    hint: "WHERE is_laundering = 1 AND receiving_currency <> payment_currency.",
+    referenceSql:
+      "SELECT timestamp, account, account_to, amount_received, receiving_currency, amount_paid, payment_currency FROM ibm_trans WHERE is_laundering = 1 AND receiving_currency <> payment_currency ORDER BY timestamp",
+    explain:
+      "Cross-currency movement adds a conversion hop that obscures the trail — structuring schemes deliberately route USD→EUR→USD. The two amount columns exist precisely so analysts can spot when paid and received values diverge.",
+  },
+  {
+    id: "ibm-stacking-window",
+    title: "The same-day stacking detector",
+    scenario:
+      "IBM's 'Stacking' typology: several sub-threshold transfers landing on one account within a day, summing to a suspicious total. Write the generic detector — receiver + day buckets with 4+ wires totaling $20k+ — then see which labelled Stacking victims it catches.",
+    dataset: "ibm",
+    prompt:
+      "Group transactions by receiver account and calendar day; keep buckets with 4 or more transactions AND total received >= 20000. Show account_to, day, wire count and day total.",
+    hint: "GROUP BY account_to, date(timestamp) — HAVING COUNT(*) >= 4 AND SUM(amount_received) >= 20000.",
+    referenceSql:
+      "SELECT account_to, date(timestamp) AS day, COUNT(*) AS wires, SUM(amount_received) AS day_total FROM ibm_trans GROUP BY account_to, day HAVING COUNT(*) >= 4 AND SUM(amount_received) >= 20000 ORDER BY day_total DESC",
+    explain:
+      "This is a real rule-shaped query: time-bucket + count threshold + value threshold, the same triple every velocity/structuring rule encodes. It catches labelled Stacking victims — and possibly a few legitimate busy accounts, which is exactly why TM thresholds get tuned on precision, not just recall.",
   },
 ];

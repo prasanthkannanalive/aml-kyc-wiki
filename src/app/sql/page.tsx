@@ -18,7 +18,7 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import { SQL_LESSONS } from "@/lib/sql-lessons";
-import { SQL_CHALLENGES } from "@/lib/sql-challenges";
+import { SQL_CHALLENGES, DATASET_META } from "@/lib/sql-challenges";
 import { SQL_SECTIONS, SQL_FINAL, SQL_TRACK_INTRO } from "@/lib/sql-track";
 import {
   ITEM_XP,
@@ -70,11 +70,11 @@ export default async function SqlTrackPage({
   const challengeItems: PathItem[] = SQL_CHALLENGES.map((c) => ({
     id: c.id,
     title: c.title,
-    meta: c.dataset === "bank" ? "bank ledger" : "on-chain table",
+    meta: DATASET_META[c.dataset].table,
     href: `/sql/ide?challenge=${c.id}`,
     done: done(`sqlpass:sql-challenge/${c.id}`),
     pro: true,
-    table: c.dataset === "bank" ? "transactions" : "chain_transactions",
+    table: DATASET_META[c.dataset].primaryTable,
   }));
 
   const finalItems: PathItem[] = [

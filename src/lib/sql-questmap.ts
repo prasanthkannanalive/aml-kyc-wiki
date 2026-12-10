@@ -110,6 +110,29 @@ export const MODULES: ModuleDef[] = [
     ],
   },
   {
+    id: "labs",
+    title: "Screening, KYC & Benchmark Labs",
+    blurb:
+      "Real-world datasets — OFAC-style name screening, EDD risk files, and the IBM laundering benchmark.",
+    items: [
+      { kind: "challenge", id: "screen-surname-sweep", tier: "beginner" },
+      { kind: "challenge", id: "screen-dob-confirm", tier: "beginner" },
+      { kind: "challenge", id: "screen-false-positives", tier: "intermediate" },
+      { kind: "challenge", id: "screen-entity-exposure", tier: "intermediate" },
+      { kind: "challenge", id: "screen-program-map", tier: "advanced" },
+      { kind: "challenge", id: "kyc-edd-queue", tier: "beginner" },
+      { kind: "challenge", id: "kyc-incomplete-cdd", tier: "intermediate" },
+      { kind: "challenge", id: "kyc-pep-geography", tier: "beginner" },
+      { kind: "challenge", id: "kyc-sanctions-adverse-priority", tier: "intermediate" },
+      { kind: "challenge", id: "kyc-risk-band-census", tier: "advanced" },
+      { kind: "challenge", id: "ibm-pattern-census", tier: "beginner" },
+      { kind: "challenge", id: "ibm-laundering-accounts", tier: "intermediate" },
+      { kind: "challenge", id: "ibm-fanin-detect", tier: "intermediate" },
+      { kind: "challenge", id: "ibm-cross-currency", tier: "advanced" },
+      { kind: "challenge", id: "ibm-stacking-window", tier: "advanced" },
+    ],
+  },
+  {
     id: "regtool",
     title: "Regulatory & Tooling Gaps",
     blurb:
