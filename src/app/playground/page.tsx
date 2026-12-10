@@ -10,7 +10,7 @@ import ViewTracker from "@/components/ViewTracker";
 export const metadata: Metadata = {
   title: "Playground — Interactive AML/KYC Challenges",
   description:
-    "Every interactive experience in one place — 100 hard AML scenarios, the alert sandbox, data lab, mock exams, daily review, tools, simulations and arcade.",
+    "Every interactive experience in one place — 131 hard AML scenarios, the alert sandbox, data lab, mock exams, daily review, tools, simulations and arcade.",
 };
 
 const EXPERIENCES = [
@@ -91,6 +91,34 @@ const EXPERIENCES = [
     desc: "How SARs/STRs are actually filed — US BSA, UK DAML, goAML, FINTRAC, FIU-IND, STRO.",
     accent: "border-rose-400/30",
   },
+  {
+    href: "/tm-console",
+    title: "US TM Console",
+    tag: "Alert queue",
+    desc: "Disposition 15 real-regime alerts — US FinCEN, UK POCA and EU goAML — with SAR clock and AI grading.",
+    accent: "border-red-400/30",
+  },
+  {
+    href: "/tm-console/cases",
+    title: "Correlation Lab",
+    tag: "Case files",
+    desc: "Decide which alerts in the queue are the same underlying scheme — the senior-analyst skill.",
+    accent: "border-orange-400/30",
+  },
+  {
+    href: "/lookback",
+    title: "Lookback Review Lab",
+    tag: "Big 4 / consulting",
+    desc: "Re-review closed alerts and opine on prior dispositions — missed SARs, over-filing, doc gaps.",
+    accent: "border-teal-400/30",
+  },
+  {
+    href: "/examiner",
+    title: "Examiner Findings Lab",
+    tag: "Regulator practice",
+    desc: "Find the reportable findings in TM-program evidence — and reject the plausible decoys.",
+    accent: "border-cyan-400/30",
+  },
 ];
 
 export default async function PlaygroundPage({
@@ -118,7 +146,7 @@ export default async function PlaygroundPage({
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Interactive AML/KYC challenges</h1>
       <p className="mt-3 max-w-2xl text-muted">
         Everything hands-on in one place — scenario judgment, rule tuning, timed
-        exams and daily drills. Start with the 100 hard scenarios below, then
+        exams and daily drills. Start with the scenarios below, then
         take the skills into the sandbox and simulations.
       </p>
 
@@ -157,7 +185,7 @@ export default async function PlaygroundPage({
         </div>
         <div className="mt-5 rounded-2xl border border-line bg-surface/40 p-5 sm:p-6">
           <ProGate
-            tool="100 hard scenarios"
+            tool="Hard scenario bank"
             blurb="Timed judgment calls across every AML typology — structuring, TBML, sanctions evasion, mule networks — scored with analyst-grade reasoning."
           >
             <ScenarioRunner key={activeCat} initialCat={activeCat} />

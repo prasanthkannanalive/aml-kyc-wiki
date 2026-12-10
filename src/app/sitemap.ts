@@ -44,6 +44,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/job-simulation",
     "/tm-console",
     "/tm-console/cases",
+    "/lookback",
+    "/examiner",
     "/careers",
     "/resources",
     "/library",

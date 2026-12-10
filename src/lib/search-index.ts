@@ -121,7 +121,7 @@ items.push(
     subtitle: "Interactive · scenario judgment",
     href: "/playground",
     kind: "Tool",
-    text: "100 hard AML/KYC decision scenarios across 10 typologies with difficulty ratings, plus links to every interactive experience: sandbox, data lab, exams, review, tools, simulations, arcade.",
+    text: "131 hard AML/KYC decision scenarios across 15 domains with difficulty ratings, plus links to every interactive experience: sandbox, data lab, exams, review, tools, simulations, arcade.",
   },
   {
     title: "Alert Sandbox — TM triage simulation",
@@ -129,6 +129,20 @@ items.push(
     href: "/sandbox",
     kind: "Tool",
     text: "Interactive transaction monitoring alert triage simulation with mock alerts and dispositions.",
+  },
+  {
+    title: "Lookback Review Lab — retrospective SAR audit",
+    subtitle: "Interactive · Big 4 / consulting practice",
+    href: "/lookback",
+    kind: "Tool",
+    text: "Re-review alerts a previous analyst already closed and opine whether each disposition was supportable — identify missed SARs, unsupported filings and documentation gaps. The core deliverable of BSA/AML lookback engagements.",
+  },
+  {
+    title: "Examiner Findings Lab — TM program review",
+    subtitle: "Interactive · regulator / bank-examiner practice",
+    href: "/examiner",
+    kind: "Tool",
+    text: "Bank-examiner and regulatory practice — given workpaper evidence about a transaction-monitoring program, identify the reportable findings and reject plausible-sounding decoys across SAR timeliness, rule design, QA sampling, training, correspondent CDD and sanctions screening.",
   },
   {
     title: "AML Arcade — daily brain games",

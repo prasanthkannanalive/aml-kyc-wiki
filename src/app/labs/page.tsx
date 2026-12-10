@@ -45,7 +45,16 @@ export default function LabsPage() {
         <a href="/tm-console/cases" className="text-emerald-400 hover:underline">
           Correlation Lab
         </a>{" "}
-        — decide which alerts are the same underlying scheme.
+        — decide which alerts are the same underlying scheme. Retrospective side of the
+        desk? The{" "}
+        <a href="/lookback" className="text-emerald-400 hover:underline">
+          Lookback Review Lab
+        </a>{" "}
+        re-works closed alerts the way a Big 4 engagement does, and the{" "}
+        <a href="/examiner" className="text-emerald-400 hover:underline">
+          Examiner Findings Lab
+        </a>{" "}
+        trains you to spot reportable findings in TM-program evidence.
       </p>
     </div>
   );

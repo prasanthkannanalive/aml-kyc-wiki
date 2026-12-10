@@ -330,6 +330,8 @@ export default async function Home() {
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
             {[
               ["Full job simulation — a whole analyst shift", "/job-simulation"],
+              ["Lookback lab — audit closed alerts like Big 4", "/lookback"],
+              ["Examiner lab — find the reportable findings", "/examiner"],
               ["Alert sandbox — 8 scored scenarios", "/sandbox"],
               ["US TM console — work a real alert queue", "/tm-console"],
               ["SAR writer — draft narratives that pass QA", "/sar-writer"],
