@@ -63,7 +63,24 @@ export default function LabsPage() {
         <a href="/risk-lab" className="text-emerald-400 hover:underline">
           Risk Rating Lab
         </a>{" "}
-        calibrates CDD/EDD banding on real-world customer profiles.
+        calibrates CDD/EDD banding on real-world customer profiles. Beyond the
+        queue: the{" "}
+        <a href="/osint-lab" className="text-emerald-400 hover:underline">
+          OSINT Lab
+        </a>{" "}
+        triages adverse-media hits, the{" "}
+        <a href="/rfi-lab" className="text-emerald-400 hover:underline">
+          RFI Lab
+        </a>{" "}
+        drills investigation writing, the{" "}
+        <a href="/pipeline-lab" className="text-emerald-400 hover:underline">
+          Pipeline Lab
+        </a>{" "}
+        reviews fincrime code, and the{" "}
+        <a href="/capstone" className="text-emerald-400 hover:underline">
+          Capstone Case File
+        </a>{" "}
+        runs one investigation end-to-end.
       </p>
     </div>
   );

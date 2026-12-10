@@ -111,9 +111,9 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "labs",
-    title: "Screening, KYC & Benchmark Labs",
+    title: "Screening, KYC & Field Labs",
     blurb:
-      "Real-world datasets — OFAC-style name screening, EDD risk files, and the IBM laundering benchmark.",
+      "Real-world datasets — OFAC-style name screening, EDD risk files, the IBM laundering benchmark, vessel AIS evasion and hawala remittance flows.",
     items: [
       { kind: "challenge", id: "screen-surname-sweep", tier: "beginner" },
       { kind: "challenge", id: "screen-dob-confirm", tier: "beginner" },
@@ -130,6 +130,14 @@ export const MODULES: ModuleDef[] = [
       { kind: "challenge", id: "ibm-fanin-detect", tier: "intermediate" },
       { kind: "challenge", id: "ibm-cross-currency", tier: "advanced" },
       { kind: "challenge", id: "ibm-stacking-window", tier: "advanced" },
+      { kind: "challenge", id: "vessel-dark-activity", tier: "intermediate" },
+      { kind: "challenge", id: "vessel-flag-hop", tier: "intermediate" },
+      { kind: "challenge", id: "vessel-sanctioned-port", tier: "advanced" },
+      { kind: "challenge", id: "vessel-sts-dark", tier: "advanced" },
+      { kind: "challenge", id: "hawala-unlicensed-volume", tier: "beginner" },
+      { kind: "challenge", id: "hawala-subthreshold", tier: "intermediate" },
+      { kind: "challenge", id: "hawala-fast-settle", tier: "intermediate" },
+      { kind: "challenge", id: "hawala-funnel", tier: "advanced" },
     ],
   },
   {

@@ -2,7 +2,14 @@
 // Each challenge has a scenario, a reference query; user results are
 // compared to the reference result set.
 
-export type SqlDataset = "bank" | "chain" | "sanctions" | "kyc" | "ibm";
+export type SqlDataset =
+  | "bank"
+  | "chain"
+  | "sanctions"
+  | "kyc"
+  | "ibm"
+  | "vessel"
+  | "hawala";
 
 export interface SqlChallenge {
   id: string;
@@ -90,6 +97,30 @@ export const DATASET_META: Record<
       "Export laundering rows + pattern labels as the investigation exhibit.",
       "Quantify exposure per pattern for the typology report.",
       "Cross-check is_laundering labels against your detection logic.",
+    ],
+  },
+  vessel: {
+    tag: "vessel screening",
+    table: "vessels + port calls",
+    primaryTable: "port_calls",
+    typology: "Sanctions evasion / AIS dark activity / flag-hopping",
+    source: "maritime AIS + port registry",
+    caseNotes: [
+      "Correlate dark periods with sanctioned-port arrivals before clearing payments.",
+      "Flag-state churn is a primary evasion indicator — document each change.",
+      "STS transfers break cargo provenance — escalate to trade-finance review.",
+    ],
+  },
+  hawala: {
+    tag: "remittance flows",
+    table: "agents + remittances",
+    primaryTable: "remittances",
+    typology: "Hawala / informal value transfer / structuring",
+    source: "MSB remittance monitoring",
+    caseNotes: [
+      "Same-day settlement is the hawala tell — bank rails take days.",
+      "Fan-in receivers funded by many senders are collection nodes.",
+      "Unlicensed agents are a primary SAR category regardless of volume.",
     ],
   },
 };
@@ -529,5 +560,121 @@ export const SQL_CHALLENGES: SqlChallenge[] = [
       "SELECT account_to, date(timestamp) AS day, COUNT(*) AS wires, SUM(amount_received) AS day_total FROM ibm_trans GROUP BY account_to, day HAVING COUNT(*) >= 4 AND SUM(amount_received) >= 20000 ORDER BY day_total DESC",
     explain:
       "This is a real rule-shaped query: time-bucket + count threshold + value threshold, the same triple every velocity/structuring rule encodes. It catches labelled Stacking victims — and possibly a few legitimate busy accounts, which is exactly why TM thresholds get tuned on precision, not just recall.",
+  },
+
+  // ---------- vessel & AIS screening ----------
+  {
+    id: "vessel-dark-activity",
+    title: "Going dark before the port call",
+    scenario:
+      "OFAC advisories name AIS 'going dark' before sanctioned-port calls as a top evasion indicator. Your port-call feed records days_dark_before for every arrival — find the vessels that disappeared for a week or more.",
+    dataset: "vessel",
+    prompt:
+      "List each vessel's name and its longest AIS-dark gap (days_dark_before) across all port calls. Keep vessels whose maximum gap is 10 days or more.",
+    hint: "JOIN port_calls to vessels; GROUP BY vessel; HAVING MAX(days_dark_before) >= 10.",
+    referenceSql:
+      "SELECT v.name, MAX(c.days_dark_before) AS max_dark_days FROM port_calls c JOIN vessels v ON c.vessel_id = v.vessel_id GROUP BY v.vessel_id HAVING max_dark_days >= 10 ORDER BY max_dark_days DESC",
+    explain:
+      "Dark gaps cluster on sanctioned and watchlist tonnage — the pattern OFAC describes in its maritime advisories. A week+ of AIS silence followed by a port call is the 'gap-and-appear' signature; legitimate vessels don't lose transponders for days.",
+  },
+  {
+    id: "vessel-flag-hop",
+    title: "The flag-hopping register",
+    scenario:
+      "Flag state is the cheapest evasion lever — a vessel re-flags to a weak registry minutes before a risky port call. Count how many distinct flags each vessel has sailed under across the period.",
+    dataset: "vessel",
+    prompt:
+      "For every vessel, count DISTINCT flag_state values across its port calls. List vessels that have used 3 or more different flags.",
+    hint: "GROUP BY vessel_id, HAVING COUNT(DISTINCT flag_state) >= 3.",
+    referenceSql:
+      "SELECT c.vessel_id, COUNT(DISTINCT c.flag_state) AS flag_count, GROUP_CONCAT(DISTINCT c.flag_state) AS flags FROM port_calls c GROUP BY c.vessel_id HAVING flag_count >= 3 ORDER BY flag_count DESC",
+    explain:
+      "Watchlist tonnage cycles Panama→Palau→Comoros→Togo — registries with minimal oversight. Real owners don't re-flag four times in nine months; each hop is timed to shed sanctions exposure before a port call.",
+  },
+  {
+    id: "vessel-sanctioned-port",
+    title: "Non-designated ships at sanctioned ports",
+    scenario:
+      "The interesting exposure isn't the SDN-listed vessels — it's the clear-flagged ones still calling sanctioned-adjacent ports. Cross the port-call feed against the sanctions list.",
+    dataset: "vessel",
+    prompt:
+      "List port calls to high-risk countries (Iran, Russia, North Korea, Syria, Myanmar, Cuba) made by vessels NOT marked SANCTIONED. Show date, vessel name, port, country and dark days.",
+    hint: "WHERE country IN (...) AND v.sanctions_status <> 'SANCTIONED' — the join to vessels is the point.",
+    referenceSql:
+      "SELECT c.voyage_date, v.name, c.port, c.country, c.days_dark_before FROM port_calls c JOIN vessels v ON c.vessel_id = v.vessel_id WHERE c.country IN ('Iran','Russia','North Korea','Syria','Myanmar','Cuba') AND v.sanctions_status <> 'SANCTIONED' ORDER BY c.voyage_date",
+    explain:
+      "Watchlist vessels making sanctioned-port calls is the escalation trigger — 'not on the SDN list' doesn't make the corridor clean. These calls feed the SAR: the vessel isn't designated but the trade is.",
+  },
+  {
+    id: "vessel-sts-dark",
+    title: "STS transfers in the dark",
+    scenario:
+      "Ship-to-ship transfers are how sanctioned oil changes hands mid-ocean — the price-cap and sanctions regimes both treat opaque STS as a red flag, especially after an AIS gap.",
+    dataset: "vessel",
+    prompt:
+      "Find port calls with an STS transfer AND a preceding dark period of 5+ days. Show date, vessel, port, country and dark days.",
+    hint: "WHERE sts_transfer = 1 AND days_dark_before >= 5.",
+    referenceSql:
+      "SELECT c.voyage_date, v.name, c.port, c.country, c.days_dark_before FROM port_calls c JOIN vessels v ON c.vessel_id = v.vessel_id WHERE c.sts_transfer = 1 AND c.days_dark_before >= 5 ORDER BY c.voyage_date",
+    explain:
+      "Dark-then-STS is the double tell: the vessel hid its position, then exchanged cargo with another ship — breaking the documentation chain the price cap relies on. Both signals together are far stronger than either alone.",
+  },
+
+  // ---------- hawala / IVTS ----------
+  {
+    id: "hawala-unlicensed-volume",
+    title: "The unlicensed agent ledger",
+    scenario:
+      "Two agents in the remittance feed hold no license. Unlicensed money transmission is a primary SAR category — quantify their flow before the MLRO meeting.",
+    dataset: "hawala",
+    prompt:
+      "For each UNLICENSED agent, show transaction count and total USD volume across all its remittances.",
+    hint: "JOIN remittances to remit_agents; WHERE license_status = 'UNLICENSED'; GROUP BY agent.",
+    referenceSql:
+      "SELECT a.name, a.country, COUNT(*) AS txns, ROUND(SUM(r.amount_usd),2) AS total_usd FROM remittances r JOIN remit_agents a ON r.agent_id = a.agent_id WHERE a.license_status = 'UNLICENSED' GROUP BY a.agent_id ORDER BY total_usd DESC",
+    explain:
+      "Karachi QuickCash and Hargeisa Money House move real volume with no license — that's not a monitoring problem, it's an illegal-money-transmission finding. The SAR cites the agent's unlicensed status, not just the amounts.",
+  },
+  {
+    id: "hawala-subthreshold",
+    title: "Under-$10k clustering",
+    scenario:
+      "Structuring works through remittance channels too — watch for receivers collecting many just-under-$10k transfers.",
+    dataset: "hawala",
+    prompt:
+      "Find receivers with 3 or more remittances each under $10,000. Show receiver, hit count and total received.",
+    hint: "WHERE amount_usd < 10000 GROUP BY receiver HAVING COUNT(*) >= 3.",
+    referenceSql:
+      "SELECT receiver, COUNT(*) AS hits, ROUND(SUM(amount_usd),2) AS total_usd FROM remittances WHERE amount_usd < 10000 GROUP BY receiver HAVING hits >= 3 ORDER BY hits DESC",
+    explain:
+      "The funnel receivers (Hassan Family, Priya Household, Mohammed Yusuf) collect a dozen sub-$10k wires each — the classic smurfing shape. Legitimate family support clusters too, which is why the settlement speed and channel decide whether it's hawala or remittance.",
+  },
+  {
+    id: "hawala-fast-settle",
+    title: "Same-day settlement is the tell",
+    scenario:
+      "Bank rails settle in 2-4 days; hawala settles same-day because no money actually crosses the border — value moves through trust. Rank agents by average settlement lag.",
+    dataset: "hawala",
+    prompt:
+      "For each agent, compute average settle_lag_days and transaction count. List agents averaging under 1 day.",
+    hint: "AVG(settle_lag_days) GROUP BY agent HAVING avg < 1.",
+    referenceSql:
+      "SELECT a.name, a.license_status, COUNT(*) AS txns, ROUND(AVG(r.settle_lag_days),2) AS avg_lag_days FROM remittances r JOIN remit_agents a ON r.agent_id = a.agent_id GROUP BY a.agent_id HAVING avg_lag_days < 1 ORDER BY avg_lag_days",
+    explain:
+      "The two unlicensed agents average ~0.4 days — money 'arrives' before it could possibly clear a bank corridor. Same-day settlement across borders is the mechanical signature of value transfer without fund movement.",
+  },
+  {
+    id: "hawala-funnel",
+    title: "The collection-node ranking",
+    scenario:
+      "Hawala collection works like a funnel — many senders feeding few receivers. Rank all receivers by total received volume to find the nodes.",
+    dataset: "hawala",
+    prompt:
+      "Show the top 5 receivers by total USD received, with transaction counts.",
+    hint: "GROUP BY receiver ORDER BY SUM(amount_usd) DESC LIMIT 5.",
+    referenceSql:
+      "SELECT receiver, COUNT(*) AS txns, ROUND(SUM(amount_usd),2) AS total_usd FROM remittances GROUP BY receiver ORDER BY total_usd DESC LIMIT 5",
+    explain:
+      "Three receivers absorb ~70% of the unlicensed-agent volume — Hassan Family, Priya Household and Mohammed Yusuf are collection nodes, not families. Legitimate remittance receivers spread thin; concentration is the detection signal.",
   },
 ];

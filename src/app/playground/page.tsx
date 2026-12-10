@@ -133,6 +133,34 @@ const EXPERIENCES = [
     desc: "Band customer profiles Low/Medium/High — PEPs, VASPs, vulnerable customers — and pick the proportionate control.",
     accent: "border-amber-400/30",
   },
+  {
+    href: "/capstone",
+    title: "Capstone Case File",
+    tag: "Full investigation",
+    desc: "One case end-to-end — KYC review, alert triage, SAR narrative, examiner Q&A. Every skill compounding.",
+    accent: "border-rose-400/30",
+  },
+  {
+    href: "/osint-lab",
+    title: "OSINT & Adverse Media Lab",
+    tag: "Investigation",
+    desc: "Triage screening hits — material risk vs namesake noise vs needs-verification.",
+    accent: "border-sky-400/30",
+  },
+  {
+    href: "/rfi-lab",
+    title: "RFI & Production-Order Lab",
+    tag: "Investigation writing",
+    desc: "Draft RFIs, subpoena responses and FIU replies — graded on legal element coverage.",
+    accent: "border-indigo-400/30",
+  },
+  {
+    href: "/pipeline-lab",
+    title: "Pipeline Spot-the-Bug Lab",
+    tag: "Fincrime tech",
+    desc: "Review AML pipelines and AI components — find the real defects among the nitpicks.",
+    accent: "border-lime-400/30",
+  },
 ];
 
 export default async function PlaygroundPage({

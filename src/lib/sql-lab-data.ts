@@ -364,3 +364,203 @@ export function generateIbm(seed: number): IbmTxn[] {
   out.sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1));
   return out;
 }
+
+/* ---------------- vessel & AIS screening lab ---------------- */
+// Modeled on the sanctions-course maritime module: flag_state on each
+// port call lets learners detect flag-hopping; days_dark_before and
+// sts_transfer encode the AIS-evasion indicators.
+
+export interface Vessel {
+  vesselId: string;
+  name: string;
+  owner: string;
+  sanctionsStatus: string; // CLEAR | SANCTIONED | WATCHLIST
+}
+
+export const VESSEL_SEED: Vessel[] = [
+  { vesselId: "V-001", name: "Pacific Aurora", owner: "Harborline Maritime", sanctionsStatus: "CLEAR" },
+  { vesselId: "V-002", name: "Meridian Star", owner: "Baltic Shipping Group", sanctionsStatus: "SANCTIONED" },
+  { vesselId: "V-003", name: "Coral Empress", owner: "Gulf Energy Trading", sanctionsStatus: "WATCHLIST" },
+  { vesselId: "V-004", name: "Nordic Pioneer", owner: "Oslo Bulk Carriers", sanctionsStatus: "CLEAR" },
+  { vesselId: "V-005", name: "Silver Wind", owner: "Volga Marine Services", sanctionsStatus: "SANCTIONED" },
+  { vesselId: "V-006", name: "Atlantic Kestrel", owner: "Atlantic Freight Co", sanctionsStatus: "CLEAR" },
+  { vesselId: "V-007", name: "Desert Falcon", owner: "Gulf Energy Trading", sanctionsStatus: "WATCHLIST" },
+  { vesselId: "V-008", name: "Iron Cove", owner: "Baltic Shipping Group", sanctionsStatus: "SANCTIONED" },
+  { vesselId: "V-009", name: "Blue Horizon", owner: "BlueWater Logistics", sanctionsStatus: "CLEAR" },
+  { vesselId: "V-010", name: "Red Compass", owner: "Unknown (discreet owner)", sanctionsStatus: "WATCHLIST" },
+  { vesselId: "V-011", name: "Golden Gate", owner: "Pacific Rim Holdings", sanctionsStatus: "CLEAR" },
+  { vesselId: "V-012", name: "Storm Petrel", owner: "Volga Marine Services", sanctionsStatus: "SANCTIONED" },
+];
+
+export interface PortCall {
+  callId: number;
+  vesselId: string;
+  voyageDate: string;
+  port: string;
+  country: string;
+  flagState: string;
+  daysDarkBefore: number; // AIS gap before this call
+  stsTransfer: number;    // ship-to-ship transfer at this call
+}
+
+const PORTS: [string, string][] = [
+  ["Jebel Ali", "UAE"], ["Houston", "US"], ["Rotterdam", "Netherlands"],
+  ["Singapore", "Singapore"], ["Piraeus", "Greece"], ["Busan", "South Korea"],
+  ["Hamburg", "Germany"], ["Valencia", "Spain"], ["Tangier", "Morocco"],
+  ["Karachi", "Pakistan"], ["Nhava Sheva", "India"], ["Durres", "Albania"],
+];
+
+// sanctioned-adjacent / high-risk port countries used in the evasion scenarios
+const RISK_COUNTRIES = ["Iran", "Russia", "North Korea", "Syria", "Myanmar", "Cuba"];
+
+export function generateVesselCalls(seed: number): PortCall[] {
+  const rnd = mulberry32(seed);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
+  const out: PortCall[] = [];
+  let id = 1;
+
+  // Clean vessels: normal traffic, single stable flag, small AIS gaps
+  const cleanFlags = ["Malta", "Marshall Islands", "Liberia", "Panama"];
+  for (const v of VESSEL_SEED.filter((x) => x.sanctionsStatus === "CLEAR")) {
+    const homeFlag = cleanFlags[VESSEL_SEED.indexOf(v) % cleanFlags.length];
+    for (let i = 0; i < 4; i++) {
+      const [port, country] = pick(PORTS);
+      out.push({
+        callId: id++, vesselId: v.vesselId,
+        voyageDate: `2025-0${(i % 9) + 1}-${String(10 + Math.floor(rnd() * 18)).padStart(2, "0")}`,
+        port, country,
+        flagState: homeFlag,
+        daysDarkBefore: rnd() < 0.85 ? 0 : Math.floor(rnd() * 2),
+        stsTransfer: 0,
+      });
+    }
+  }
+
+  // Watchlist vessels: flag-hopping + dark periods + risky port calls
+  for (const v of VESSEL_SEED.filter((x) => x.sanctionsStatus === "WATCHLIST")) {
+    const flags = ["Panama", "Palau", "Comoros", "Togo"];
+    for (let i = 0; i < 5; i++) {
+      const [port, country] = i === 4
+        ? [pick(["Bandar Abbas", "Novorossiysk", "Wonsan"]), pick(RISK_COUNTRIES)]
+        : pick(PORTS);
+      out.push({
+        callId: id++, vesselId: v.vesselId,
+        voyageDate: `2025-0${(i % 9) + 1}-${String(5 + Math.floor(rnd() * 24)).padStart(2, "0")}`,
+        port, country,
+        flagState: flags[i % flags.length],
+        daysDarkBefore: i === 2 ? 12 + Math.floor(rnd() * 8) : Math.floor(rnd() * 3),
+        stsTransfer: i === 3 ? 1 : 0,
+      });
+    }
+  }
+
+  // Sanctioned vessels: heavy dark activity + STS + risky ports
+  for (const v of VESSEL_SEED.filter((x) => x.sanctionsStatus === "SANCTIONED")) {
+    for (let i = 0; i < 5; i++) {
+      const risky = i >= 2;
+      const [port, country] = risky
+        ? [pick(["Bandar Abbas", "Novorossiysk", "Vostochny", "Puerto Cabello"]), pick(RISK_COUNTRIES)]
+        : pick(PORTS);
+      out.push({
+        callId: id++, vesselId: v.vesselId,
+        voyageDate: `2025-0${(i % 9) + 1}-${String(3 + Math.floor(rnd() * 26)).padStart(2, "0")}`,
+        port, country,
+        flagState: pick(["Palau", "Comoros", "Togo", "Sierra Leone"]),
+        daysDarkBefore: risky ? 10 + Math.floor(rnd() * 15) : Math.floor(rnd() * 4),
+        stsTransfer: risky && rnd() < 0.7 ? 1 : 0,
+      });
+    }
+  }
+
+  out.sort((a, b) => (a.voyageDate < b.voyageDate ? -1 : 1));
+  return out;
+}
+
+/* ---------------- hawala / IVTS lab ---------------- */
+// Remittance records shaped like informal-value-transfer flows: fragmented
+// senders, fast settlement lags (vs bank rails), corridor concentration.
+
+export interface RemitAgent {
+  agentId: string;
+  name: string;
+  country: string;
+  licenseStatus: string; // LICENSED | UNLICENSED
+}
+
+export const REMIT_AGENT_SEED: RemitAgent[] = [
+  { agentId: "AG-01", name: "Al-Noor Exchange", country: "UAE", licenseStatus: "LICENSED" },
+  { agentId: "AG-02", name: "Gulf Remit Services", country: "Saudi Arabia", licenseStatus: "LICENSED" },
+  { agentId: "AG-03", name: "Karachi QuickCash", country: "Pakistan", licenseStatus: "UNLICENSED" },
+  { agentId: "AG-04", name: "Mumbai ValueLink", country: "India", licenseStatus: "LICENSED" },
+  { agentId: "AG-05", name: "London Currency Point", country: "UK", licenseStatus: "LICENSED" },
+  { agentId: "AG-06", name: "Hargeisa Money House", country: "Somalia", licenseStatus: "UNLICENSED" },
+  { agentId: "AG-07", name: "Berlin EuroSend", country: "Germany", licenseStatus: "LICENSED" },
+  { agentId: "AG-08", name: "Marseille Transfert", country: "France", licenseStatus: "LICENSED" },
+];
+
+export interface Remittance {
+  remitId: number;
+  sender: string;
+  receiver: string;
+  sendCountry: string;
+  receiveCountry: string;
+  amountUsd: number;
+  channel: string; // BANK_WIRE | CASH_PICKUP | MOBILE_MONEY | GIFT_CARD
+  sendDate: string;
+  settleLagDays: number; // days from send to beneficiary payout
+  agentId: string;
+}
+
+const SEND_COUNTRIES = ["UAE", "Saudi Arabia", "UK", "Germany", "France", "US", "Malaysia", "Qatar"];
+const RECEIVE_COUNTRIES = ["Pakistan", "India", "Philippines", "Nigeria", "Somalia", "Kenya", "Bangladesh", "Morocco"];
+const SENDERS = ["Al-Rashid Trading", "Gulf Star Foods", "Falcon Logistics", "Desert Rose Imports", "Oasis Textiles", "Metro Freight", "Sahara Exports", "Pearl Commerce", "Cedar Holdings", "Nile Trading Co"];
+const RECEIVERS = ["Hassan Family", "Priya Household", "Mohammed Yusuf", "Grace Okafor", "Ahmed Bello", "Fatima Noor", "Ravi Kumar", "Amina Diallo", "Omar Farouk", "Siti Rahman", "Joseph Mwangi", "Leila Haddad"];
+
+export function generateRemittances(seed: number): Remittance[] {
+  const rnd = mulberry32(seed);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
+  const out: Remittance[] = [];
+  let id = 1;
+
+  // Legitimate licensed-agent flows: moderate amounts, 2-4 day settlement
+  for (let i = 0; i < 90; i++) {
+    const agent = REMIT_AGENT_SEED.filter((a) => a.licenseStatus === "LICENSED");
+    const ag = pick(agent);
+    out.push({
+      remitId: id++,
+      sender: pick(SENDERS),
+      receiver: pick(RECEIVERS),
+      sendCountry: pick(SEND_COUNTRIES),
+      receiveCountry: pick(RECEIVE_COUNTRIES),
+      amountUsd: Math.round((200 + rnd() * 4800) * 100) / 100,
+      channel: pick(["BANK_WIRE", "MOBILE_MONEY", "CASH_PICKUP"]),
+      sendDate: `2025-0${(i % 10) + 1}-${String(1 + Math.floor(rnd() * 28)).padStart(2, "0")}`,
+      settleLagDays: 2 + Math.floor(rnd() * 3),
+      agentId: ag.agentId,
+    });
+  }
+
+  // Hawala-pattern flows via unlicensed agents: sub-threshold clusters,
+  // many senders → few receivers, sub-24h settlement
+  const unlic = REMIT_AGENT_SEED.filter((a) => a.licenseStatus === "UNLICENSED");
+  for (let i = 0; i < 42; i++) {
+    const ag = pick(unlic);
+    // funnel: receivers 0-3 get disproportionate volume
+    const receiver = i < 30 ? RECEIVERS[i % 3] : pick(RECEIVERS.slice(3));
+    out.push({
+      remitId: id++,
+      sender: SENDERS[i % SENDERS.length],
+      receiver,
+      sendCountry: pick(["UAE", "Saudi Arabia", "Qatar", "Malaysia"]),
+      receiveCountry: pick(["Somalia", "Pakistan", "Yemen", "Afghanistan"]),
+      amountUsd: 8000 + rnd() * 1900, // $8k-9.9k — under $10k reporting band
+      channel: pick(["CASH_PICKUP", "MOBILE_MONEY", "GIFT_CARD"]),
+      sendDate: `2025-0${(i % 10) + 1}-${String(1 + Math.floor(rnd() * 28)).padStart(2, "0")}`,
+      settleLagDays: rnd() < 0.6 ? 0 : 1, // same-day settlement = hawala tell
+      agentId: ag.agentId,
+    });
+  }
+
+  out.sort((a, b) => (a.sendDate < b.sendDate ? -1 : 1));
+  return out;
+}

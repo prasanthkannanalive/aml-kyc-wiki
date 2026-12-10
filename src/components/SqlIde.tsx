@@ -7,7 +7,16 @@ import { generate } from "@/components/DataLab";
 import { generateChain } from "@/lib/chain-data";
 import { SQL_CHALLENGES, DATASET_META } from "@/lib/sql-challenges";
 import { CONTACTS, SQL_LESSONS } from "@/lib/sql-lessons";
-import { generateIbm, generateKyc, SDN_SEED, SCREENING_APPLICANTS } from "@/lib/sql-lab-data";
+import {
+  generateIbm,
+  generateKyc,
+  generateRemittances,
+  generateVesselCalls,
+  SDN_SEED,
+  SCREENING_APPLICANTS,
+  VESSEL_SEED,
+  REMIT_AGENT_SEED,
+} from "@/lib/sql-lab-data";
 import {
   lowerTierPrereqs,
   questModuleOf,
@@ -94,6 +103,24 @@ ibm_trans(
   timestamp, from_bank, account, to_bank, account_to,
   amount_received, receiving_currency, amount_paid,
   payment_currency, payment_format, is_laundering, pattern
+)
+
+-- vessel & AIS screening lab
+vessels(
+  vessel_id, name, owner, sanctions_status
+)
+port_calls(
+  call_id, vessel_id, voyage_date, port, country,
+  flag_state, days_dark_before, sts_transfer
+)
+
+-- hawala / IVTS remittance lab
+remit_agents(
+  agent_id, name, country, license_status
+)
+remittances(
+  remit_id, sender, receiver, send_country, receive_country,
+  amount_usd, channel, send_date, settle_lag_days, agent_id
 )`;
 
 /** KYC reference table — joined to transactions.customer by name. */
@@ -137,6 +164,16 @@ const TABLE_COLS: Record<string, string[]> = {
     "amount_received", "receiving_currency", "amount_paid",
     "payment_currency", "payment_format", "is_laundering", "pattern",
   ],
+  vessels: ["vessel_id", "name", "owner", "sanctions_status"],
+  port_calls: [
+    "call_id", "vessel_id", "voyage_date", "port", "country",
+    "flag_state", "days_dark_before", "sts_transfer",
+  ],
+  remit_agents: ["agent_id", "name", "country", "license_status"],
+  remittances: [
+    "remit_id", "sender", "receiver", "send_country", "receive_country",
+    "amount_usd", "channel", "send_date", "settle_lag_days", "agent_id",
+  ],
 };
 const TABLES = Object.keys(TABLE_COLS);
 
@@ -172,6 +209,14 @@ const CHALLENGE_FLAGS: Record<string, string> = {
   "ibm-fanin-detect": "Unsupervised fan-in detection vs labelled truth",
   "ibm-cross-currency": "Currency-mismatch layering indicator",
   "ibm-stacking-window": "Same-day sub-threshold stacking detector",
+  "vessel-dark-activity": "AIS gap ≥7d before port call — evasion indicator",
+  "vessel-flag-hop": "Flag-state churn across voyage history",
+  "vessel-sanctioned-port": "Non-designated vessel at sanctioned-adjacent port",
+  "vessel-sts-dark": "STS transfer after AIS-dark period — provenance break",
+  "hawala-unlicensed-volume": "Unlicensed MSB flow review",
+  "hawala-subthreshold": "Sub-$10k remittance clustering",
+  "hawala-fast-settle": "Sub-24h settlement — hawala mechanics",
+  "hawala-funnel": "Receiver concentration — collection-node ranking",
 };
 const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 
@@ -728,6 +773,52 @@ export default function SqlIde({
             t.paymentCurrency, t.paymentFormat, t.isLaundering, t.pattern,
           ]);
         ismt.free();
+
+        db.run(
+          "CREATE TABLE vessels (vessel_id TEXT, name TEXT, owner TEXT, sanctions_status TEXT)"
+        );
+        const vvstmt = db.prepare(
+          "INSERT INTO vessels VALUES (?,?,?,?)"
+        );
+        for (const v of VESSEL_SEED)
+          vvstmt.run([v.vesselId, v.name, v.owner, v.sanctionsStatus]);
+        vvstmt.free();
+
+        db.run(
+          "CREATE TABLE port_calls (call_id INTEGER, vessel_id TEXT, voyage_date TEXT, port TEXT, country TEXT, flag_state TEXT, days_dark_before INTEGER, sts_transfer INTEGER)"
+        );
+        const pcstmt = db.prepare(
+          "INSERT INTO port_calls VALUES (?,?,?,?,?,?,?,?)"
+        );
+        for (const c of generateVesselCalls(SEED))
+          pcstmt.run([
+            c.callId, c.vesselId, c.voyageDate, c.port, c.country,
+            c.flagState, c.daysDarkBefore, c.stsTransfer,
+          ]);
+        pcstmt.free();
+
+        db.run(
+          "CREATE TABLE remit_agents (agent_id TEXT, name TEXT, country TEXT, license_status TEXT)"
+        );
+        const agstmt = db.prepare(
+          "INSERT INTO remit_agents VALUES (?,?,?,?)"
+        );
+        for (const a of REMIT_AGENT_SEED)
+          agstmt.run([a.agentId, a.name, a.country, a.licenseStatus]);
+        agstmt.free();
+
+        db.run(
+          "CREATE TABLE remittances (remit_id INTEGER, sender TEXT, receiver TEXT, send_country TEXT, receive_country TEXT, amount_usd REAL, channel TEXT, send_date TEXT, settle_lag_days INTEGER, agent_id TEXT)"
+        );
+        const rmstmt = db.prepare(
+          "INSERT INTO remittances VALUES (?,?,?,?,?,?,?,?,?,?)"
+        );
+        for (const r of generateRemittances(SEED))
+          rmstmt.run([
+            r.remitId, r.sender, r.receiver, r.sendCountry, r.receiveCountry,
+            r.amountUsd, r.channel, r.sendDate, r.settleLagDays, r.agentId,
+          ]);
+        rmstmt.free();
 
         if (!dead) {
           dbRef.current = db;
