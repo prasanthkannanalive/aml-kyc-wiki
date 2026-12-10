@@ -46,6 +46,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/tm-console/cases",
     "/lookback",
     "/examiner",
+    "/structure-lab",
+    "/risk-lab",
     "/careers",
     "/resources",
     "/library",

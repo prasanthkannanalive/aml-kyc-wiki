@@ -121,7 +121,7 @@ items.push(
     subtitle: "Interactive · scenario judgment",
     href: "/playground",
     kind: "Tool",
-    text: "131 hard AML/KYC decision scenarios across 15 domains with difficulty ratings, plus links to every interactive experience: sandbox, data lab, exams, review, tools, simulations, arcade.",
+    text: "145 hard AML/KYC decision scenarios across 18 domains with difficulty ratings, plus links to every interactive experience: sandbox, data lab, exams, review, tools, simulations, arcade.",
   },
   {
     title: "Alert Sandbox — TM triage simulation",
@@ -143,6 +143,20 @@ items.push(
     href: "/examiner",
     kind: "Tool",
     text: "Bank-examiner and regulatory practice — given workpaper evidence about a transaction-monitoring program, identify the reportable findings and reject plausible-sounding decoys across SAR timeliness, rule design, QA sampling, training, correspondent CDD and sanctions screening.",
+  },
+  {
+    title: "Corporate Structure & UBO Lab — beneficial ownership practice",
+    subtitle: "Interactive · KYB / ownership unwrapping",
+    href: "/structure-lab",
+    kind: "Tool",
+    text: "Practice beneficial-ownership unwrapping — walk multi-layered ownership trees, identify UBOs under the threshold, compute indirect stakes, and spot nominees, trusts, circular structures and OFAC 50%-rule aggregation.",
+  },
+  {
+    title: "Customer Risk Rating Lab — RBA calibration",
+    subtitle: "Interactive · CDD/EDD risk rating practice",
+    href: "/risk-lab",
+    kind: "Tool",
+    text: "Assign inherent-risk bands to customer profiles — PEPs and RCAs, high-risk jurisdictions, cash-intensive businesses, VASPs, vulnerable customers, correspondent banks — and learn which driver set the rating and which control is proportionate.",
   },
   {
     title: "AML Arcade — daily brain games",

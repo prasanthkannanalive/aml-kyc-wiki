@@ -10,7 +10,7 @@ import ViewTracker from "@/components/ViewTracker";
 export const metadata: Metadata = {
   title: "Playground — Interactive AML/KYC Challenges",
   description:
-    "Every interactive experience in one place — 131 hard AML scenarios, the alert sandbox, data lab, mock exams, daily review, tools, simulations and arcade.",
+    "Every interactive experience in one place — 145 hard AML scenarios, the alert sandbox, data lab, mock exams, daily review, tools, simulations and arcade.",
 };
 
 const EXPERIENCES = [
@@ -118,6 +118,20 @@ const EXPERIENCES = [
     tag: "Regulator practice",
     desc: "Find the reportable findings in TM-program evidence — and reject the plausible decoys.",
     accent: "border-cyan-400/30",
+  },
+  {
+    href: "/structure-lab",
+    title: "UBO Lab",
+    tag: "KYB practice",
+    desc: "Unwrap ownership trees — find beneficial owners, compute indirect stakes, spot nominees and 50%-rule aggregation.",
+    accent: "border-violet-400/30",
+  },
+  {
+    href: "/risk-lab",
+    title: "Risk Rating Lab",
+    tag: "RBA practice",
+    desc: "Band customer profiles Low/Medium/High — PEPs, VASPs, vulnerable customers — and pick the proportionate control.",
+    accent: "border-amber-400/30",
   },
 ];
 

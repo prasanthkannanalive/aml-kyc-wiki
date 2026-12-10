@@ -54,7 +54,16 @@ export default function LabsPage() {
         <a href="/examiner" className="text-emerald-400 hover:underline">
           Examiner Findings Lab
         </a>{" "}
-        trains you to spot reportable findings in TM-program evidence.
+        trains you to spot reportable findings in TM-program evidence. On the
+        onboarding side, the{" "}
+        <a href="/structure-lab" className="text-emerald-400 hover:underline">
+          UBO Lab
+        </a>{" "}
+        drills ownership-tree unwrapping and the{" "}
+        <a href="/risk-lab" className="text-emerald-400 hover:underline">
+          Risk Rating Lab
+        </a>{" "}
+        calibrates CDD/EDD banding on real-world customer profiles.
       </p>
     </div>
   );
