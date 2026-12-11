@@ -8,6 +8,9 @@ import { news, research } from "@/lib/editorial";
 export default function sitemap(): MetadataRoute.Sitemap {
   const base =
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
+  // No lastModified on static routes — stamping "now" on every request
+  // makes lastmod meaningless and Google learns to ignore it. Real dates
+  // are emitted only for dated editorial content below.
   const routes: MetadataRoute.Sitemap = [
     "",
     "/courses",
@@ -73,7 +76,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/research",
   ].map((p) => ({
     url: `${base}${p}`,
-    lastModified: new Date(),
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.8,
   }));
