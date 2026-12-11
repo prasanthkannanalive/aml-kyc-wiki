@@ -455,6 +455,24 @@ export async function setProUntil(
   return true;
 }
 
+/** Full revocation: clears plan AND any proUntil window (refunds, chargebacks). */
+export async function revokeUserAccess(userId: string): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const { plan: _plan, proUntil: _until, ...rest } = user;
+  const updated = { ...rest, proUntil: new Date(0).toISOString() } as User;
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
+}
+
 /** Revoke Pro/Team (subscription halted or cancelled past period). */
 export async function clearUserPlan(userId: string): Promise<boolean> {
   const user = await getUserById(userId);
@@ -920,7 +938,7 @@ export interface PaymentRecord {
   /** rupees */
   amountInr: number;
   plan: string;
-  status: "created" | "paid" | "failed" | "expired";
+  status: "created" | "paid" | "failed" | "expired" | "refunded";
   source: "checkout" | "webhook";
   /** e.g. "milestone-50" when a coverage discount was applied */
   discount?: string;
@@ -951,6 +969,14 @@ export async function getPayments(userId: string): Promise<PaymentRecord[]> {
 export async function getAllPaymentRecords(): Promise<PaymentRecord[]> {
   const list = await getAllPayments();
   return [...list].sort((a, b) => (b.paidAt ?? b.ts).localeCompare(a.paidAt ?? a.ts));
+}
+
+/** Find a payment record by Razorpay payment id (refund/dispute lookups). */
+export async function findPaymentByPaymentId(
+  paymentId: string
+): Promise<PaymentRecord | undefined> {
+  const list = await getAllPayments();
+  return list.find((p) => p.paymentId === paymentId);
 }
 
 /** Insert or update a payment by orderId (pending → paid, webhook dedupe). */

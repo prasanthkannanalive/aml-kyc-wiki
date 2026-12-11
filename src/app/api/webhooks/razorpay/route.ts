@@ -7,8 +7,10 @@ import {
 import {
   clearUserDiscount,
   clearUserPlan,
+  findPaymentByPaymentId,
   getUserByEmail,
   getUserById,
+  revokeUserAccess,
   setProUntil,
   setTeamPurchase,
   setUserPlan,
@@ -31,6 +33,7 @@ interface Entity {
   id?: string;
   order_id?: string;
   subscription_id?: string;
+  payment_id?: string;
   amount?: number;
   plan_id?: string;
   notes?: Record<string, string>;
@@ -45,6 +48,8 @@ interface WebhookPayload {
     payment?: { entity?: Entity };
     order?: { entity?: Entity };
     subscription?: { entity?: Entity };
+    refund?: { entity?: Entity };
+    dispute?: { entity?: { payment_id?: string; amount?: number } };
   };
 }
 
@@ -214,6 +219,40 @@ export async function POST(req: Request) {
           ts: now,
           paidAt: now,
         });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    /* ---- refunds & chargebacks: revoke access ---- */
+    if (event.event === "refund.processed") {
+      const refund = event.payload?.refund?.entity;
+      const paymentId = refund?.payment_id;
+      if (paymentId) {
+        const rec = await findPaymentByPaymentId(paymentId);
+        // Only a full refund revokes — partial refunds keep access.
+        const isFull =
+          !rec ||
+          !refund?.amount ||
+          refund.amount >= Math.round(rec.amountInr * 100);
+        if (rec?.userId && isFull) {
+          await revokeUserAccess(rec.userId);
+          await upsertPayment({ ...rec, status: "refunded" });
+        } else if (rec) {
+          await upsertPayment({ ...rec, status: "refunded" });
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (event.event === "payment.dispute.lost") {
+      const paymentId =
+        event.payload?.dispute?.entity?.payment_id ?? pay?.id;
+      if (paymentId) {
+        const rec = await findPaymentByPaymentId(paymentId);
+        if (rec?.userId) {
+          await revokeUserAccess(rec.userId);
+          await upsertPayment({ ...rec, status: "refunded" });
+        }
       }
       return NextResponse.json({ ok: true });
     }
