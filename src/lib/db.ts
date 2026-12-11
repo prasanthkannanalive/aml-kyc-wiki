@@ -165,6 +165,8 @@ export interface User {
   discountCode?: string;
   /** subscription access end — Pro auto-expires here for billing subs */
   proUntil?: string;
+  /** Mock Pass access end — one-time 30-day unlock of cert mocks */
+  mockUntil?: string;
   /** seats purchased on a Team plan checkout */
   teamSeats?: number;
   /** true once the user has set a real password (email signup or change) */
@@ -455,11 +457,31 @@ export async function setProUntil(
   return true;
 }
 
+/** Grant Mock Pass access until an ISO timestamp (one-time 30-day unlock). */
+export async function setMockUntil(
+  userId: string,
+  untilIso: string
+): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const updated: User = { ...user, mockUntil: untilIso };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return true;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return false;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return true;
+}
+
 /** Full revocation: clears plan AND any proUntil window (refunds, chargebacks). */
 export async function revokeUserAccess(userId: string): Promise<boolean> {
   const user = await getUserById(userId);
   if (!user) return false;
-  const { plan: _plan, proUntil: _until, ...rest } = user;
+  const { plan: _plan, proUntil: _until, mockUntil: _mock, ...rest } = user;
   const updated = { ...rest, proUntil: new Date(0).toISOString() } as User;
   if (kvEnabled()) {
     await kvPost(["SET", K.user(userId)], JSON.stringify(updated));

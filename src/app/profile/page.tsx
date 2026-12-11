@@ -343,7 +343,9 @@ export default async function ProfilePage() {
                 ? `Team${user.teamSeats ? ` · ${user.teamSeats} seats` : ""} ✓`
                 : user.plan === "pro"
                   ? "Pro ✓"
-                  : "Free"}
+                  : user.mockUntil && Date.parse(user.mockUntil) > Date.now()
+                    ? `Mock Pass · till ${fmtDate(user.mockUntil)}`
+                    : "Free"}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-surface-2/50 p-3">

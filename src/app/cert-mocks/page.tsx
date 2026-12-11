@@ -41,7 +41,7 @@ export default function CertMocksPage() {
               </p>
               {m.pro ? (
                 <span className="shrink-0 rounded-full border border-emerald-400/50 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">
-                  Pro
+                  Pro / Mock Pass
                 </span>
               ) : (
                 <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-faint">

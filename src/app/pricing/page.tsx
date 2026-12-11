@@ -33,8 +33,8 @@ const TIERS = [
   },
   {
     name: "Pro",
-    price: "$12",
-    period: "/month · $96/year (save 33%)",
+    price: "₹999",
+    period: "/month · ₹7,999/year (save 33%)",
     tagline: "For analysts preparing for roles & certifications",
     cta: { label: "Get Pro — ₹999/mo", href: "#get-pro" },
     features: [
@@ -47,6 +47,22 @@ const TIERS = [
     ],
     missing: [],
     highlight: true,
+  },
+  {
+    name: "Mock Pass",
+    price: "₹299",
+    period: "one-time · 30 days",
+    tagline: "For certification exam windows",
+    cta: { label: "Unlock mocks", href: "/cert-mocks" },
+    features: [
+      "All certification mocks unlocked",
+      "IIBF, NISM, CAMS & CGSS formats",
+      "Timed conditions & per-option explanations",
+      "Section-wise scoring on review",
+      "No auto-renewal — access simply ends",
+    ],
+    missing: [],
+    highlight: false,
   },
   {
     name: "Sprint Pass",
@@ -180,9 +196,8 @@ export default async function PricingPage() {
       <TeamQuote />
 
       <p className="mt-4 text-center text-xs text-faint">
-        USD prices shown for reference — checkout is in INR via Razorpay
-        (₹999/mo ≈ $12, ₹7,999/yr ≈ $96). International cards are accepted and
-        your bank converts at its own rate.
+        Prices in INR via Razorpay. International cards are accepted — your
+        bank converts to INR at its own rate (₹999/mo ≈ $12, ₹7,999/yr ≈ $96).
       </p>
 
       <ProCheckout

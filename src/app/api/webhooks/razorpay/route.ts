@@ -11,6 +11,7 @@ import {
   getUserByEmail,
   getUserById,
   revokeUserAccess,
+  setMockUntil,
   setProUntil,
   setTeamPurchase,
   setUserPlan,
@@ -19,7 +20,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999 };
+const PLAN_INR: Record<string, number> = {
+  monthly: 999,
+  yearly: 7999,
+  sprint30: 599,
+  mockpass30: 299,
+};
 
 /** Best-guess access end for a subscription: charge_at/current_end, else +1 period. */
 function subPeriodEnd(sub: Entity | undefined, planKey: string, from = Date.now()): string {
@@ -198,6 +204,11 @@ export async function POST(req: Request) {
           );
         } else if (plan === "sprint30") {
           await setProUntil(
+            target.id,
+            new Date(Date.now() + 30 * 864e5).toISOString()
+          );
+        } else if (plan === "mockpass30") {
+          await setMockUntil(
             target.id,
             new Date(Date.now() + 30 * 864e5).toISOString()
           );

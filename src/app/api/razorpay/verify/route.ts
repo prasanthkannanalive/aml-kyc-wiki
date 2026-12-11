@@ -7,9 +7,9 @@ import {
   verifyPaymentSignature,
   verifySubscriptionSignature,
 } from "@/lib/razorpay";
-import { setProUntil, setTeamPurchase, setUserPlan, upsertPayment } from "@/lib/db";
+import { setMockUntil, setProUntil, setTeamPurchase, setUserPlan, upsertPayment } from "@/lib/db";
 
-const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999, sprint30: 599 };
+const PLAN_INR: Record<string, number> = { monthly: 999, yearly: 7999, sprint30: 599, mockpass30: 299 };
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -133,6 +133,8 @@ export async function POST(req: Request) {
     await setTeamPurchase(user.id, seats);
   } else if (orderPlan === "sprint30") {
     await setProUntil(user.id, new Date(Date.now() + 30 * 864e5).toISOString());
+  } else if (orderPlan === "mockpass30") {
+    await setMockUntil(user.id, new Date(Date.now() + 30 * 864e5).toISOString());
   } else {
     await setUserPlan(user.id, "pro");
   }

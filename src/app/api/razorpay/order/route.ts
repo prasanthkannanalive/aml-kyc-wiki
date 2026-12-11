@@ -25,6 +25,8 @@ const TEAM_MIN_SEATS = 5;
 const TEAM_MAX_SEATS = 500;
 const SPRINT_INR = 599;
 const SPRINT_DAYS = 30;
+const MOCKPASS_INR = 299;
+const MOCKPASS_DAYS = 30;
 
 export async function POST(req: Request) {
   if (!razorpayEnabled()) {
@@ -71,6 +73,44 @@ export async function POST(req: Request) {
         plan: "sprint30",
         amountInr: SPRINT_INR,
         days: SPRINT_DAYS,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : "Order failed." },
+        { status: 502 }
+      );
+    }
+  }
+
+  /* ---- Mock Pass: one-time 30-day cert-mock unlock ---- */
+  if (plan === "mockpass30") {
+    try {
+      const order = await createOrder({
+        amountInr: MOCKPASS_INR,
+        receipt: `mockpass-${user.id.slice(0, 8)}-${Date.now()}`,
+        notes: {
+          email: user.email,
+          plan: "mockpass30",
+          userId: user.id,
+        },
+      });
+      await upsertPayment({
+        orderId: order.id,
+        kind: "one_time",
+        userId: user.id,
+        email: user.email,
+        amountInr: MOCKPASS_INR,
+        plan: "mockpass30",
+        status: "created",
+        source: "checkout",
+        ts: new Date().toISOString(),
+      });
+      return NextResponse.json({
+        orderId: order.id,
+        keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        plan: "mockpass30",
+        amountInr: MOCKPASS_INR,
+        days: MOCKPASS_DAYS,
       });
     } catch (e) {
       return NextResponse.json(

@@ -5,6 +5,7 @@ import { CERT_MOCKS, getCertMock } from "@/lib/cert-mocks";
 import { getSessionUser } from "@/lib/auth";
 import CertMockRunner from "@/components/CertMockRunner";
 import ProCheckout from "@/components/ProCheckout";
+import MockPassCheckout from "@/components/MockPassCheckout";
 
 export function generateStaticParams() {
   return CERT_MOCKS.map((m) => ({ id: m.id }));
@@ -39,9 +40,11 @@ export default async function CertMockPage({
   if (!mock) notFound();
 
   const user = await getSessionUser();
-  // TEMPORARY: all mocks unlocked while the business model is reworked.
-  const isPro = true;
-  const gated = mock.pro === true && !isPro;
+  const mockAccess =
+    user?.plan === "pro" ||
+    user?.plan === "team" ||
+    (user?.mockUntil != null && Date.parse(user.mockUntil) > Date.now());
+  const gated = mock.pro === true && !mockAccess;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
@@ -115,9 +118,10 @@ export default async function CertMockPage({
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             {user
-              ? "Upgrade to Pro to unlock full-length certification mocks with timed conditions, section-wise scoring and per-option explanations."
-              : "Sign in and upgrade to Pro to unlock full-length certification mocks with timed conditions, section-wise scoring and per-option explanations."}
+              ? "Unlock this certification mock with the ₹299 Mock Pass (all mocks, 30 days) or go Pro for every simulation, lab and tool."
+              : "Sign in to unlock — the ₹299 Mock Pass opens all certification mocks for 30 days, or go Pro for everything."}
           </p>
+          <MockPassCheckout />
           <div className="mt-5">
             <ProCheckout />
           </div>
