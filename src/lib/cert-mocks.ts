@@ -3,6 +3,7 @@ import { IIBF_AML_KYC } from "./cert-banks/iibf-aml-kyc";
 import { NISM_XXIV } from "./cert-banks/nism-xxiv";
 import { CAMS } from "./cert-banks/cams";
 import { OPS_TOOLING } from "./cert-banks/ops-tooling";
+import { CGSS } from "./cert-banks/cgss";
 
 export interface CertMock {
   id: string;
@@ -19,6 +20,52 @@ export interface CertMock {
   questions: ModuleQuizQuestion[];
 }
 
+// Question banks store the correct option first/second by convention, which would
+// make "always pick B" exploitable. Deterministically permute option order (and
+// the parallel explanations array) per question, seeded by mock id + index, so
+// server render and client hydration agree.
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function shuffleMockQuestions(
+  mockId: string,
+  questions: ModuleQuizQuestion[],
+): ModuleQuizQuestion[] {
+  const rand = mulberry32(hashSeed(mockId));
+  return questions.map((item) => {
+    const n = item.options.length;
+    const order = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return {
+      ...item,
+      options: order.map((i) => item.options[i]),
+      answer: order.indexOf(item.answer),
+      explain: item.explain
+        ? order.map((i) => item.explain![i])
+        : undefined,
+    };
+  });
+}
+
 export const CERT_MOCKS: CertMock[] = [
   {
     id: "iibf-aml-kyc",
@@ -29,7 +76,7 @@ export const CERT_MOCKS: CertMock[] = [
     format: "120 MCQs (100 marks) · 2 hours · 60% to pass",
     durationMin: 120,
     passPct: 0.6,
-    questions: IIBF_AML_KYC,
+    questions: shuffleMockQuestions("iibf-aml-kyc", IIBF_AML_KYC),
   },
   {
     id: "nism-xxiv",
@@ -40,7 +87,7 @@ export const CERT_MOCKS: CertMock[] = [
     format: "50 MCQs (50 marks) · 1 hour · 50% to pass",
     durationMin: 60,
     passPct: 0.5,
-    questions: NISM_XXIV,
+    questions: shuffleMockQuestions("nism-xxiv", NISM_XXIV),
   },
   {
     id: "cams",
@@ -51,7 +98,18 @@ export const CERT_MOCKS: CertMock[] = [
     format: "120 MCQs · 3.5 hours · 75 correct answers to pass",
     durationMin: 210,
     passCount: 75,
-    questions: CAMS,
+    questions: shuffleMockQuestions("cams", CAMS),
+  },
+  {
+    id: "cgss",
+    pro: true,
+    cert: "CGSS — Certified Government Sector Screening Specialist",
+    body: "ACAMS (Global)",
+    fee: "Practice set — exam fee varies by ACAMS membership tier",
+    format: "57 practice MCQs · CGSS-aligned sections · aim for 80%+",
+    durationMin: 60,
+    passPct: 0.8,
+    questions: shuffleMockQuestions("cgss", CGSS),
   },
   {
     id: "ops-tooling",
@@ -61,7 +119,7 @@ export const CERT_MOCKS: CertMock[] = [
     format: "50 MCQs · self-paced · aim for 80%+",
     durationMin: 60,
     passPct: 0.8,
-    questions: OPS_TOOLING,
+    questions: shuffleMockQuestions("ops-tooling", OPS_TOOLING),
   },
 ];
 

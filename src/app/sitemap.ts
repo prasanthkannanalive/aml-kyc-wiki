@@ -53,6 +53,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/risk-lab",
     "/pipeline-lab",
     "/rail-lab",
+    "/community",
     "/osint-lab",
     "/rfi-lab",
     "/capstone",

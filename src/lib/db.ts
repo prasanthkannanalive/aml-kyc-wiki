@@ -1411,3 +1411,73 @@ export async function removeWebauthnCredential(
   await writeWebauthn(next);
   return true;
 }
+
+/* ------------------------------- chat ------------------------------- */
+
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  name: string;
+  text: string;
+  at: string;
+}
+
+const CHAT_CAP = 200;
+const CHAT_ROOMS = new Set([
+  "general",
+  "daily-challenge",
+  "rail-lab",
+  "cams-prep",
+]);
+
+export function isChatRoom(room: string): boolean {
+  return CHAT_ROOMS.has(room);
+}
+
+function chatKey(room: string): string {
+  return `aml:chat:${room}`;
+}
+
+async function readChat(room: string): Promise<ChatMessage[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", chatKey(room));
+    try {
+      return raw ? (JSON.parse(raw) as ChatMessage[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<ChatMessage[]>(`chat-${room}.json`, []);
+}
+
+async function writeChat(room: string, list: ChatMessage[]): Promise<void> {
+  const trimmed = list.slice(-CHAT_CAP);
+  if (kvEnabled()) {
+    await kvPost(["SET", chatKey(room)], JSON.stringify(trimmed));
+  } else {
+    writeJson(`chat-${room}.json`, trimmed);
+  }
+}
+
+export async function getChatMessages(room: string): Promise<ChatMessage[]> {
+  return (await readChat(room)).slice(-100);
+}
+
+export async function addChatMessage(
+  room: string,
+  userId: string,
+  name: string,
+  text: string
+): Promise<ChatMessage | null> {
+  const msg: ChatMessage = {
+    id: crypto.randomUUID(),
+    userId,
+    name: name.slice(0, 60) || "Analyst",
+    text: text.slice(0, 500),
+    at: new Date().toISOString(),
+  };
+  const list = await readChat(room);
+  list.push(msg);
+  await writeChat(room, list);
+  return msg;
+}
