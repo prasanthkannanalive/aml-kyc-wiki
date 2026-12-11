@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
@@ -20,7 +21,10 @@ export const dynamic = "force-dynamic";
 function genCode(): string {
   const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   const seg = () =>
-    Array.from({ length: 4 }, () => abc[Math.floor(Math.random() * abc.length)]).join("");
+    Array.from(
+      { length: 4 },
+      () => abc[crypto.randomInt(abc.length)]
+    ).join("");
   return `PRO-${seg()}-${seg()}`;
 }
 

@@ -7,6 +7,8 @@ import ProfileExtras from "@/components/ProfileExtras";
 import NameEditor from "@/components/NameEditor";
 import CancelSubscription from "@/components/CancelSubscription";
 import ChangePassword from "@/components/ChangePassword";
+import PushOptIn from "@/components/PushOptIn";
+import PasskeyManager from "@/components/PasskeyManager";
 import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
@@ -359,6 +361,8 @@ export default async function ProfilePage() {
         </div>
 
         <ChangePassword requireCurrent={!!user.passwordSet || !user.email.endsWith("@sso.local")} />
+        <PushOptIn />
+        <PasskeyManager />
 
         {(user.loginHistory?.length ?? 0) > 0 && (
           <div className="mt-4">

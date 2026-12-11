@@ -4,11 +4,13 @@ import { challengeDay } from "@/lib/challenge";
 import { emailConfigured } from "@/lib/email";
 import {
   addDiscountCodes,
-  getDiscountByCode,
-  getSubscribers,
-  getStat,
+  addStat,
   bumpStat,
+  getDiscountByCode,
+  getStat,
+  getSubscribers,
 } from "@/lib/db";
+import { pushEnabled, sendPushToAll } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -17,23 +19,42 @@ const SITE =
 
 /**
  * Daily digest cron — emails subscribers today's challenge teaser.
- * Vercel invokes GET /api/cron/digest once per day (see vercel.json).
+ * Netlify invokes GET /api/cron/digest once per day via the scheduled
+ * function in netlify/functions/digest.ts.
  * No-ops safely when RESEND_API_KEY is absent so the schedule can ship
  * before the sending domain is verified.
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = req.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ ok: false }, { status: 401 });
-    }
+  // Fail closed: an unset secret must never expose the mailer to the public.
+  if (!secret) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+  const auth = req.headers.get("authorization");
+  if (auth !== `Bearer ${secret}`) {
+    return NextResponse.json({ ok: false }, { status: 401 });
   }
 
   const { day, questions } = challengeDay();
   const flag = `cron:digest:${day}`;
   if ((await getStat(flag)) > 0) {
     return NextResponse.json({ ok: true, skipped: "already_sent", day });
+  }
+
+  // Web push — same daily alert to subscribed devices. Runs even when
+  // Resend isn't configured, guarded by its own once-per-day flag.
+  const pushFlag = `cron:push:${day}`;
+  let pushSent = 0;
+  if (pushEnabled() && (await getStat(pushFlag)) === 0) {
+    const q0 = questions[0];
+    const r = await sendPushToAll({
+      title: "Today's AML alert",
+      body: q0.q.slice(0, 140),
+      url: "/challenge",
+      tag: `digest-${day}`,
+    });
+    pushSent = r.sent;
+    await bumpStat(pushFlag);
   }
 
   if (!emailConfigured()) {
@@ -44,6 +65,18 @@ export async function GET(req: NextRequest) {
   if (subs.length === 0) {
     await bumpStat(flag);
     return NextResponse.json({ ok: true, skipped: "no_subscribers", day });
+  }
+
+  // Resend free tier ≈100 emails/day shared with transactional mail —
+  // cap the digest+drip batch and leave headroom. Counter persists per day.
+  const EMAIL_DAILY_CAP = 90;
+  const emailDayKey = `email:sent:${new Date().toISOString().slice(0, 10)}`;
+  const budget = Math.max(
+    0,
+    EMAIL_DAILY_CAP - (await getStat(emailDayKey))
+  );
+  if (budget === 0) {
+    return NextResponse.json({ ok: true, skipped: "email_cap", day, pushSent });
   }
 
   const from =
@@ -71,6 +104,7 @@ export async function GET(req: NextRequest) {
       <p style="font-size:11px;color:#a1a1aa">You're receiving this because you subscribed at ${SITE}. <a href="${SITE}/challenge" style="color:#a1a1aa">Unsubscribe</a> by replying to this email.</p>
     </div>`;
   for (const s of subs.slice(0, 500)) {
+    if (outbox.length >= budget) break;
     outbox.push({ to: [s.email], subject: `Today's AML alert — ${day}`, html: digestHtml });
   }
 
@@ -88,7 +122,7 @@ export async function GET(req: NextRequest) {
 
     if (ageDays >= 3 && ageDays < 4) {
       const f = `drip:d3:${h}`;
-      if ((await getStat(f)) === 0) {
+      if ((await getStat(f)) === 0 && outbox.length < budget) {
         dripFlags.push(f);
         outbox.push({
           to: [s.email],
@@ -124,7 +158,7 @@ export async function GET(req: NextRequest) {
             promoCode = created[0]?.code ?? null;
           }
         }
-        if (promoCode) {
+        if (promoCode && outbox.length < budget) {
           dripFlags.push(f);
           outbox.push({
             to: [s.email],
@@ -173,9 +207,10 @@ export async function GET(req: NextRequest) {
     sent += chunk.length;
   }
 
+  await addStat(emailDayKey, sent);
   await bumpStat(flag);
   for (const f of dripFlags) await bumpStat(f);
-  return NextResponse.json({ ok: true, day, sent });
+  return NextResponse.json({ ok: true, day, sent, pushSent });
 }
 
 function escapeHtml(s: string): string {

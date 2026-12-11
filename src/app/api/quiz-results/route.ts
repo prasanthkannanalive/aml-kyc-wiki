@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getQuizStats, recordQuizStats } from "@/lib/db";
+import { getQuizStats, hitRateLimit, recordQuizStats } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
+    const rl = await hitRateLimit(`quizresults:${ip}`, 60, 60);
+    if (!rl.allowed) {
+      return NextResponse.json({ ok: false }, { status: 429 });
+    }
     const { items } = await req.json();
     if (!Array.isArray(items) || items.length === 0 || items.length > 500) {
       return NextResponse.json({ ok: false }, { status: 400 });

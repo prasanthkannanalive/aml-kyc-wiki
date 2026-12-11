@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import type { SprintQuestion } from "@/lib/sprint";
 import { SPRINT_MINUTES } from "@/lib/sprint";
+import ShareButtons from "@/components/ShareButtons";
 
 interface BoardEntry {
   key: string;
@@ -44,6 +45,7 @@ export default function SprintRun({
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
+  const [picks, setPicks] = useState<string[]>([]);
   const [phase, setPhase] = useState<"play" | "submit" | "done">("play");
   const [name, setName] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -108,6 +110,7 @@ export default function SprintRun({
     setPicked(oi);
     const nr = [...results, correct];
     setResults(nr);
+    setPicks((p) => [...p, q.options[oi]]);
     advanceTimer.current = setTimeout(() => {
       setPicked(null);
       if (idx + 1 >= total) {
@@ -135,7 +138,7 @@ export default function SprintRun({
         body: JSON.stringify({
           day: weekKey,
           name: trimmed || "Player",
-          score,
+          answers: picks,
           key: myKey,
         }),
       });
@@ -285,12 +288,19 @@ export default function SprintRun({
             <p className="mt-1 font-mono text-[11px] text-faint">
               {fmtTime(elapsed)} · {weekKey.replace("sprint-", "Week ")}
             </p>
-            <button
-              onClick={copyShare}
-              className="mt-3 rounded-lg border border-emerald-400/50 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20"
-            >
-              {copied ? "✓ Copied — paste anywhere" : "Copy share text"}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                onClick={copyShare}
+                className="rounded-lg border border-emerald-400/50 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20"
+              >
+                {copied ? "✓ Copied — paste anywhere" : "Copy share text"}
+              </button>
+              <ShareButtons
+                title={`AML/KYC weekly sprint: ${score}/${total}`}
+                text={`I scored ${score}/${total} on this week's AML/KYC triage sprint`}
+                path="/sprint"
+              />
+            </div>
           </div>
 
           {/* per-question review */}

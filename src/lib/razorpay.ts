@@ -17,6 +17,7 @@ export interface RazorpayOrder {
   amount: number; // paise
   currency: string;
   receipt?: string;
+  status?: string; // created | attempted | paid
   notes?: Record<string, string>;
 }
 

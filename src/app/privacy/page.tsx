@@ -92,7 +92,7 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-ink">Data storage & security</h2>
           <p>
             Account and progress data is stored in a managed Redis database
-            operated by our hosting provider (Vercel/Upstash) with encryption
+            operated by our hosting provider (Netlify/Upstash) with encryption
             in transit and at rest. Passwords are salted and hashed with
             scrypt. Session tokens are HMAC-signed.
           </p>

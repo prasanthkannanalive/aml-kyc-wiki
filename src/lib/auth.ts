@@ -20,15 +20,19 @@ export function verifyPassword(password: string, salt: string, hash: string) {
   return test.length === expected.length && crypto.timingSafeEqual(test, expected);
 }
 
-function sign(userId: string) {
+function sign(payload: string) {
   return crypto
     .createHmac("sha256", SECRET)
-    .update(userId)
+    .update(payload)
     .digest("hex");
 }
 
 export function makeSessionToken(userId: string) {
-  return `${userId}.${sign(userId)}`;
+  // iat is signed into the token so sessions actually expire server-side —
+  // the cookie maxAge alone is client-enforced and a copied token would
+  // otherwise work forever.
+  const iat = Date.now().toString(36);
+  return `${userId}.${iat}.${sign(`${userId}.${iat}`)}`;
 }
 
 export async function setSessionCookie(userId: string) {
@@ -51,9 +55,17 @@ export async function getSessionUser(): Promise<User | null> {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (!token) return null;
-  const [userId, sig] = token.split(".");
-  if (!userId || !sig) return null;
-  const expected = sign(userId);
+  const [userId, iat, sig] = token.split(".");
+  if (!userId || !iat || !sig) return null;
+  const issuedAt = parseInt(iat, 36);
+  if (
+    !Number.isFinite(issuedAt) ||
+    issuedAt > Date.now() + 60_000 ||
+    Date.now() - issuedAt > MAX_AGE * 1000
+  ) {
+    return null;
+  }
+  const expected = sign(`${userId}.${iat}`);
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;

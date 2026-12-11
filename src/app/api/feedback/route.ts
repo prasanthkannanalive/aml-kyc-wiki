@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addFeedback } from "@/lib/db";
+import { addFeedback, hitRateLimit } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 // POST { name?, email?, message, page? } — user feedback/suggestions.
@@ -8,6 +8,12 @@ export async function POST(req: NextRequest) {
     const { name, email, message, page } = await req.json();
     if (typeof message !== "string" || !message.trim() || message.length > 4000) {
       return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
+    const rl = await hitRateLimit(`feedback:${ip}`, 10, 3600);
+    if (!rl.allowed) {
+      return NextResponse.json({ ok: false }, { status: 429 });
     }
     const user = await getSessionUser();
     await addFeedback({

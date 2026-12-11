@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
+import PasskeyAuth from "@/components/PasskeyAuth";
 
 const ICONS = {
   user: (
@@ -278,6 +279,7 @@ export default function AuthForm({
           </div>
         </>
       )}
+      <PasskeyAuth />
       {mode === "signup" && (
         <div>
           <label className="mb-1.5 block text-sm text-muted">Display name</label>

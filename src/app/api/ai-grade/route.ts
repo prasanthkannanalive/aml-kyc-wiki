@@ -25,7 +25,7 @@ interface GradeRequest {
 export async function POST(req: NextRequest) {
   try {
     const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
     const rl = await hitRateLimit(`ai-grade:${ip}`, 20, 300);
     if (!rl.allowed) {
       return NextResponse.json({ ok: false }, { status: 429 });

@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getTeams, saveTeams, genTeamCode, type TeamRecord } from "@/lib/db";
+import { getTeams, hitRateLimit, saveTeams, genTeamCode, type TeamRecord } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ ok: false, error: "auth" }, { status: 401 });
+    // Join-by-code is brute-forceable and create spams the teams doc — cap both.
+    const rl = await hitRateLimit(`teams:${user.id}`, 30, 3600);
+    if (!rl.allowed) {
+      return NextResponse.json({ ok: false, error: "rate-limited" }, { status: 429 });
+    }
 
     const {
       action,

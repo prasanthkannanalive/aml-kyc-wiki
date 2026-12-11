@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { ChallengeQuestion } from "@/lib/challenge";
+import ShareButtons from "@/components/ShareButtons";
 
 interface BoardEntry {
   key: string;
@@ -59,6 +60,7 @@ export default function DailyChallenge({
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
+  const [picks, setPicks] = useState<string[]>([]);
   const [phase, setPhase] = useState<"play" | "submit" | "done">("play");
   const [name, setName] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -135,6 +137,7 @@ export default function DailyChallenge({
     setPicked(oi);
     const nr = [...results, correct];
     setResults(nr);
+    setPicks((p) => [...p, q.options[oi]]);
     advanceTimer.current = setTimeout(() => {
       setPicked(null);
       if (idx + 1 >= total) finish(nr);
@@ -159,7 +162,7 @@ export default function DailyChallenge({
         body: JSON.stringify({
           day,
           name: trimmed || "Player",
-          score,
+          answers: picks,
           key: myKey,
         }),
       });
@@ -272,6 +275,15 @@ export default function DailyChallenge({
                 <p className="mt-1 text-xs font-semibold text-amber-300">
                   {streak}-day streak
                 </p>
+              )}
+              {phase === "done" && (
+                <div className="mt-3 flex justify-center">
+                  <ShareButtons
+                    title={`Daily AML challenge: ${score}/${total}`}
+                    text="Today's AML alert disposition run"
+                    path="/challenge"
+                  />
+                </div>
               )}
             </div>
 

@@ -5,7 +5,17 @@ import { setSessionCookie, verifyPassword } from "@/lib/auth";
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "anon";
+    // Per-IP cap in addition to email+IP — distributed guessing across
+    // many accounts still hits this ceiling.
+    const ipRl = await hitRateLimit(`loginip:${ip}`, 60, 600);
+    if (!ipRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts — try again later." },
+        { status: 429 }
+      );
+    }
     const rl = await hitRateLimit(
       `login:${String(email ?? "").toLowerCase()}:${ip}`,
       8,

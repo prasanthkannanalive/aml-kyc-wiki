@@ -1,7 +1,6 @@
-// Netlify scheduled function — replacement for the Vercel cron in
-// vercel.json ("0 2 * * *" → GET /api/cron/digest).
-// It just invokes the Next.js route on the deployed site with the
-// CRON_SECRET bearer token, so all digest/drip logic stays in one place.
+// Netlify scheduled function — runs daily ("0 2 * * *") and invokes
+// GET /api/cron/digest on the deployed site with the CRON_SECRET bearer
+// token, so all digest/drip logic stays in one place.
 // Requires env vars: CRON_SECRET (shared with the site), and either
 // URL (Netlify provides automatically) or NEXT_PUBLIC_SITE_URL.
 
@@ -17,7 +16,7 @@ async function handler() {
   const base =
     process.env.URL ??
     process.env.NEXT_PUBLIC_SITE_URL ??
-    "https://aml-kyc-wiki.vercel.app";
+    "https://amlkyc.wiki";
   const secret = process.env.CRON_SECRET;
 
   const res = await fetch(`${base}/api/cron/digest`, {

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { listChapters } from "./chapters";
@@ -10,7 +11,7 @@ const dataDir = path.join(process.cwd(), "data");
 /* When UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set we   */
 /* use Upstash Redis (serverless-safe). Otherwise we fall back to the  */
 /* local JSON files under data/ — fine for development and reads of    */
-/* bundled data, but writes do not persist on Vercel without Redis.    */
+/* bundled data, but writes do not persist on serverless without Redis.*/
 /* ------------------------------------------------------------------ */
 
 const KV_URL = process.env.UPSTASH_REDIS_REST_URL;
@@ -76,6 +77,8 @@ const K = {
   subscribers: "aml:subscribers", // JSON doc: SubscriberRecord[]
   rzpPlans: "aml:rzp-plans", // JSON doc: Record<period, planId>
   siteFlags: "aml:site-flags", // JSON doc: SiteFlags
+  pushsubs: "aml:pushsubs", // JSON doc: PushSubscriptionRecord[]
+  webauthn: "aml:webauthn", // JSON doc: WebauthnCredential[]
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -133,6 +136,18 @@ export async function getAllStats(): Promise<StatsStore> {
     return out;
   }
   return readJson<StatsStore>("stats.json", {});
+}
+
+/** Increment a stat by n (for batch counters like daily email sends). */
+export async function addStat(key: string, n: number): Promise<number> {
+  if (kvEnabled()) {
+    const v = await kvPost<number>(["HINCRBY", K.stats, key, String(n)]);
+    return v ?? n;
+  }
+  const stats = readJson<StatsStore>("stats.json", {});
+  stats[key] = (stats[key] ?? 0) + n;
+  writeJson("stats.json", stats);
+  return stats[key];
 }
 
 /* ----------------------------- users ------------------------------- */
@@ -544,10 +559,10 @@ export async function consumeProCode(code: string): Promise<boolean> {
   const c = code.trim().toUpperCase();
   if (!/^PRO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) return false;
   if (kvEnabled()) {
-    const member = await kvPost<number>(["SISMEMBER", K.procodes, c]);
-    if (!member) return false;
-    await kvPost(["SREM", K.procodes, c]);
-    return true;
+    // SREM is atomic — returns the count removed, so concurrent redeems
+    // can't both succeed (SISMEMBER+SREM would race).
+    const removed = await kvPost<number>(["SREM", K.procodes, c]);
+    return (removed ?? 0) > 0;
   }
   const codes = readJson<string[]>("procodes.json", []);
   const i = codes.indexOf(c);
@@ -588,7 +603,7 @@ const TEAM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export function genTeamCode(): string {
   let s = "";
   for (let i = 0; i < 6; i++)
-    s += TEAM_CODE_ALPHABET[Math.floor(Math.random() * TEAM_CODE_ALPHABET.length)];
+    s += TEAM_CODE_ALPHABET[crypto.randomInt(TEAM_CODE_ALPHABET.length)];
   return s;
 }
 
@@ -1241,4 +1256,158 @@ export async function addSubscriber(
     writeJson("subscribers.json", list.slice(-2000));
   }
   return "added";
+}
+
+/* ------------------------- push subscriptions ---------------------- */
+
+export interface PushSubscriptionRecord {
+  userId: string;
+  endpoint: string;
+  keys?: { p256dh?: string; auth?: string };
+  ts: string;
+}
+
+const PUSH_CAP = 5000;
+
+export async function getPushSubscriptions(): Promise<PushSubscriptionRecord[]> {
+  let list: PushSubscriptionRecord[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.pushsubs);
+    try {
+      list = raw ? (JSON.parse(raw) as PushSubscriptionRecord[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<PushSubscriptionRecord[]>("pushsubs.json", []);
+  }
+  return list;
+}
+
+/** Upsert by endpoint — one record per browser subscription. */
+export async function savePushSubscription(
+  userId: string,
+  sub: { endpoint: string; keys?: { p256dh?: string; auth?: string } }
+): Promise<void> {
+  const list = await getPushSubscriptions();
+  const i = list.findIndex((s) => s.endpoint === sub.endpoint);
+  const rec: PushSubscriptionRecord = {
+    userId,
+    endpoint: sub.endpoint,
+    keys: sub.keys,
+    ts: new Date().toISOString(),
+  };
+  if (i >= 0) list[i] = rec;
+  else list.push(rec);
+  const trimmed = list.slice(-PUSH_CAP);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.pushsubs], JSON.stringify(trimmed));
+  } else {
+    writeJson("pushsubs.json", trimmed);
+  }
+}
+
+export async function removePushSubscription(endpoint: string): Promise<void> {
+  const list = await getPushSubscriptions();
+  const next = list.filter((s) => s.endpoint !== endpoint);
+  if (next.length === list.length) return;
+  if (kvEnabled()) {
+    await kvPost(["SET", K.pushsubs], JSON.stringify(next));
+  } else {
+    writeJson("pushsubs.json", next);
+  }
+}
+
+/** Remove subscribers by email (bounce/complaint hygiene from webhooks). */
+export async function removeSubscribers(emails: string[]): Promise<number> {
+  const drop = new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean));
+  if (drop.size === 0) return 0;
+  const list = await getSubscribers();
+  const next = list.filter((s) => !drop.has(s.email));
+  const removed = list.length - next.length;
+  if (removed === 0) return 0;
+  if (kvEnabled()) {
+    await kvPost(["SET", K.subscribers], JSON.stringify(next.slice(-2000)));
+  } else {
+    writeJson("subscribers.json", next.slice(-2000));
+  }
+  return removed;
+}
+
+/* ----------------------------- passkeys ---------------------------- */
+
+export interface WebauthnCredential {
+  userId: string;
+  /** base64url credential ID */
+  id: string;
+  /** base64url COSE public key */
+  publicKey: string;
+  counter: number;
+  transports?: string[];
+  deviceType?: string;
+  backedUp?: boolean;
+  createdAt: string;
+}
+
+const WEBAUTHN_CAP = 2000;
+
+async function readWebauthn(): Promise<WebauthnCredential[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.webauthn);
+    try {
+      return raw ? (JSON.parse(raw) as WebauthnCredential[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<WebauthnCredential[]>("webauthn.json", []);
+}
+
+async function writeWebauthn(list: WebauthnCredential[]): Promise<void> {
+  const trimmed = list.slice(-WEBAUTHN_CAP);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.webauthn], JSON.stringify(trimmed));
+  } else {
+    writeJson("webauthn.json", trimmed);
+  }
+}
+
+export async function getWebauthnCredentials(
+  userId?: string
+): Promise<WebauthnCredential[]> {
+  const list = await readWebauthn();
+  return userId ? list.filter((c) => c.userId === userId) : list;
+}
+
+export async function getWebauthnCredential(
+  id: string
+): Promise<WebauthnCredential | undefined> {
+  return (await readWebauthn()).find((c) => c.id === id);
+}
+
+/** Upsert by credential id; returns the stored record. */
+export async function addWebauthnCredential(
+  cred: Omit<WebauthnCredential, "createdAt"> & { createdAt?: string }
+): Promise<WebauthnCredential> {
+  const list = await readWebauthn();
+  const rec: WebauthnCredential = {
+    ...cred,
+    createdAt: cred.createdAt ?? new Date().toISOString(),
+  };
+  const i = list.findIndex((c) => c.id === rec.id);
+  if (i >= 0) list[i] = rec;
+  else list.push(rec);
+  await writeWebauthn(list);
+  return rec;
+}
+
+export async function removeWebauthnCredential(
+  userId: string,
+  id: string
+): Promise<boolean> {
+  const list = await readWebauthn();
+  const next = list.filter((c) => !(c.userId === userId && c.id === id));
+  if (next.length === list.length) return false;
+  await writeWebauthn(next);
+  return true;
 }

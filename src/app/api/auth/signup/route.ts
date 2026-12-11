@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, setProUntil, touchLogin } from "@/lib/db";
+import { createUser, getUserByEmail, hitRateLimit, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
+    // Every signup grants a 7-day Pro trial — cap account farming per IP.
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
+    const rl = await hitRateLimit(`signup:${ip}`, 5, 3600);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many signups — try again later." },
+        { status: 429 }
+      );
+    }
     const { email, password, name } = await req.json();
     if (
       typeof email !== "string" ||

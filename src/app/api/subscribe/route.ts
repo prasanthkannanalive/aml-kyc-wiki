@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     // Per-IP cap — this is a public write endpoint, so scripted signups
     // (list bombing / competitor scraping) need a ceiling.
     const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
     const rl = await hitRateLimit(`subscribe:${ip}`, 5, 3600);
     if (!rl.allowed) {
       return NextResponse.json(

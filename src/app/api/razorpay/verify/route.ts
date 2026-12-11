@@ -46,7 +46,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Payment verification failed." }, { status: 400 });
     }
     const sub = await getSubscription(razorpay_subscription_id);
-    if (sub?.notes?.email && sub.notes.email.toLowerCase() !== user.email.toLowerCase()) {
+    // Never grant on a failed fetch — the webhook will activate the plan
+    // once Razorpay confirms state. A valid signature alone isn't enough
+    // if we can't confirm the subscription's status/ownership.
+    if (!sub) {
+      return NextResponse.json(
+        { error: "Could not verify subscription — try again." },
+        { status: 502 }
+      );
+    }
+    if (["halted", "cancelled", "completed", "expired"].includes(sub.status ?? "")) {
+      return NextResponse.json(
+        { error: "Subscription is not active." },
+        { status: 400 }
+      );
+    }
+    if (sub.notes?.email && sub.notes.email.toLowerCase() !== user.email.toLowerCase()) {
+      return NextResponse.json({ error: "Subscription mismatch." }, { status: 403 });
+    }
+    if (sub.notes?.userId && sub.notes.userId !== user.id) {
       return NextResponse.json({ error: "Subscription mismatch." }, { status: 403 });
     }
     const planKey = sub?.notes?.plan ?? "monthly";
@@ -94,7 +112,19 @@ export async function POST(req: Request) {
   }
   // Confirm the order belongs to this user before activating Pro.
   const order = await getOrder(razorpay_order_id);
-  if (order?.notes?.email && order.notes.email.toLowerCase() !== user.email.toLowerCase()) {
+  if (!order) {
+    return NextResponse.json(
+      { error: "Could not verify order — try again." },
+      { status: 502 }
+    );
+  }
+  if (order.status !== "paid") {
+    return NextResponse.json({ error: "Order is not paid." }, { status: 400 });
+  }
+  if (order.notes?.email && order.notes.email.toLowerCase() !== user.email.toLowerCase()) {
+    return NextResponse.json({ error: "Order mismatch." }, { status: 403 });
+  }
+  if (order.notes?.userId && order.notes.userId !== user.id) {
     return NextResponse.json({ error: "Order mismatch." }, { status: 403 });
   }
   const orderPlan = order?.notes?.plan ?? "pro";
