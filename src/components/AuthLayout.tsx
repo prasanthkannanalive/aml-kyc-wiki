@@ -10,6 +10,9 @@ const AUTH_ERRORS: Record<string, string> = {
   logto_missing_params_or_cookie: "Sign-in session expired — please try again.",
   logto_state_mismatch: "Sign-in session expired — please try again.",
   logto_no_email_in_profile: "Your Logto account has no email address on file.",
+  github: "GitHub sign-in didn't complete — please try again or use email.",
+  github_not_configured: "GitHub sign-in isn't configured on this deployment yet.",
+  github_state_mismatch: "Sign-in session expired — please try again.",
 };
 
 export default function AuthLayout({
@@ -28,7 +31,12 @@ export default function AuthLayout({
         (reason?.startsWith("logto_returned_")
           ? "Logto sign-in was cancelled or rejected — please try again."
           : AUTH_ERRORS.logto))
-      : "";
+      : error === "github"
+        ? (AUTH_ERRORS[`github_${reason}`] ??
+          (reason?.startsWith("github_returned_")
+            ? "GitHub sign-in was cancelled or rejected — please try again."
+            : AUTH_ERRORS.github))
+        : "";
   const tab = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -66,6 +74,7 @@ export default function AuthLayout({
             serverError={serverError}
             googleClientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID}
             logtoEnabled={!!(process.env.LOGTO_ENDPOINT && process.env.LOGTO_APP_ID)}
+            githubEnabled={!!process.env.GITHUB_CLIENT_ID}
           />
         </div>
       </div>

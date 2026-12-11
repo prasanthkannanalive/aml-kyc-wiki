@@ -48,6 +48,7 @@ export default function PasskeyAuth() {
       try {
         sessionStorage.setItem("aml-welcome", "1");
       } catch {}
+      window.dispatchEvent(new Event("aml:auth"));
       router.push("/profile");
       router.refresh();
     } catch (e) {

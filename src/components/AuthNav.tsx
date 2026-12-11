@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 
 interface Me {
@@ -36,15 +36,31 @@ const signupIcon = (
 
 export default function AuthNav() {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<Me | null>(null);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  const refreshUser = useCallback(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((d) => setUser(d.user))
+      .catch(() => {})
       .finally(() => setLoaded(true));
   }, []);
+
+  // The header persists across client-side navigations, so re-check on
+  // every route change — a login on /login must reflect immediately.
+  useEffect(() => {
+    refreshUser();
+  }, [pathname, refreshUser]);
+
+  // AuthForm/PasskeyAuth/Google dispatch this right after a successful
+  // sign-in so the nav updates even before the route changes.
+  useEffect(() => {
+    const onAuth = () => refreshUser();
+    window.addEventListener("aml:auth", onAuth);
+    return () => window.removeEventListener("aml:auth", onAuth);
+  }, [refreshUser]);
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
