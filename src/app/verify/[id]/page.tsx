@@ -73,6 +73,19 @@ export default async function VerifyPage({
               Share on LinkedIn — add to Licenses &amp; Certifications
             </a>
           </div>
+
+          <div className="mx-auto mt-8 max-w-md rounded-xl border border-line bg-surface/60 p-4 text-left">
+            <p className="text-xs font-semibold text-ink">
+              Embed this badge on your site or portfolio
+            </p>
+            <p className="mt-1 text-[11px] leading-4 text-muted">
+              Paste this HTML anywhere — it links back to your verified
+              certificate:
+            </p>
+            <code className="mt-2 block overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-[10px] leading-4 text-emerald-300">
+              {`<a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki"}/verify/${cert.id}" target="_blank" rel="noopener"><img src="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki"}/icon.svg" width="16" height="16" alt="AML/KYC Wiki" style="vertical-align:middle"> Verified AML/KYC Wiki certificate</a>`}
+            </code>
+          </div>
         </div>
       ) : (
         <div className="rounded-2xl border border-red-400/30 bg-red-400/5 p-10 text-center">
