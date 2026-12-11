@@ -5,7 +5,13 @@ const base =
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/admin", "/api/", "/login", "/signup", "/profile"],
+      },
+    ],
     sitemap: `${base}/sitemap.xml`,
   };
 }

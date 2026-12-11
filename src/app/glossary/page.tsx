@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { glossary } from "@/lib/content";
+import { termSlug } from "@/lib/glossary-terms";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -50,21 +52,22 @@ export default function GlossaryPage() {
             <h2 className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
               {cat}
             </h2>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {terms.map((t) => (
-                <div
+                <Link
                   key={t.term}
-                  className="rounded-xl border border-line bg-surface/50 p-4"
+                  href={`/glossary/${termSlug(t.term)}`}
+                  className="block rounded-xl border border-line bg-surface/50 p-4 transition-colors hover:border-emerald-400/50"
                 >
-                  <dt className="font-mono text-sm font-semibold text-ink">
+                  <span className="block font-mono text-sm font-semibold text-ink">
                     {t.term}
-                  </dt>
-                  <dd className="mt-1.5 text-sm leading-6 text-muted">
+                  </span>
+                  <span className="mt-1.5 block text-sm leading-6 text-muted">
                     {t.definition}
-                  </dd>
-                </div>
+                  </span>
+                </Link>
               ))}
-            </dl>
+            </div>
           </section>
         ))}
       </div>

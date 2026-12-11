@@ -63,6 +63,47 @@ export default async function CertMockPage({
         certification.
       </p>
 
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: [
+              {
+                "@type": "Question",
+                name: `What is the ${mock.cert} exam format?`,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: `${mock.format}. This practice mock contains ${mock.questions.length} questions.`,
+                },
+              },
+              {
+                "@type": "Question",
+                name: `How much does the ${mock.cert} certification cost?`,
+                acceptedAnswer: { "@type": "Answer", text: mock.fee },
+              },
+              {
+                "@type": "Question",
+                name: `Does this ${mock.cert} mock give explanations?`,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "Yes — every question includes a per-option explanation on review, covering why the correct answer is right and why each distractor is wrong.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "Does completing this mock issue the certification?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "No. This is a practice simulation only — the credential is issued by the certification body after their own examination.",
+                },
+              },
+            ],
+          }),
+        }}
+      />
+
       {gated ? (
         <div className="mt-8 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6 sm:p-8">
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">

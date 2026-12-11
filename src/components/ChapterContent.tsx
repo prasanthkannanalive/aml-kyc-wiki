@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { glossary } from "@/lib/content";
 import { EXTRA_TERMS, type ExtraTerm } from "@/lib/extra-terms";
+import { termSlug } from "@/lib/glossary-terms";
 
 // inline markdown: **bold**, `code`, *italic* + term popovers
 // (glossary terms, acronyms and tough vocabulary — hover for explanation)
@@ -51,20 +53,20 @@ function termNodes(text: string, keyBase: number): React.ReactNode[] {
     if (start > last) nodes.push(text.slice(last, start));
     nodes.push(
       <span key={k++} className="group relative inline">
-        <button
-          type="button"
-          className={`cursor-help border-b border-dotted font-medium underline-offset-2 ${TERM_STYLES[entry.kind]}`}
+        <Link
+          href={`/glossary/${termSlug(entry.term)}`}
+          className={`border-b border-dotted font-medium underline-offset-2 ${TERM_STYLES[entry.kind]}`}
         >
           {m[0]}
-        </button>
+        </Link>
         <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden w-64 -translate-x-1/2 rounded-xl border border-line bg-surface-2 p-3 text-left text-xs font-normal normal-case leading-5 text-body shadow-xl group-hover:block group-focus-within:block">
           <span className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-widest text-faint">
             {TERM_LABELS[entry.kind]}
           </span>
           {entry.def}
-          {entry.kind === "glossary" && (
-            <span className="mt-1.5 block text-[10px] text-muted">Tap glossary for more →</span>
-          )}
+          <span className="mt-1.5 block text-[10px] text-emerald-400">
+            Full definition →
+          </span>
         </span>
       </span>
     );

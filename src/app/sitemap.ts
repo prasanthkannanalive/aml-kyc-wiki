@@ -4,6 +4,7 @@ import { enforcementCases } from "@/lib/cases";
 import { listChapters } from "@/lib/chapters";
 import { disciplines } from "@/lib/disciplines";
 import { news, research } from "@/lib/editorial";
+import { TERM_PAGES } from "@/lib/glossary-terms";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base =
@@ -110,6 +111,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.7,
       });
     }
+  }
+
+  for (const t of TERM_PAGES) {
+    routes.push({
+      url: `${base}/glossary/${t.slug}`,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    });
   }
 
   for (const c of enforcementCases) {
