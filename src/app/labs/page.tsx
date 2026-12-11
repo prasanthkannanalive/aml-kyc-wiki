@@ -76,7 +76,11 @@ export default function LabsPage() {
         <a href="/pipeline-lab" className="text-emerald-400 hover:underline">
           Pipeline Lab
         </a>{" "}
-        reviews fincrime code, and the{" "}
+        reviews fincrime code, the{" "}
+        <a href="/rail-lab" className="text-emerald-400 hover:underline">
+          Rail Spotter
+        </a>{" "}
+        drills rail-aware alert disposition across ACH/RTP/FedNow/cards, and the{" "}
         <a href="/capstone" className="text-emerald-400 hover:underline">
           Capstone Case File
         </a>{" "}

@@ -1077,6 +1077,68 @@ export const courses: Course[] = [
       },
     ],
   },
+  {
+    slug: "us-payment-rails",
+    code: "US Rails · TM Practice",
+    title: "US Payment Rails for Transaction Monitoring Analysts",
+    tagline: "ACH · RTP · FedNow · cards · sponsor banks — the rails your alerts actually move on",
+    provider: "Independent certification prep",
+    description:
+      "A practitioner course on the US payments infrastructure that transaction monitoring actually watches: how ACH/NACHA files are structured and where they break, how RTP and FedNow settle in seconds and why irrevocability changes the fraud equation, how card-network debit flows differ from bank rails, and how the sponsor-bank/BaaS model distributes compliance obligations between program manager and bank partner. Four modules cover the payments stack, rail mechanics that change monitoring behaviour, rail-specific typologies and detection engineering, and the sponsor-bank operating model including examinations and SAR routing. Built for analysts who must translate payment-rail reality into monitoring rules — the ACH return window, the RTP push-payment scam, the FedNow request-for-payment abuse — rather than treating 'transaction monitoring' as a rail-agnostic abstraction.",
+    audience: [
+      "Transaction monitoring analysts at US fintechs and banks",
+      "Compliance officers at BaaS and payments companies",
+      "Analysts preparing for sponsor-bank examinations",
+      "Anyone who has seen an alert and asked 'which rail was this on?'",
+    ],
+    level: "Practitioner",
+    pages: 80,
+    lastReviewed: "December 2026",
+    jurisdictions: ["US", "Global"],
+    reads: 0,
+    completions: 0,
+    outcomes: [
+      "Explain how ACH, RTP, FedNow, wires and card rails differ in settlement, timing and data",
+      "Read NACHA file structure and interpret return codes",
+      "Design monitoring rules that respect rail-specific timing and irrevocability",
+      "Identify rail-specific typologies: push-payment fraud, mule accounts, return abuse",
+      "Operate inside a sponsor-bank model: SAR routing, program obligations and exam readiness",
+    ],
+    modules: [
+      {
+        num: 1,
+        title: "The US Payments Stack",
+        chapters: [
+          { num: "1.1", title: "The US Payments Stack: ACH, Wires, RTP, FedNow and Cards" },
+          { num: "1.2", title: "NACHA File Mechanics: Batches, Entries, Returns and Exceptions" },
+        ],
+      },
+      {
+        num: 2,
+        title: "Real-Time Rails",
+        chapters: [
+          { num: "2.1", title: "RTP: The Clearing House Real-Time Rail" },
+          { num: "2.2", title: "FedNow: Mechanics, Request-for-Payment and ISO 20022" },
+        ],
+      },
+      {
+        num: 3,
+        title: "Rail-Specific Typologies & Detection",
+        chapters: [
+          { num: "3.1", title: "Rail-Specific Typologies: Velocity, Structuring, Push-Payment Fraud and Mules" },
+          { num: "3.2", title: "Detection Engineering: Thresholds, Windows, Backtesting and False-Positive Tuning" },
+        ],
+      },
+      {
+        num: 4,
+        title: "The Sponsor-Bank Operating Model",
+        chapters: [
+          { num: "4.1", title: "The Sponsor-Bank Model: BaaS Programs and Compliance Obligations" },
+          { num: "4.2", title: "Sponsor-Bank Examinations: SAR Routing, Audits, RFIs and Rule Governance" },
+        ],
+      },
+    ],
+  },
 ];
 
 export function getCourse(slug: string) {
