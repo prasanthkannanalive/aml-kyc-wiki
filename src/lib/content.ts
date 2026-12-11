@@ -1015,6 +1015,68 @@ export const courses: Course[] = [
       },
     ],
   },
+  {
+    slug: "data-privacy-ai-horizon",
+    code: "Privacy · AI · Horizon",
+    title: "Data Protection, AI Governance & Horizon Scanning",
+    tagline: "DPDP · GDPR · AI in financial crime · regulatory change — the forward-looking module",
+    provider: "Independent certification prep",
+    description:
+      "The forward-looking half of modern AML: how privacy law constrains what compliance teams may collect, retain and share; how AI and machine learning are reshaping transaction monitoring, alert triage and SAR drafting; and how to run a horizon-scanning function that sees regulatory and typology change before it arrives. Four modules cover personal data in the AML lifecycle and India's DPDP Act 2023, GDPR essentials and the retention-versus-erasure conflict, AI/ML use cases with model risk management and responsible-AI expectations including the EU AI Act, and a practical horizon-scanning methodology for FATF, EU and Indian rulemaking. Written for certification candidates and practitioners who need the Mod-4 layer: data protection law, emerging technology and regulatory foresight.",
+    audience: [
+      "AML/KYC certification candidates (IIBF Mod-4)",
+      "Compliance officers and MLROs",
+      "Data protection officers working with financial-crime teams",
+      "Risk and innovation teams evaluating AI tooling",
+    ],
+    level: "Practitioner",
+    pages: 85,
+    lastReviewed: "December 2026",
+    jurisdictions: ["India", "EU", "UK", "US", "Global"],
+    reads: 0,
+    completions: 0,
+    outcomes: [
+      "Identify the personal data AML processes collect and the lawful basis for each",
+      "Apply DPDP Act 2023 obligations: notice, consent, rights, penalties and the Data Protection Board",
+      "Navigate GDPR essentials and resolve retention-versus-erasure conflicts",
+      "Assess AI/ML use cases in AML against model-risk and responsible-AI expectations",
+      "Run a horizon-scanning process that feeds regulatory change into the compliance programme",
+    ],
+    modules: [
+      {
+        num: 1,
+        title: "Data Protection for AML Practitioners",
+        chapters: [
+          { num: "1.1", title: "What AML Actually Collects: Personal Data in the Financial-Crime Lifecycle" },
+          { num: "1.2", title: "India's DPDP Act 2023: Obligations, Rights and Penalties" },
+        ],
+      },
+      {
+        num: 2,
+        title: "Global Privacy Regimes & Conflicts",
+        chapters: [
+          { num: "2.1", title: "GDPR Essentials for Financial-Crime Teams" },
+          { num: "2.2", title: "Retention vs Erasure: AML Recordkeeping in a Privacy World" },
+        ],
+      },
+      {
+        num: 3,
+        title: "AI & Emerging Technology in Financial Crime",
+        chapters: [
+          { num: "3.1", title: "AI/ML in AML: Use Cases and Model Risk Management" },
+          { num: "3.2", title: "Responsible AI: Bias, Explainability and the EU AI Act" },
+        ],
+      },
+      {
+        num: 4,
+        title: "Horizon Scanning & Regulatory Change",
+        chapters: [
+          { num: "4.1", title: "Horizon Scanning Methodology: Seeing Regulatory Change Coming" },
+          { num: "4.2", title: "The Next Wave: Crypto, DeFi, AI-Enabled Crime and Synthetic Threats" },
+        ],
+      },
+    ],
+  },
 ];
 
 export function getCourse(slug: string) {
