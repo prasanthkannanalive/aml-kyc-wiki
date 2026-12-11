@@ -7,7 +7,7 @@ import { getProgress } from "@/lib/db";
 import { getLang, t, ti } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Training",
+  title: "AML Training — Guided Course Sessions",
   description:
     "Guided AML/KYC training sessions — work through certification courses chapter by chapter with progress tracking.",
 };

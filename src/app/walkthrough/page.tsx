@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Walkthrough from "@/components/Walkthrough";
 
 export const metadata: Metadata = {
-  title: "Site Walkthrough — AML/KYC Wiki",
+  title: "AML/KYC Wiki Walkthrough — Guided Tour of Courses & Labs",
   description:
     "A guided 11-step tour of the AML/KYC Wiki — courses, learning paths, playground simulations, field-craft labs, credentials and reference material.",
 };

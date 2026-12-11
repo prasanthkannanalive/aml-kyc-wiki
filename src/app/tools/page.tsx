@@ -3,7 +3,7 @@ import Tools from "@/components/Tools";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Interactive Tools",
+  title: "AML Tools — Free Compliance Calculators & Labs",
   description:
     "Hands-on AML/KYC tools — CDD risk calculator, UBO ownership threshold calculator and SAR/STR deadline timer.",
 };

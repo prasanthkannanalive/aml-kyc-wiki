@@ -7,7 +7,7 @@ import { getProgress } from "@/lib/db";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Alert Sandbox",
+  title: "Alert Triage Sandbox — AML Alert Disposition Practice",
   description:
     "Hands-on KYC analyst sandbox — mock alerts, onboarding and SAR scenarios with disposition feedback.",
 };

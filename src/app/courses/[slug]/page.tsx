@@ -18,6 +18,7 @@ import {
   moduleQuizPassed,
 } from "@/lib/chapter-quizzes";
 import ProGate from "@/components/ProGate";
+import { practiceLinksFor } from "@/lib/practice-links";
 import CoursePath from "@/components/CoursePath";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
@@ -61,6 +62,7 @@ export default async function CoursePage({
   const liveReads = await getCourseReads(course.slug);
   const liveCompletions = await getCourseCompletions(course.slug);
   const chList = listChapters(course.slug);
+  const practiceLinks = practiceLinksFor(course.slug);
   const readable = new Set(chList.map((c) => c.num));
   const user = await getSessionUser();
   const progress = user ? await getProgress(user.id) : null;
@@ -507,6 +509,25 @@ export default async function CoursePage({
                 </p>
               </Link>
             </div>
+            {practiceLinks.length > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-faint">
+                  Hands-on labs for this course
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {practiceLinks.map((l) => (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      title={l.blurb}
+                      className="rounded-full border border-line bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-emerald-400/50 hover:text-ink"
+                    >
+                      {l.label} →
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Sources & further reading */}

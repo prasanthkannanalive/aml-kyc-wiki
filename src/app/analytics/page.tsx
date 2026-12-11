@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Skill Analytics — AML/KYC Wiki",
   description:
     "Your AML/KYC skill report — course coverage, quiz accuracy by topic, weakest areas, and hands-on practice scores across the TM Console, SQL IDE and simulation tools.",
+  robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
 

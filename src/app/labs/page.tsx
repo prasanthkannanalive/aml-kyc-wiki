@@ -4,9 +4,9 @@ import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Transaction Data Lab — AML/KYC Wiki",
+  title: "AML/KYC Labs — Transaction Monitoring & Alert Practice",
   description:
-    "Build detection rules against a synthetic transaction dataset and see which alerts fire — structuring, velocity, large amounts and layering, live in your browser.",
+    "Hands-on AML labs: tune detection rules on a synthetic ledger, disposition TM alerts, unwrap UBO structures, write SARs and drill payment-rail typologies — all in your browser.",
 };
 
 export default function LabsPage() {

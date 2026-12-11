@@ -3,7 +3,7 @@ import Link from "next/link";
 import { research } from "@/lib/editorial";
 
 export const metadata: Metadata = {
-  title: "Research",
+  title: "AML Research — Typologies, Case Analysis & Frameworks",
   description: "In-depth analysis on AML/KYC frameworks, detection methods and typologies.",
 };
 

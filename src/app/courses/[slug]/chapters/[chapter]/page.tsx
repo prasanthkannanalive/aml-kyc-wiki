@@ -28,6 +28,7 @@ import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
 import GuestNudge from "@/components/GuestNudge";
+import { practiceLinksFor } from "@/lib/practice-links";
 import NotesBox from "@/components/NotesBox";
 import ChapterAudio from "@/components/ChapterAudio";
 import ReadingProgress from "@/components/ReadingProgress";
@@ -79,6 +80,7 @@ export default async function ChapterPage({
   const all = listChapters(slug);
   const idx = all.findIndex((c) => c.num === chapter);
   const prev = idx > 0 ? all[idx - 1] : null;
+  const practiceLinks = practiceLinksFor(course.slug);
   const next = idx < all.length - 1 ? all[idx + 1] : null;
   const mins = estimateMins(body);
   const words = body.split(/\s+/).filter(Boolean).length;
@@ -412,6 +414,30 @@ export default async function ChapterPage({
 
         {!user && (
           <GuestNudge chapterLabel={`${course.code} · Ch ${meta.num}`} />
+        )}
+
+        {practiceLinks.length > 0 && (
+          <div className="mt-8 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Put it into practice
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {practiceLinks.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="group rounded-lg border border-line bg-surface/60 p-3 transition-colors hover:border-emerald-400/40"
+                >
+                  <span className="block text-sm font-semibold text-ink group-hover:text-emerald-300">
+                    {l.label} →
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {l.blurb}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
         )}
 
         <div className="mt-8 rounded-xl border border-line bg-surface/40 p-5 text-sm text-muted">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CopyButton from "@/components/CopyButton";
 
 export const metadata: Metadata = {
-  title: "Templates & Checklists",
+  title: "AML Templates & Checklists — SAR, CDD & Compliance",
   description:
     "Practical AML/KYC job aids — SAR narrative template, CDD and EDD checklists, alert disposition framework and TM tuning checklist.",
 };

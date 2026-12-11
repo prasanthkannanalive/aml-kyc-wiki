@@ -19,8 +19,9 @@ export default function CertMocksPage() {
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
         Full-length mocks built to the real exam specs — question count, time
-        limit, and pass mark — for the three credentials AML/KYC professionals
-        actually sit for, plus a job-readiness mock covering the platforms and
+        limit, and pass mark — for the credentials AML/KYC professionals
+        actually sit for: IIBF, NISM, ACAMS CAMS and the government-sector
+        CGSS, plus a job-readiness mock covering the platforms and
         workflows employers ask about (Actimize, Verafin, Quantexa, Chainalysis,
         SAR/STR support, QA). Every question includes a per-option explanation
         on review. Certification mocks do not issue credentials.

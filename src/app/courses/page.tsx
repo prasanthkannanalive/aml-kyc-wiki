@@ -9,7 +9,7 @@ import { courseReadStats } from "@/lib/coverage";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Courses",
+  title: "AML/KYC Courses — Free Financial Crime Training",
   description:
     "Certification study guides for AML, KYC and financial-crime operations: fraud prevention, sanctions screening, counter-terrorist financing and financial intelligence.",
 };

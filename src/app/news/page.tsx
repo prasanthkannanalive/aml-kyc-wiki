@@ -3,7 +3,7 @@ import Link from "next/link";
 import { news } from "@/lib/editorial";
 
 export const metadata: Metadata = {
-  title: "News",
+  title: "Financial Crime News — AML/KYC Regulatory Updates",
   description: "AML/KYC industry news — regulation, technology, investigations and policy.",
 };
 

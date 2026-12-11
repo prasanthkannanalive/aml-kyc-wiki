@@ -8,7 +8,7 @@ import ViewTracker from "@/components/ViewTracker";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Daily Challenge — AML/KYC Wiki",
+  title: "Daily AML Challenge — Financial Crime Quiz",
   description:
     "One fixed set of five AML scenario questions per day — same for everyone worldwide. Answer, submit your score and climb today's leaderboard.",
 };

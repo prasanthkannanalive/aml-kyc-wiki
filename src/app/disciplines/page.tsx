@@ -3,7 +3,7 @@ import Link from "next/link";
 import { disciplines } from "@/lib/disciplines";
 
 export const metadata: Metadata = {
-  title: "Disciplines",
+  title: "Financial Crime Disciplines — AML Specializations",
   description:
     "Focused guides to the core AML/KYC operating disciplines — CDD/KYB, transaction monitoring, VASP compliance and trade-based money laundering.",
 };

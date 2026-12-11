@@ -8,7 +8,7 @@ import MockInterview from "@/components/MockInterview";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Interview Prep",
+  title: "AML Interview Prep — Compliance Interview Questions",
   description:
     "AML/KYC interview questions and crisp answers — money laundering, KYC/CDD, sanctions screening, reporting and transaction monitoring alerts.",
 };

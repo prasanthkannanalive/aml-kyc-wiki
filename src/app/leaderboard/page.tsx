@@ -9,7 +9,7 @@ import Avatar from "@/components/Avatar";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Leaderboard",
+  title: "AML Learner Leaderboard",
   description:
     "Live rankings across the AML/KYC knowledge base — reads, completions, section visits and practice activity.",
 };
