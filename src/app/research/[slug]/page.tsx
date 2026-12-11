@@ -61,6 +61,17 @@ export default async function ResearchArticlePage({
         <span>{a.date}</span>
         <span>{a.mins} min read</span>
       </div>
+      <p className="mt-3 text-xs text-faint">
+        By the{" "}
+        <Link href="/about" className="text-muted underline decoration-line underline-offset-2 hover:text-ink">
+          AML/KYC Wiki editorial desk
+        </Link>{" "}
+        — reviewed against primary regulatory sources. See our{" "}
+        <Link href="/about#editorial-standards" className="text-muted underline decoration-line underline-offset-2 hover:text-ink">
+          editorial standards
+        </Link>
+        .
+      </p>
       <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
         {a.title}
       </h1>

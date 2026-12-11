@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { courses } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About AML/KYC Wiki — Editorial Standards",
   description:
-    "About the AML/KYC Wiki — a knowledge base built from professional certification study guides.",
+    "About AML/KYC Wiki — who builds the courses and labs, how content is sourced and reviewed, and the editorial standards behind every guide.",
 };
 
 export default function AboutPage() {
@@ -41,6 +41,46 @@ export default function AboutPage() {
           advice.
         </p>
       </div>
+
+      <section id="editorial-standards" className="mt-14 scroll-mt-20">
+        <h2 className="text-2xl font-bold tracking-tight">
+          Editorial standards
+        </h2>
+        <div className="mt-5 space-y-5 leading-8 text-muted">
+          <p>
+            <strong className="text-ink">Who writes this.</strong> Content is
+            produced by the AML/KYC Wiki editorial desk — practitioners and
+            researchers who work in AML, KYC, transaction monitoring and
+            financial-crime compliance, writing for analysts, compliance
+            officers and students entering the field.
+          </p>
+          <p>
+            <strong className="text-ink">How it is sourced.</strong> Courses
+            are built from professional certification study guides and
+            primary regulatory sources — FATF recommendations, FinCEN
+            advisories and form instructions, RBI and FIU-IND directions,
+            EU AML Directives, the UK MLRs and OFAC sanctions programmes.
+            Every course page lists its sources under “Sources &amp; further
+            reading”.
+          </p>
+          <p>
+            <strong className="text-ink">How it stays current.</strong> Each
+            chapter carries a “last reviewed” date. Where rules change
+            quickly — sanctions programmes, reporting thresholds, AI
+            regulation — the text names the regulator or source to verify
+            rather than stating rules as permanent fact.
+          </p>
+          <p>
+            <strong className="text-ink">How we correct errors.</strong> Spot
+            something wrong or out of date? Use the{" "}
+            <a href="/contact" className="text-emerald-400 hover:underline">
+              contact page
+            </a>{" "}
+            — corrections are prioritized and the reviewing date is updated
+            when a chapter is revised.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
