@@ -45,7 +45,25 @@ export default function TermsPage() {
             <li>Do not use the site to provide regulated AML/KYC services — it is a learning resource, not a compliance tool.</li>
             <li>Do not attempt to access other users&apos; accounts or data.</li>
             <li>Do not submit unlawful, harmful or misleading content.</li>
+            <li>
+              In community rooms: do not post other people&apos;s personal
+              data, customer or case information, unlawful content, spam or
+              abusive material. We may remove content and suspend accounts
+              that violate this.
+            </li>
           </ul>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-ink">Trademarks &amp; certifications</h2>
+          <p>
+            IIBF, NISM, ACAMS, CAMS, CGSS and other certification names are
+            trademarks of their respective owners, used here nominatively to
+            describe the exams our practice mocks are modeled on. AML/KYC
+            Wiki is not affiliated with, endorsed by or certified by any of
+            these bodies, and completing a mock exam here does not confer any
+            credential.
+          </p>
         </section>
 
         <section>
@@ -116,6 +134,16 @@ export default function TermsPage() {
             liable for indirect or consequential damages arising from use of
             the content — including reliance on it for compliance decisions.
             Regulatory rules change; always confirm against primary sources.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-ink">Governing law</h2>
+          <p>
+            These terms are governed by the laws of India. Disputes are
+            subject to the exclusive jurisdiction of the courts of India,
+            unless mandatory consumer-protection law in your jurisdiction
+            provides otherwise.
           </p>
         </section>
 

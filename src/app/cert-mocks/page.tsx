@@ -24,7 +24,8 @@ export default function CertMocksPage() {
         CGSS, plus a job-readiness mock covering the platforms and
         workflows employers ask about (Actimize, Verafin, Quantexa, Chainalysis,
         SAR/STR support, QA). Every question includes a per-option explanation
-        on review. Certification mocks do not issue credentials.
+        on review. Certification mocks do not issue credentials — AML/KYC Wiki
+        is not affiliated with IIBF, NISM, ACAMS or any certification body.
       </p>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

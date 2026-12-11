@@ -60,7 +60,8 @@ export default async function CertMockPage({
       </p>
       <p className="mt-1 text-xs text-faint">
         Practice simulation only — completing this mock does not issue the
-        certification.
+        certification. AML/KYC Wiki is not affiliated with the certification
+        body.
       </p>
 
       <script

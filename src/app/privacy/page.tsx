@@ -53,15 +53,46 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-ink">Payment data</h2>
           <p>
             If you purchase a subscription, payment processing is handled
-            securely by a third-party payment provider (e.g. Stripe). We do
-            not store your raw credit-card details, bank credentials or full
-            payment instrument data on our servers — the provider shares only
-            a tokenised customer reference and subscription status needed to
-            manage your plan. See our{" "}
+            securely by Razorpay. We do not store your raw card details, bank
+            credentials or full payment instrument data on our servers —
+            Razorpay shares only the order, payment and subscription
+            references needed to activate and manage your plan. See our{" "}
             <Link href="/terms" className="text-emerald-400 hover:underline">
               Terms of Use
             </Link>{" "}
             for billing, renewal and refund terms.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-ink">Email &amp; notifications</h2>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5">
+            <li>
+              <strong className="text-ink">Email address</strong> — collected
+              at signup and when you subscribe to the daily challenge or
+              learning drip. Used only for service mail (challenge digest,
+              onboarding sequence, billing receipts). You can unsubscribe
+              from marketing/drip mail at any time.
+            </li>
+            <li>
+              <strong className="text-ink">Push tokens</strong> — if you
+              enable browser notifications, we store a push subscription
+              token so we can send practice reminders. Disable anytime from
+              your profile.
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-ink">Community content</h2>
+          <p>
+            Messages you post in the community rooms are visible to other
+            signed-in users. Do not post personal data, customer information
+            or anything unlawful — see the acceptable-use rules in our{" "}
+            <Link href="/terms" className="text-emerald-400 hover:underline">
+              Terms of Use
+            </Link>
+            . We may remove content or suspend accounts that violate them.
           </p>
         </section>
 
@@ -81,10 +112,11 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold text-ink">Cookies</h2>
           <p>
-            We use one essential cookie — a signed session token that keeps you
-            logged in (30 days, httpOnly). No advertising or third-party
-            tracking cookies are set. Language preference uses browser local
-            storage, not cookies.
+            We use essential cookies only — a signed session token that keeps
+            you logged in (30 days, httpOnly), short-lived cookies for
+            sign-in challenges (OAuth state, passkey ceremonies), and the
+            language preference in browser local storage. No advertising or
+            third-party tracking cookies are set.
           </p>
         </section>
 
@@ -95,6 +127,24 @@ export default function PrivacyPage() {
             operated by our hosting provider (Netlify/Upstash) with encryption
             in transit and at rest. Passwords are salted and hashed with
             scrypt. Session tokens are HMAC-signed.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-ink">India DPDP Act 2023</h2>
+          <p>
+            For users in India, this policy operates alongside the Digital
+            Personal Data Protection Act, 2023. We process personal data only
+            for the purposes described above, with your consent or as
+            necessary to provide the service you requested. As a Data
+            Principal you may access, correct or erase your personal data,
+            withdraw consent, and nominate someone to exercise these rights
+            in the event of death or incapacity. Grievance and data-protection
+            requests can be raised via the{" "}
+            <Link href="/contact" className="text-emerald-400 hover:underline">
+              contact page
+            </Link>
+            .
           </p>
         </section>
 
