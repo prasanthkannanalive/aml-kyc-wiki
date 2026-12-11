@@ -140,4 +140,21 @@ export const research: Article[] = [
       "The honest takeaway for compliance teams: mixer detection is a solved problem for *casual* laundering and an arms race for *determined* laundering. Your monitoring should flag mixer exposure automatically, but the analyst's job is context — is this a sanctioned mixer (automatic escalation), a legitimate privacy user (document and monitor), or a false positive from a DeFi contract that resembles mixing?",
     ],
   },
+  {
+    slug: "aml-certifications-compared-iibf-nism-cams-cgss",
+    title: "AML certifications compared: IIBF, NISM, CAMS and CGSS — which one should you sit?",
+    dek: "Four credentials, four different employers, four different exams. A practical breakdown of cost, format, pass marks and which certification actually moves your career.",
+    date: "2026-12-11",
+    tag: "Careers",
+    mins: 14,
+    body: [
+      "The AML/KYC certification market splits cleanly into two worlds: jurisdiction-specific credentials that banks and regulators in a single country recognize, and global credentials that travel with you across borders and employers. Choosing wrong wastes months of study; choosing right is often the difference between a shortlist and a rejection.",
+      "The IIBF Certificate in AML/KYC (India) is the most recognized entry credential for Indian banking and fintech roles. The exam is 120 MCQs in 2 hours with a 60% pass mark, priced around ₹1,100–1,600 — the cheapest serious credential on this list. Its syllabus maps almost exactly to what Indian banks test in interviews: CDD/EDD, STR filing, PEP and UBO rules, and RBI/FIU-IND expectations. If you are targeting Indian financial institutions, start here.",
+      "NISM Series XXIV covers the securities-market side of AML — mutual funds, brokers, portfolio managers and depository participants. At 50 MCQs in one hour with a 50% pass mark, it is the shortest exam here, but the content is narrower and securities-specific. It pairs naturally with the IIBF credential if you want to work in capital markets compliance rather than banking.",
+      "CAMS — the Certified Anti-Money Laundering Specialist from ACAMS — is the global heavyweight. The exam is 120 MCQs over 3.5 hours and requires 75 correct answers; the total cost including membership and materials runs roughly $1,600–2,100. CAMS is the credential international banks, Big Four firms and fintechs name in job descriptions, and it signals that you can operate under FATF-aligned frameworks rather than a single national rulebook. For anyone targeting multinational employers or remote global roles, it is the highest-leverage exam on this list.",
+      "CGSS — the Certified Government Sector Screening Specialist, also from ACAMS — is the specialist credential for PEP, government-official and public-sector entity screening: beneficial ownership in state-owned structures, sanctions exposure for sovereign entities, and source-of-wealth analysis for officials. It is narrower than CAMS but increasingly asked for in correspondent banking, public-sector banking and sanctions-adjacent roles.",
+      "The honest sequencing advice: if you are early-career in India, do the IIBF certificate first — cheap, fast, and directly mapped to Indian employer requirements. Add NISM XXIV if your target is capital markets. If you are aiming at global roles, MNCs or remote compliance work, CAMS is the credential that travels — and CGSS is the differentiator for screening-heavy roles. None of these replace experience, but each one removes a screening filter that would otherwise end your application before a human reads it.",
+      "Whatever you choose, mock exams matter more than the certificate itself. Every credential above has a specific question style, time pressure and distractor pattern — practicing full-length mocks under timed conditions is where pass rates are actually won. Our certification mocks replicate the real formats: the IIBF mock runs 120 questions in 2 hours against a 60% pass mark, the NISM mock mirrors the 50-question one-hour paper, and the CAMS and CGSS mocks follow the ACAMS section structure with per-option explanations on review.",
+    ],
+  },
 ];
