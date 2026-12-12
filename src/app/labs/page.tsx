@@ -74,6 +74,12 @@ export default function LabsPage() {
         </a>{" "}
         dispositions fuzzy list hits — true match vs namesake vs
         needs-verification — the{" "}
+        <a href="/fraud-lab" className="text-emerald-400 hover:underline">
+          Fraud Lab
+        </a>{" "}
+        dispositions fraud-ops alerts — APP scams, account takeover, carding
+        and mules — where the question flips from "dirty money" to "is the
+        customer the fraud or the victim," and the{" "}
         <a href="/rfi-lab" className="text-emerald-400 hover:underline">
           RFI Lab
         </a>{" "}
