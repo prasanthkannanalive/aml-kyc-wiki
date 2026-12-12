@@ -69,6 +69,11 @@ export default function LabsPage() {
           OSINT Lab
         </a>{" "}
         triages adverse-media hits, the{" "}
+        <a href="/sanctions-lab" className="text-emerald-400 hover:underline">
+          Sanctions Lab
+        </a>{" "}
+        dispositions fuzzy list hits — true match vs namesake vs
+        needs-verification — the{" "}
         <a href="/rfi-lab" className="text-emerald-400 hover:underline">
           RFI Lab
         </a>{" "}
