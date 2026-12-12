@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { enforcementCases, getCase } from "@/lib/cases";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export function generateStaticParams() {
   return enforcementCases.map((c) => ({ slug: c.slug }));
@@ -53,7 +54,7 @@ export default async function CasePage({
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <nav className="text-sm text-muted">
         <Link href="/cases" className="hover:text-ink">Enforcement Cases</Link>

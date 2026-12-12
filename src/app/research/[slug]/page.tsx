@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { research } from "@/lib/editorial";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export function generateStaticParams() {
   return research.map((a) => ({ slug: a.slug }));
@@ -47,7 +48,7 @@ export default async function ResearchArticlePage({
     <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <nav className="text-sm text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>

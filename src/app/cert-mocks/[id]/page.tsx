@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import CertMockRunner from "@/components/CertMockRunner";
 import ProCheckout from "@/components/ProCheckout";
 import MockPassCheckout from "@/components/MockPassCheckout";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export function generateStaticParams() {
   return CERT_MOCKS.map((m) => ({ id: m.id }));
@@ -70,7 +71,7 @@ export default async function CertMockPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: jsonLdScript({
             "@context": "https://schema.org",
             "@type": "FAQPage",
             mainEntity: [

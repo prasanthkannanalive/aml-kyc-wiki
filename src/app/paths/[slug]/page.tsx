@@ -8,6 +8,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 import PathCertificate from "@/components/PathCertificate";
 import ViewTracker from "@/components/ViewTracker";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export function generateStaticParams() {
   return LEARNING_PATHS.map((p) => ({ slug: p.slug }));
@@ -71,7 +72,7 @@ export default async function PathPage({
       <ViewTracker type="search" id={`path-${slug}`} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <nav className="text-sm text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>

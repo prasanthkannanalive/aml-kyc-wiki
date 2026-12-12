@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TERM_PAGES, getTermPage, relatedTerms } from "@/lib/glossary-terms";
 import ViewTracker from "@/components/ViewTracker";
+import { jsonLdScript } from "@/lib/jsonld";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
@@ -68,7 +69,7 @@ export default async function TermPage({
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }}
         />
       ))}
       <ViewTracker type="glossary" id={term.slug} />

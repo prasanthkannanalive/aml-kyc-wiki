@@ -3,6 +3,7 @@ import Link from "next/link";
 import { glossary } from "@/lib/content";
 import { termSlug } from "@/lib/glossary-terms";
 import ViewTracker from "@/components/ViewTracker";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
   title: "AML/KYC Glossary — Compliance Terms Defined",
@@ -37,7 +38,7 @@ export default function GlossaryPage() {
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <ViewTracker type="glossary" id="all" />
       <h1 className="text-3xl font-bold tracking-tight">Glossary</h1>

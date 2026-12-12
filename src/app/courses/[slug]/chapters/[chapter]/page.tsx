@@ -36,6 +36,7 @@ import ReadingModes from "@/components/ReadingModes";
 import type { TocData, TocModule } from "@/components/ReaderBar";
 import TocSidebar from "@/components/TocSidebar";
 import { getLang } from "@/lib/i18n";
+import { jsonLdScript } from "@/lib/jsonld";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
@@ -228,11 +229,11 @@ export default async function ChapterPage({
       <div className="mt-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
       />
       {!locked && <ViewTracker type="chapter" id={`${slug}/${chapter}`} />}
       {!locked && !user && <GuestChapterTracker id={`${slug}/${chapter}`} />}
