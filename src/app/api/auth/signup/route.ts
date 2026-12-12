@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createUser, getUserByEmail, hitRateLimit, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
+import { botCheckError, verifyTurnstile } from "@/lib/botcheck";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +16,18 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
-    const { email, password, name } = await req.json();
+    const body = await req.json();
+    const botErr = botCheckError(body);
+    if (botErr) {
+      return NextResponse.json({ error: botErr }, { status: 400 });
+    }
+    if (!(await verifyTurnstile(body["cf-turnstile-response"], ip))) {
+      return NextResponse.json(
+        { error: "Verification failed — please try again." },
+        { status: 400 }
+      );
+    }
+    const { email, password, name } = body;
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||

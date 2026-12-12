@@ -14,12 +14,12 @@ import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "AML KYC Training, Cert Mocks & Compliance Labs",
+  title: "AML/KYC Wiki — Free AML Training, Cert Mocks & Labs",
   description:
     "Free AML/KYC courses, certification mocks (IIBF, NISM, CAMS, CGSS), transaction-monitoring labs and SAR-writing practice for financial-crime analysts.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "AML KYC Wiki — AML Training, Cert Mocks & Compliance Labs",
+    title: "AML/KYC Wiki — Free AML Training, Cert Mocks & Labs",
     description:
       "Free AML/KYC courses, certification mocks and hands-on financial-crime labs — learn, practice and get hired.",
   },

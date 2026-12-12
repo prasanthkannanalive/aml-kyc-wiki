@@ -99,6 +99,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     "query-input": "required name=search_term_string",
                   },
                 },
+                {
+                  "@type": "SiteNavigationElement",
+                  "@id": `${siteUrl}/#nav`,
+                  name: "Main navigation",
+                  hasPart: [
+                    { "@type": "SiteNavigationElement", name: "Courses", url: `${siteUrl}/courses` },
+                    { "@type": "SiteNavigationElement", name: "Certification tracks", url: `${siteUrl}/paths` },
+                    { "@type": "SiteNavigationElement", name: "Practice labs", url: `${siteUrl}/labs` },
+                    { "@type": "SiteNavigationElement", name: "Cert mocks", url: `${siteUrl}/cert-mocks` },
+                    { "@type": "SiteNavigationElement", name: "Careers", url: `${siteUrl}/careers` },
+                    { "@type": "SiteNavigationElement", name: "Pricing", url: `${siteUrl}/pricing` },
+                  ],
+                },
               ],
             }),
           }}

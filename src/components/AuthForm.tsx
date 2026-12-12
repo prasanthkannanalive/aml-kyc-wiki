@@ -143,6 +143,35 @@ export default function AuthForm({
   const [googleErr, setGoogleErr] = useState("");
   const [showAlt, setShowAlt] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const mountedAt = useRef(Date.now());
+  const honeypotRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const turnstileToken = useRef("");
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+  // Cloudflare Turnstile — renders only when the site key is configured;
+  // the server enforces verification only when TURNSTILE_SECRET is set.
+  useEffect(() => {
+    if (!turnstileSiteKey || !turnstileRef.current || typeof window === "undefined") return;
+    const render = () => {
+      const ts = (window as unknown as { turnstile?: { render: (el: HTMLElement, opts: Record<string, unknown>) => void } }).turnstile;
+      if (!ts || !turnstileRef.current) return;
+      ts.render(turnstileRef.current, {
+        sitekey: turnstileSiteKey,
+        callback: (token: string) => { turnstileToken.current = token; },
+        "expired-callback": () => { turnstileToken.current = ""; },
+      });
+    };
+    if ((window as unknown as { turnstile?: unknown }).turnstile) {
+      render();
+    } else {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = render;
+      document.head.appendChild(s);
+    }
+  }, [turnstileSiteKey]);
 
   useEffect(() => {
     if (!googleClientId || !googleBtnRef.current || typeof window === "undefined") return;
@@ -202,7 +231,14 @@ export default function AuthForm({
       const res = await fetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, name }),
+        body: JSON.stringify({
+          email,
+          password,
+          name,
+          honeypot: honeypotRef.current?.value ?? "",
+          elapsed: Date.now() - mountedAt.current,
+          "cf-turnstile-response": turnstileToken.current,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -353,6 +389,18 @@ export default function AuthForm({
           </button>
         </div>
       </div>
+      {/* honeypot — invisible to humans, bots fill it */}
+      <input
+        ref={honeypotRef}
+        type="text"
+        name="website"
+        defaultValue=""
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
+      {turnstileSiteKey && <div ref={turnstileRef} className="flex justify-center" />}
       {error && (
         <motion.p
           initial={{ opacity: 0, y: -4 }}

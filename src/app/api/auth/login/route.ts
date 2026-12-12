@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserByEmail, hitRateLimit, touchLogin } from "@/lib/db";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
+import { botCheckError, verifyTurnstile } from "@/lib/botcheck";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password } = await req.json();
     const ip =
       req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "anon";
+    const body = await req.json();
+    const botErr = botCheckError(body);
+    if (botErr) {
+      return NextResponse.json({ error: botErr }, { status: 400 });
+    }
+    if (!(await verifyTurnstile(body["cf-turnstile-response"], ip))) {
+      return NextResponse.json(
+        { error: "Verification failed — please try again." },
+        { status: 400 }
+      );
+    }
+    const { email, password } = body;
     // Per-IP cap in addition to email+IP — distributed guessing across
     // many accounts still hits this ceiling.
     const ipRl = await hitRateLimit(`loginip:${ip}`, 60, 600);

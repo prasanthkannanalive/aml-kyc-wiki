@@ -6,6 +6,8 @@ import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 import { careerRoles, certifications, decisionChain } from "@/lib/careers";
+import { JOB_FEED } from "@/lib/job-feed";
+import { jsonLdScript } from "@/lib/jsonld";
 import CareerReadiness from "@/components/CareerReadiness";
 import CareerLadderTabs from "@/components/CareerLadderTabs";
 import CertificationGuide from "@/components/CertificationGuide";
@@ -87,8 +89,49 @@ export default async function CareersPage({
       .filter((e): e is readonly [string, string] => !!e[1])
   );
 
+  const jobPostings = JOB_FEED.map((j) => ({
+    "@type": "JobPosting",
+    title: j.title,
+    description:
+      j.responsibilities.join(" ") +
+      ` Skills screened: ${j.watchFor.join(", ")}.` +
+      ` Source: ${j.source.label} — ${j.source.url}`,
+    url: j.source.url,
+    datePosted: j.postedAt,
+    ...(j.lastDate ? { validThrough: j.lastDate } : {}),
+    employmentType: "FULL_TIME",
+    hiringOrganization: { "@type": "Organization", name: j.company },
+    jobLocation: {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: j.location,
+        addressCountry: "IN",
+      },
+    },
+    ...(j.workMode === "Remote" ? { jobLocationType: "TELECOMMUTE" } : {}),
+    experienceRequirements: {
+      "@type": "OccupationalExperienceRequirements",
+      monthsOfExperience: j.expMin * 12,
+    },
+  }));
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript({
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            itemListElement: jobPostings.map((p, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              item: p,
+            })),
+          }),
+        }}
+      />
       <h1 className="text-3xl font-bold tracking-tight">AML/KYC Careers</h1>
       <p className="mt-3 max-w-3xl text-muted">
         Compliance jobs — from first alert queue to MLRO. Three steps: see what&apos;s
