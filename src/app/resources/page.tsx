@@ -421,7 +421,7 @@ export default function ResourcesPage() {
         {TOOLS.map((tool) => (
           <section
             key={tool.title}
-            className="flex flex-col rounded-2xl border border-line bg-surface/50"
+            className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface/50"
           >
             <div className="flex items-center justify-between border-b border-line/60 px-5 py-3.5">
               <div className="flex items-center gap-2.5">
