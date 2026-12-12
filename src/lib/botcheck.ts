@@ -19,15 +19,13 @@ export function botCheckError(body: {
   if (typeof body.honeypot === "string" && body.honeypot.trim() !== "") {
     return "Unable to process this request.";
   }
-  if (body.elapsed !== undefined) {
-    const elapsed = Number(body.elapsed);
-    if (
-      !Number.isFinite(elapsed) ||
-      elapsed < MIN_ELAPSED_MS ||
-      elapsed > MAX_ELAPSED_MS
-    ) {
-      return "Unable to process this request.";
-    }
+  const elapsed = Number(body.elapsed);
+  if (
+    !Number.isFinite(elapsed) ||
+    elapsed < MIN_ELAPSED_MS ||
+    elapsed > MAX_ELAPSED_MS
+  ) {
+    return "Unable to process this request.";
   }
   return null;
 }
