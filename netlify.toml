@@ -11,14 +11,3 @@
 # and calls /api/cron/digest with CRON_SECRET.
 # It needs CRON_SECRET set in Netlify env vars; URL is provided by
 # Netlify automatically (falls back to NEXT_PUBLIC_SITE_URL).
-
-# Security headers — applied at the CDN edge for every response.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
