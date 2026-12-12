@@ -310,12 +310,12 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
           </p>
           <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
             {live.slice(0, 12).map((j) => (
-              <li key={j.id}>
+              <li key={j.id} className="min-w-0">
                 <a
                   href={j.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-start gap-2.5 rounded-lg border border-line/60 bg-surface/50 px-3 py-2.5 transition-colors hover:border-emerald-400/40"
+                  className="group flex min-w-0 items-start gap-2.5 rounded-lg border border-line/60 bg-surface/50 px-3 py-2.5 transition-colors hover:border-emerald-400/40"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] font-semibold text-ink group-hover:text-emerald-300">

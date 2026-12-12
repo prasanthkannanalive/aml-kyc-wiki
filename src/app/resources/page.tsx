@@ -430,7 +430,11 @@ export default function ResourcesPage() {
                 </span>
                 <h2 className="font-semibold text-ink">{tool.title}</h2>
               </div>
-              <CopyButton text={tool.body} />
+              <CopyButton
+                text={tool.body}
+                label="Copy"
+                className="shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20"
+              />
             </div>
             <pre className="flex-1 overflow-x-auto whitespace-pre-wrap px-5 py-4 font-mono text-xs leading-6 text-muted">
               {tool.body}

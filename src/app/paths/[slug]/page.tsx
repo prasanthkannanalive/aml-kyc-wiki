@@ -162,7 +162,7 @@ export default async function PathPage({
           <h2 className="mt-10 text-xl font-bold tracking-tight">
             {isJurisdiction ? "Regulatory bodies & timing" : "Key bodies & frameworks"}
           </h2>
-          <div className="mt-5 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-5 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -204,7 +204,7 @@ export default async function PathPage({
             Roles below reflect recurring demand on job boards — responsibilities
             are typical of the title in this market.
           </p>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">

@@ -68,7 +68,7 @@ export default function AuthNav() {
     router.refresh();
   };
 
-  if (!loaded) return <div className="h-8 w-20" />;
+  if (!loaded) return <div className="h-8 w-10 sm:w-20" />;
 
   if (user) {
     return (
@@ -81,7 +81,7 @@ export default function AuthNav() {
         </Link>
         <button
           onClick={logout}
-          className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink"
+          className="hidden rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink sm:block"
         >
           Sign out
         </button>

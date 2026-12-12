@@ -75,7 +75,7 @@ export default async function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
           <Logo size={32} />
-          <span className="text-lg font-semibold tracking-tight">
+          <span className="hidden text-lg font-semibold tracking-tight sm:inline">
             AML<span className="text-emerald-400">/</span>KYC Wiki
           </span>
         </Link>
@@ -84,7 +84,7 @@ export default async function Header() {
           <HeaderSearch placeholder={`${L("nav.search")}…`} />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <NavMenu groups={groups} />
           <LanguageSwitcher lang={lang} />
           <ThemeToggle />

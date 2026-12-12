@@ -71,7 +71,7 @@ export default async function TrainingPage() {
 
       {/* guided programme — ordered steps */}
       <h2 className="mt-10 text-xl font-bold tracking-tight">{t(lang, "train.programme")}</h2>
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">

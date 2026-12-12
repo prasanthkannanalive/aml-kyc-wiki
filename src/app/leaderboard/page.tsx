@@ -285,7 +285,7 @@ export default async function LeaderboardPage() {
             chapters ×15) and <span className="text-amber-300">momentum</span>{" "}
             (streak + this week).
           </p>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -353,7 +353,7 @@ export default async function LeaderboardPage() {
             </Link>{" "}
             — lessons, investigation scenarios, resource quests and the capstone.
           </p>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -402,7 +402,7 @@ export default async function LeaderboardPage() {
 
       {/* most read topics */}
       <h2 className="mt-12 text-2xl font-bold tracking-tight">Top Reads</h2>
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -472,7 +472,7 @@ export default async function LeaderboardPage() {
 
       {/* top courses */}
       <h2 className="mt-12 text-2xl font-bold tracking-tight">Top Courses by Engagement</h2>
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -547,7 +547,7 @@ export default async function LeaderboardPage() {
           <h2 className="mt-12 text-2xl font-bold tracking-tight">
             Learner Streaks &amp; This Week
           </h2>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-left text-xs uppercase tracking-wide text-muted">
@@ -603,7 +603,7 @@ export default async function LeaderboardPage() {
           Play today&apos;s run →
         </Link>
       </div>
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
         {challengeBoard.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted">
             No scores yet today —{" "}
