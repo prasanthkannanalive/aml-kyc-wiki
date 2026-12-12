@@ -59,6 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/osint-lab",
     "/sanctions-lab",
     "/fraud-lab",
+    "/chargeback-lab",
     "/rfi-lab",
     "/capstone",
     "/careers",

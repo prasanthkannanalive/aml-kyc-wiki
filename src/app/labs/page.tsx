@@ -79,7 +79,13 @@ export default function LabsPage() {
         </a>{" "}
         dispositions fraud-ops alerts — APP scams, account takeover, carding
         and mules — where the question flips from "dirty money" to "is the
-        customer the fraud or the victim," and the{" "}
+        customer the fraud or the victim," the{" "}
+        <a href="/chargeback-lab" className="text-emerald-400 hover:underline">
+          Chargeback Lab
+        </a>{" "}
+        works the disputes desk — scheme reason codes, representment
+        deadlines and the evidence judgment that wins or concedes a
+        chargeback, the{" "}
         <a href="/rfi-lab" className="text-emerald-400 hover:underline">
           RFI Lab
         </a>{" "}
