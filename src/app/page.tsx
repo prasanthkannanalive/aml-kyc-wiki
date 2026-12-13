@@ -443,6 +443,61 @@ export default async function Home() {
             </Link>
           </div>
 
+          {/* career toolkit — what the site actually does for a job seeker */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                href: "/careers",
+                title: "Live AML/KYC openings",
+                body: "Real reqs refreshed daily — each posting links to the exact chapters that prep for it and the skills it tests.",
+                cta: "Browse roles",
+              },
+              {
+                href: "/job-simulation",
+                title: "Job simulation",
+                body: "Sit the actual analyst workflow — alert queue, investigation notes, SAR draft — scored like a hiring manager would.",
+                cta: "Try a simulation",
+              },
+              {
+                href: "/interview-prep",
+                title: "Interview prep",
+                body: "Role-specific question banks with model answers for KYC analyst, TM analyst, compliance and fintech roles.",
+                cta: "Practice answers",
+              },
+              {
+                href: "/jd-gap",
+                title: "JD gap analyzer",
+                body: "Paste a real job description — see exactly which skills you have, which you're missing, and which chapters close the gap.",
+                cta: "Analyze a JD",
+              },
+              {
+                href: "/resume-check",
+                title: "Resume check",
+                body: "Upload your resume — get it scored against what AML employers actually screen for, with fixes.",
+                cta: "Check my resume",
+              },
+              {
+                href: "/portfolio",
+                title: "Proof-of-work portfolio",
+                body: "Your completed chapters, labs and certs become a public verifiable portfolio page you can link on LinkedIn.",
+                cta: "See mine →",
+              },
+            ].map((t) => (
+              <Link
+                key={t.href}
+                href={t.href}
+                className="group rounded-xl border border-line/70 bg-surface/40 p-4 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/5"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-ink">{t.title}</h3>
+                  <span className="text-emerald-400 transition-transform group-hover:translate-x-0.5">→</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-5 text-muted">{t.body}</p>
+                <p className="mt-2 text-[11px] font-semibold text-emerald-400">{t.cta}</p>
+              </Link>
+            ))}
+          </div>
+
           {/* proof strip — factual, not testimonials */}
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
