@@ -204,6 +204,7 @@ export default async function ProfilePage() {
         count={user.referralCount ?? 0}
         pct={siteFlags.referralPromo?.active ? siteFlags.referralPromo.discountPct : null}
         referred={Boolean(user.referredBy)}
+        endsAt={siteFlags.referralPromo?.endsAt}
       />
 
       {/* SQL for AML/KYC track — rank, XP and streak */}

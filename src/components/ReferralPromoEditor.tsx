@@ -6,10 +6,13 @@ export default function ReferralPromoEditor({
   current,
   referrals,
 }: {
-  current: { active: boolean; discountPct: number } | null;
+  current: { active: boolean; discountPct: number; endsAt?: string } | null;
   referrals: number;
 }) {
   const [pct, setPct] = useState(String(current?.discountPct ?? 50));
+  const [endsAt, setEndsAt] = useState(
+    current?.endsAt ? current.endsAt.slice(0, 10) : ""
+  );
   const [active, setActive] = useState(current?.active ?? false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,6 +28,7 @@ export default function ReferralPromoEditor({
           action: "setReferralPromo",
           active,
           discountPct: Number(pct),
+          endsAt: endsAt || undefined,
         }),
       });
       const d = await r.json();
@@ -36,6 +40,9 @@ export default function ReferralPromoEditor({
     }
   };
 
+  const expired =
+    current?.endsAt && new Date(current.endsAt).getTime() < Date.now();
+
   return (
     <div className="mt-2 rounded-xl border border-line bg-surface-2/60 p-3">
       <label className="flex items-center gap-2 text-xs font-semibold text-body">
@@ -46,6 +53,7 @@ export default function ReferralPromoEditor({
           className="h-3.5 w-3.5 accent-emerald-400"
         />
         Referral promo {active ? "(LIVE — both sides get discount)" : "(off)"}
+        {expired && <span className="text-[10px] font-normal text-red-300">offer window ended</span>}
       </label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <span className="text-[11px] text-muted">Both sides get</span>
@@ -54,7 +62,16 @@ export default function ReferralPromoEditor({
           onChange={(e) => setPct(e.target.value.replace(/\D/g, "").slice(0, 2))}
           className="w-14 rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs text-ink outline-none focus:border-emerald-400/50"
         />
-        <span className="text-[11px] text-muted">% off Pro when a referred friend signs up</span>
+        <span className="text-[11px] text-muted">% off first Pro cycle</span>
+        <label className="flex items-center gap-1.5 text-[11px] text-muted">
+          Ends
+          <input
+            type="date"
+            value={endsAt}
+            onChange={(e) => setEndsAt(e.target.value)}
+            className="rounded-md border border-line bg-surface px-2 py-1 text-xs text-ink outline-none focus:border-emerald-400/50"
+          />
+        </label>
         <button
           onClick={save}
           disabled={busy}
@@ -66,10 +83,10 @@ export default function ReferralPromoEditor({
       </div>
       <p className="mt-2 text-[10px] leading-4 text-faint">
         {referrals} account{referrals === 1 ? "" : "s"} joined via referral so
-        far. Works with ?ref= links, the profile invite card (Telegram /
-        WhatsApp / X share buttons), and email + OAuth signups. The discount
-        applies automatically at checkout — best-of with milestone/founding
-        offers. Self-referrals and existing accounts can&apos;t be attributed.
+        far. Discount applies to the <strong>first billing cycle only</strong>,
+        then reverts to full price automatically. Works with ?ref= links, the
+        profile invite card and email + OAuth signups. Set an end date for a
+        launch-window offer — attribution stops after it.
       </p>
     </div>
   );

@@ -12,11 +12,13 @@ export default function ReferralCard({
   count,
   pct,
   referred,
+  endsAt,
 }: {
   code: string;
   count: number;
   pct: number | null;
   referred: boolean;
+  endsAt?: string;
 }) {
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
@@ -26,6 +28,9 @@ export default function ReferralCard({
   }, []);
 
   const link = origin ? `${origin}/?ref=${code}` : "";
+  const daysLeft = endsAt
+    ? Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 864e5))
+    : null;
   const text = pct
     ? `I'm learning AML/KYC hands-on — interactive labs, daily alerts and certs. Join with my link and we both get ${pct}% off Pro: `
     : "I'm learning AML/KYC hands-on — interactive labs, daily alerts and certs. Join me: ";
@@ -57,6 +62,11 @@ export default function ReferralCard({
           {count} joined
         </span>
       </div>
+      {daysLeft !== null && pct && (
+        <p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-1.5 text-[11px] font-semibold text-amber-200">
+          ⏳ Launch offer{daysLeft === 0 ? " ends today" : daysLeft === 1 ? " ends tomorrow" : ` ends in ${daysLeft} days`} — {pct}% off first cycle for you and every friend who joins
+        </p>
+      )}
       <p className="mt-1.5 text-xs leading-5 text-muted">
         {pct
           ? `Share your link — when a friend signs up and verifies, you both unlock ${pct}% off Pro at checkout. Reward applies automatically.`

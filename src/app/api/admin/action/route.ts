@@ -67,6 +67,7 @@ export async function POST(req: Request) {
     pushTitle?: string;
     pushBody?: string;
     pushUrl?: string;
+    endsAt?: string;
   };
 
   switch (body.action) {
@@ -192,12 +193,17 @@ export async function POST(req: Request) {
 
     case "setReferralPromo": {
       const flags = await getSiteFlags();
+      const endsAt =
+        typeof body.endsAt === "string" && body.endsAt.trim()
+          ? new Date(body.endsAt).toISOString()
+          : undefined;
       await setSiteFlags({
         ...flags,
         referralPromo: body.active
           ? {
               active: true,
               discountPct: Math.min(Math.max(body.discountPct ?? 50, 1), 90),
+              endsAt,
             }
           : null,
       });

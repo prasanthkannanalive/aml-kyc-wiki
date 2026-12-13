@@ -1049,8 +1049,9 @@ export interface SiteFlags {
   announcement?: { text: string; href?: string; active: boolean } | null;
   /** founding-member promo: first `limit` signups get `discountPct`% off */
   foundingPromo?: { active: boolean; limit: number; discountPct: number } | null;
-  /** referral promo: both referrer and referee get `discountPct`% off */
-  referralPromo?: { active: boolean; discountPct: number } | null;
+  /** referral promo: both referrer and referee get `discountPct`% off
+   *  (first billing cycle only); `endsAt` makes it a launch-window offer */
+  referralPromo?: { active: boolean; discountPct: number; endsAt?: string } | null;
 }
 
 const EMPTY_FLAGS: SiteFlags = {
@@ -1152,6 +1153,7 @@ export async function attributeReferral(
   const flags = await getSiteFlags();
   const promo = flags.referralPromo;
   if (!promo?.active || promo.discountPct <= 0) return { ok: false };
+  if (promo.endsAt && Date.parse(promo.endsAt) < Date.now()) return { ok: false };
 
   const [user, referrer] = await Promise.all([
     getUserById(userId),
@@ -1161,10 +1163,23 @@ export async function attributeReferral(
   if (referrer.id === user.id || user.referredBy) return { ok: false };
 
   const pct = promo.discountPct;
+  // First-cycle-only: REF<pct> is a real discount code so checkout applies
+  // the discount to one billing cycle, then clearUserDiscount wipes it.
+  const refCode = `REF${pct}`;
+  if (!(await getDiscountByCode(refCode))) {
+    await addDiscountCodes({
+      count: 1,
+      pct,
+      fixedCode: refCode,
+      firstCycleOnly: true,
+      perUserMax: 1,
+      note: "Referral program — both sides",
+    });
+  }
   const grant = (u: User): Partial<User> => ({
     discountPct: Math.max(u.discountPct ?? 0, pct),
     discountCode:
-      pct >= (u.discountPct ?? 0) ? `REF${pct}` : u.discountCode,
+      pct >= (u.discountPct ?? 0) ? refCode : u.discountCode,
   });
   await patchUser(user.id, { ...grant(user), referredBy: referrer.id });
   await patchUser(referrer.id, {
