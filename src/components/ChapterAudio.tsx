@@ -42,11 +42,16 @@ const fmt = (s: number) =>
         ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`
         : `${Math.round(s)}s`;
 
-export default function ChapterAudio() {
+export default function ChapterAudio({
+  chapter,
+}: {
+  /** explicit chapter for embedded players (e.g. /training) — overrides pathname */
+  chapter?: { slug: string; num: string };
+} = {}) {
   const pathname = usePathname();
   const m = pathname?.match(/^\/courses\/([^/]+)\/chapters\/([^/]+)/);
-  const slug = m?.[1];
-  const num = m?.[2];
+  const slug = chapter?.slug ?? m?.[1];
+  const num = chapter?.num ?? m?.[2];
   const mp3Url = slug && num ? `${AUDIO_BASE}/${slug}__${num}.mp3` : null;
 
   const [engine, setEngine] = useState<Engine>("none");
@@ -136,10 +141,14 @@ export default function ChapterAudio() {
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("ended", onEnded);
 
-    // collect synth blocks anyway (needed if we fall back)
-    const article = document.querySelector("article");
-    if (article) {
-      const blocks = collectBlocks(article as HTMLElement);
+    // collect synth blocks anyway (needed if we fall back) — prefer an
+    // explicit [data-narrate] scope (training player) over the whole article
+    setStatus("idle");
+    setProgress({ done: 0, total: 0 });
+    const root =
+      document.querySelector("[data-narrate]") ?? document.querySelector("article");
+    if (root) {
+      const blocks = collectBlocks(root as HTMLElement);
       blocksRef.current = blocks;
       const words = blocks.join(" ").split(/\s+/).filter(Boolean).length;
       setProgress({ done: 0, total: blocks.length });

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ChapterContent from "./ChapterContent";
+import ChapterAudio from "./ChapterAudio";
 import ModuleExplorer from "./ModuleExplorer";
 import type { Scenario } from "@/lib/scenarios";
 import { t, ti, type Lang } from "@/lib/i18n-dict";
@@ -213,6 +214,8 @@ export default function TrainingPlayer({
         {/* content */}
         <main className="min-w-0 flex-1 overflow-y-auto">
           {current && (
+            <>
+            <ChapterAudio chapter={{ slug: course.slug, num: current.num }} />
             <article className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
               <div className="mb-1 text-xs font-medium uppercase tracking-wider text-emerald-300">
                 {ti(lang, "train.module", { n: current.moduleNum ?? 0 })} · {current.moduleTitle}
@@ -241,7 +244,7 @@ export default function TrainingPlayer({
                   })}
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6" data-narrate>
                 <ChapterContent markdown={current.body} />
               </div>
 
@@ -290,6 +293,7 @@ export default function TrainingPlayer({
                 </button>
               </div>
             </article>
+            </>
           )}
         </main>
       </div>
