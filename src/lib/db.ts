@@ -80,6 +80,7 @@ const K = {
   pushsubs: "aml:pushsubs", // JSON doc: PushSubscriptionRecord[]
   webauthn: "aml:webauthn", // JSON doc: WebauthnCredential[]
   pendingSignup: (token: string) => `aml:pending-signup:${token}`, // JSON doc: PendingSignup (24h TTL)
+  pendingEmail: (email: string) => `aml:pending-email:${email.toLowerCase()}`, // email -> token index
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -358,6 +359,7 @@ export interface PendingSignup {
   name: string;
   salt: string;
   hash: string;
+  code?: string; // 6-digit email verification code
 }
 
 const PENDING_TTL_S = 86400; // 24h to click the verification link
@@ -371,6 +373,13 @@ export async function setPendingSignup(
       "SET",
       K.pendingSignup(token),
       JSON.stringify(data),
+      "EX",
+      String(PENDING_TTL_S),
+    ]);
+    await kvPost([
+      "SET",
+      K.pendingEmail(data.email),
+      token,
       "EX",
       String(PENDING_TTL_S),
     ]);
@@ -401,9 +410,29 @@ export async function getPendingSignup(
   return rest;
 }
 
+export async function getPendingTokenByEmail(
+  email: string
+): Promise<string | null> {
+  if (kvEnabled()) {
+    return kvGet<string>("GET", K.pendingEmail(email));
+  }
+  const all = readJson<Record<string, PendingSignup & { exp: number }>>(
+    "pending-signups.json",
+    {}
+  );
+  const now = Date.now();
+  for (const [t, p] of Object.entries(all)) {
+    if (p.email === email.toLowerCase() && p.exp > now) return t;
+  }
+  return null;
+}
+
 export async function deletePendingSignup(token: string): Promise<void> {
+  // find email first so the index key can be removed too
+  const p = await getPendingSignup(token);
   if (kvEnabled()) {
     await kvPost(["DEL", K.pendingSignup(token)]);
+    if (p) await kvPost(["DEL", K.pendingEmail(p.email)]);
     return;
   }
   const all = readJson<Record<string, PendingSignup & { exp: number }>>(

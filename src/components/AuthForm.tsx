@@ -140,6 +140,8 @@ export default function AuthForm({
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState(serverError ?? "");
   const [pending, setPending] = useState(false);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleErr, setGoogleErr] = useState("");
   const [showAlt, setShowAlt] = useState(false);
@@ -413,10 +415,50 @@ export default function AuthForm({
         >
           <p className="font-semibold">Check your email 📬</p>
           <p className="mt-1 text-xs leading-5 opacity-90">
-            We sent a confirmation link to <span className="font-mono">{email}</span>.
-            Click it within 24 hours to activate your account and start your
-            7-day Pro trial. Can&apos;t find it? Check spam.
+            We sent a 6-digit confirmation code to <span className="font-mono">{email}</span>.
+            Enter it below to activate your account and start your 7-day Pro
+            trial. Can&apos;t find it? Check spam — the code expires in 24 hours.
           </p>
+          <div className="mt-3 flex gap-2">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              className="w-28 rounded-lg border border-emerald-400/40 bg-surface px-3 py-2 text-center font-mono text-lg font-bold tracking-[0.3em] text-ink outline-none focus:border-emerald-400"
+            />
+            <button
+              type="button"
+              disabled={verifying || code.length !== 6}
+              onClick={async () => {
+                setVerifying(true);
+                setError("");
+                try {
+                  const res = await fetch("/api/auth/verify-code", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, code }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setError(data.error ?? "Verification failed.");
+                    return;
+                  }
+                  syncGuestProgress();
+                  try { sessionStorage.setItem("aml-welcome", "1"); } catch {}
+                  window.dispatchEvent(new Event("aml:auth"));
+                  router.push("/profile");
+                  router.refresh();
+                } finally {
+                  setVerifying(false);
+                }
+              }}
+              className="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300 disabled:opacity-50"
+            >
+              {verifying ? "Verifying…" : "Verify"}
+            </button>
+          </div>
         </motion.div>
       )}
       {turnstileSiteKey && <div ref={turnstileRef} className="flex justify-center" />}

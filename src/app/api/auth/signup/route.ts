@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createUser, getUserByEmail, hitRateLimit, setPendingSignup, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
@@ -64,15 +65,16 @@ export async function POST(req: NextRequest) {
         }).catch(() => {});
       } else {
         const token = crypto.randomUUID();
-        await setPendingSignup(token, { email, name: displayName, salt, hash });
+        const code = String(randomInt(100000, 1000000));
+        await setPendingSignup(token, { email: normEmail, name: displayName, salt, hash, code });
         sendEmail({
-          to: email,
+          to: normEmail,
           subject: "Confirm your AML/KYC Wiki account",
           html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
             <h2 style="margin:0 0 12px">Confirm your email</h2>
-            <p>Click below to activate your account and start your 7-day Pro trial — no card needed.</p>
-            <p style="margin:24px 0"><a href="${SITE}/api/auth/verify?token=${token}" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Confirm my account →</a></p>
-            <p style="font-size:12px;color:#888">This link expires in 24 hours. If you didn't sign up, ignore this email — no account will be created.</p>
+            <p>Enter this code on the signup page to activate your account and start your 7-day Pro trial — no card needed.</p>
+            <p style="margin:24px 0;font-size:32px;font-weight:700;letter-spacing:8px;color:#059669">${code}</p>
+            <p style="font-size:12px;color:#888">Or click to confirm instantly: <a href="${SITE}/api/auth/verify?token=${token}">${SITE}/api/auth/verify?token=${token}</a><br/>The code and link expire in 24 hours. If you didn't sign up, ignore this email — no account will be created.</p>
           </div>`,
         }).catch(() => {});
       }
