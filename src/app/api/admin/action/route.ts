@@ -8,13 +8,16 @@ import {
   clearUserPlan,
   deleteDiscountCode,
   deleteUser,
+  getFeedback,
   getSiteFlags,
+  getUsers,
   setFeedbackStatus,
   setSiteFlags,
   getTeams,
   saveTeams,
   setUserPlan,
 } from "@/lib/db";
+import { pushEnabled, sendPush } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +61,12 @@ export async function POST(req: Request) {
     seatLimit?: number;
     limit?: number;
     discountPct?: number;
+    audience?: string;
+    discountPrefix?: string;
+    discountMaxUses?: number;
+    pushTitle?: string;
+    pushBody?: string;
+    pushUrl?: string;
   };
 
   switch (body.action) {
@@ -202,6 +211,66 @@ export async function POST(req: Request) {
       }
       const ok = await deleteDiscountCode(body.code);
       return NextResponse.json({ ok });
+    }
+
+    case "sendPush": {
+      if (!pushEnabled()) {
+        return NextResponse.json(
+          { error: "Push is not configured (VAPID keys missing)." },
+          { status: 400 }
+        );
+      }
+      const t = (body.pushTitle ?? "").trim().slice(0, 80);
+      const b = (body.pushBody ?? "").trim().slice(0, 300);
+      const url = (body.pushUrl ?? "/").trim().slice(0, 200) || "/";
+      if (!t || !b) {
+        return NextResponse.json({ error: "pushTitle + pushBody required" }, { status: 400 });
+      }
+
+      // Resolve audience → set of userIds (undefined = everyone)
+      const audience = body.audience ?? "all";
+      let userIds: Set<string> | undefined;
+      if (audience === "feedback" || audience === "pro" || audience === "free") {
+        const [users, feedback] = await Promise.all([getUsers(), getFeedback()]);
+        if (audience === "feedback") {
+          const emails = new Set(
+            feedback.map((f) => f.email.trim().toLowerCase()).filter(Boolean)
+          );
+          userIds = new Set(
+            users
+              .filter((u) => emails.has(u.email.trim().toLowerCase()))
+              .map((u) => u.id)
+          );
+          for (const f of feedback) if (f.userId) userIds.add(f.userId);
+        } else {
+          userIds = new Set(
+            users.filter((u) => (audience === "pro") === Boolean(u.plan)).map((u) => u.id)
+          );
+        }
+      }
+
+      // Optional launch discount — mint a single code and append it to the body
+      let bodyText = b;
+      let code: string | undefined;
+      if (body.discountPct && body.discountPct > 0) {
+        const created = await addDiscountCodes({
+          count: 1,
+          pct: body.discountPct,
+          prefix: body.discountPrefix || "LAUNCH",
+          maxUses: body.discountMaxUses,
+          perUserMax: 1,
+          firstCycleOnly: true,
+          note: "Admin push broadcast",
+        });
+        code = created[0]?.code;
+        if (code) bodyText = `${b} — code ${code} for ${body.discountPct}% off`;
+      }
+
+      const r = await sendPush(
+        { title: t, body: bodyText.slice(0, 300), url, tag: `admin-${Date.now()}` },
+        { userIds }
+      );
+      return NextResponse.json({ ok: true, ...r, code });
     }
 
     case "setTeamSeats": {

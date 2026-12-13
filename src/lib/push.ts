@@ -35,16 +35,22 @@ export interface PushPayload {
   tag?: string;
 }
 
-/** Send to every stored subscription; prunes dead endpoints (404/410). */
-export async function sendPushToAll(
+/** Send to stored subscriptions; prunes dead endpoints (404/410).
+ *  Pass `userIds` to target specific users' devices only. */
+export async function sendPush(
   payload: PushPayload,
-  limit = 1000
-): Promise<{ sent: number; pruned: number }> {
-  if (!pushEnabled()) return { sent: 0, pruned: 0 };
+  opts: { userIds?: Set<string>; limit?: number } = {}
+): Promise<{ sent: number; pruned: number; recipients: number }> {
+  if (!pushEnabled()) return { sent: 0, pruned: 0, recipients: 0 };
   ensureVapid();
-  const subs = (await getPushSubscriptions())
-    .filter((s) => s.keys?.p256dh && s.keys?.auth)
-    .slice(0, limit);
+  let subs = (await getPushSubscriptions()).filter(
+    (s) => s.keys?.p256dh && s.keys?.auth
+  );
+  if (opts.userIds) {
+    subs = subs.filter((s) => opts.userIds!.has(s.userId));
+  }
+  const recipients = subs.length;
+  subs = subs.slice(0, opts.limit ?? 1000);
   const body = JSON.stringify(payload);
   let sent = 0;
   let pruned = 0;
@@ -69,5 +75,13 @@ export async function sendPushToAll(
       }
     })
   );
-  return { sent, pruned };
+  return { sent, pruned, recipients };
+}
+
+export async function sendPushToAll(
+  payload: PushPayload,
+  limit = 1000
+): Promise<{ sent: number; pruned: number }> {
+  const r = await sendPush(payload, { limit });
+  return { sent: r.sent, pruned: r.pruned };
 }

@@ -12,6 +12,7 @@ import {
   getDiscountCodes,
   getFeedback,
   getProCodes,
+  getPushSubscriptions,
   getRedemptions,
   getSiteFlags,
   getTeams,
@@ -19,6 +20,8 @@ import {
   getUsers,
 } from "@/lib/db";
 import FoundingPromoEditor from "@/components/FoundingPromoEditor";
+import PushBroadcaster from "@/components/PushBroadcaster";
+import { pushEnabled } from "@/lib/push";
 import {
   AnnouncementEditor,
   CourseHideToggles,
@@ -94,7 +97,7 @@ export default async function AdminPage() {
   }
 
   await expireStalePayments();
-  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic, pushSubs] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -107,6 +110,7 @@ export default async function AdminPage() {
       getProCodes(),
       getDiscountCodes(),
       getTrafficStats(30),
+      getPushSubscriptions(),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -124,6 +128,25 @@ export default async function AdminPage() {
     .filter(([k]) => k.startsWith("quiz:"))
     .reduce((s, [, v]) => s + v, 0);
   const newFeedback = feedback.filter((f) => f.status === "new").length;
+
+  // push broadcast reach — subscriptions grouped by audience
+  const feedbackEmails = new Set(
+    feedback.map((f) => f.email.trim().toLowerCase()).filter(Boolean)
+  );
+  const feedbackUserIds = new Set(
+    users
+      .filter((u) => feedbackEmails.has(u.email.trim().toLowerCase()))
+      .map((u) => u.id)
+  );
+  for (const f of feedback) if (f.userId) feedbackUserIds.add(f.userId);
+  const proUserIds = new Set(users.filter((u) => u.plan).map((u) => u.id));
+  const freeUserIds = new Set(users.filter((u) => !u.plan).map((u) => u.id));
+  const pushReach = {
+    all: pushSubs.length,
+    feedback: pushSubs.filter((s) => feedbackUserIds.has(s.userId)).length,
+    pro: pushSubs.filter((s) => proUserIds.has(s.userId)).length,
+    free: pushSubs.filter((s) => freeUserIds.has(s.userId)).length,
+  };
   const totalEvents = Object.values(stats).reduce((s, v) => s + v, 0);
   const activeUsers7d = users.filter(
     // eslint-disable-next-line react-hooks/purity -- server component: evaluated once per request
@@ -631,6 +654,19 @@ export default async function AdminPage() {
               <FeedbackButtons id={f.id} status={f.status} />
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* push broadcast */}
+      <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
+        <h2 className="text-base font-bold text-ink">Push broadcast</h2>
+        <p className="mt-1 text-xs text-muted">
+          Send a web-push notification to subscribed devices — reach feedback
+          senders directly, or broadcast a launch promo to everyone. Attach a
+          discount to mint a code automatically.
+        </p>
+        <div className="mt-3">
+          <PushBroadcaster enabled={pushEnabled()} reach={pushReach} />
         </div>
       </section>
 
