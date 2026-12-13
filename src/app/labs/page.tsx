@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DataLab from "@/components/DataLab";
 import StructuringSpotter from "@/components/StructuringSpotter";
 import SmurfHunter from "@/components/SmurfHunter";
+import SarSprint from "@/components/SarSprint";
 import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
@@ -65,9 +66,10 @@ export default function LabsPage() {
       </div>
 
       {/* Free interactive widgets — no sign-in needed */}
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+      <div className="mt-10 grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <SmurfHunter />
         <StructuringSpotter />
+        <SarSprint />
       </div>
 
       <p className="mt-6 text-xs leading-5 text-faint">
