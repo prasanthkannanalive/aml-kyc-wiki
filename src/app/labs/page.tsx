@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DataLab from "@/components/DataLab";
 import StructuringSpotter from "@/components/StructuringSpotter";
+import SmurfHunter from "@/components/SmurfHunter";
 import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
@@ -63,8 +64,9 @@ export default function LabsPage() {
         </ProGate>
       </div>
 
-      {/* Free interactive widget — no sign-in needed */}
-      <div className="mt-10">
+      {/* Free interactive widgets — no sign-in needed */}
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <SmurfHunter />
         <StructuringSpotter />
       </div>
 
