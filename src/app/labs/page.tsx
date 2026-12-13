@@ -138,6 +138,11 @@ export default function LabsPage() {
           Rail Spotter
         </a>{" "}
         drills rail-aware alert disposition across ACH/RTP/FedNow/cards, the{" "}
+        <a href="/case-files" className="text-emerald-400 hover:underline">
+          Case Files
+        </a>{" "}
+        replays real enforcement scandals — Danske, Westpac, Wirecard, 1MDB — as
+        interactive decisions, the{" "}
         <a href="/goaml-lab" className="text-emerald-400 hover:underline">
           goAML Lab
         </a>{" "}

@@ -28,6 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/disciplines",
     "/playground",
     "/goaml-lab",
+    "/case-files",
     "/cheatsheets",
     "/typologies",
     "/crypto-risk",
