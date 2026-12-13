@@ -12,7 +12,7 @@ const ENGAGED_DELAY_MS = 6_000; // show sooner after a meaningful interaction
 const DEEP_TYPES = new Set(["sandbox", "quiz", "exam", "sim", "arcade", "challenge"]);
 const SKIP_PATHS = ["/login", "/signup", "/profile"];
 
-export default function AuthNudge() {
+export default function AuthNudge({ referralPct = null }: { referralPct?: number | null }) {
   const pathname = usePathname();
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [checked, setChecked] = useState(false);
@@ -153,7 +153,7 @@ export default function AuthNudge() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                    Free account
+                    Free account · 7-day Pro trial
                   </p>
                   <h3 className="mt-1 text-lg font-bold text-ink">
                     Save your progress
@@ -171,20 +171,24 @@ export default function AuthNudge() {
               </div>
               <p className="mt-2 text-sm leading-6 text-muted">
                 You&apos;ve been exploring — create a free account to sync your
-                chapter progress across devices, keep your review streak, earn
-                course badges and unlock the Pro certification mocks.
+                chapter progress across devices, keep your review streak, and
+                start a <strong className="text-ink">7-day Pro trial</strong>{" "}
+                with the SAR writer, job simulations and cert mocks. No card needed.
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-body">
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Progress syncs across devices</li>
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Adaptive review remembers your weak spots</li>
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Course badges &amp; verifiable certificates</li>
+                {referralPct ? (
+                  <li className="flex gap-2"><span className="text-emerald-400">✓</span> Invite friends — you <strong>both</strong> get {referralPct}% off Pro</li>
+                ) : null}
               </ul>
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <Link
                   href="/signup"
                   className="rounded-xl bg-emerald-400 py-2.5 text-center text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
                 >
-                  Sign up with Logto
+                  Create free account
                 </Link>
                 <Link
                   href="/login"

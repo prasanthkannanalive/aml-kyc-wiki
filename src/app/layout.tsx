@@ -8,7 +8,7 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import PageViewBeacon from "@/components/PageViewBeacon";
 import RefCapture from "@/components/RefCapture";
 
-import AuthNudge from "@/components/AuthNudge";
+import AuthNudgeGate from "@/components/AuthNudgeGate";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import ProExpiryBanner from "@/components/ProExpiryBanner";
 import { jsonLdScript } from "@/lib/jsonld";
@@ -132,7 +132,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <div data-chrome="bottom">
           <Footer />
-          <AuthNudge />
+          <AuthNudgeGate />
           <FeedbackWidget />
         </div>
         <ServiceWorkerRegister />
