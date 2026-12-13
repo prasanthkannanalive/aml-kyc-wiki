@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { challengeDay } from "@/lib/challenge";
 import DailyChallenge from "@/components/DailyChallenge";
-import EmbedMode from "@/components/EmbedMode";
+import HideChrome from "@/components/HideChrome";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default function EmbedChallengePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <EmbedMode />
+      <HideChrome />
       <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
         Daily challenge
       </p>

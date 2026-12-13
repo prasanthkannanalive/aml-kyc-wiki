@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ChapterContent from "./ChapterContent";
 import ChapterAudio from "./ChapterAudio";
+import HideChrome from "./HideChrome";
 import ModuleExplorer from "./ModuleExplorer";
 import type { Scenario } from "@/lib/scenarios";
 import { t, ti, type Lang } from "@/lib/i18n-dict";
@@ -121,7 +122,8 @@ export default function TrainingPlayer({
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
+    <div className="flex h-screen flex-col">
+      <HideChrome />
       {/* top bar */}
       <div className="flex items-center gap-3 border-b border-line bg-surface/60 px-4 py-2.5">
         <button
