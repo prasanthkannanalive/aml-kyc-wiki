@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DataLab from "@/components/DataLab";
+import StructuringSpotter from "@/components/StructuringSpotter";
 import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
@@ -42,6 +43,17 @@ export default function LabsPage() {
           Open the case →
         </span>
       </a>
+      <p className="mt-3 text-xs text-faint">
+        Practising offline?{" "}
+        <a
+          href="/downloads/sample-transaction-sheet.xlsx"
+          download
+          className="text-emerald-400 hover:underline"
+        >
+          Download the sample transaction sheet (.xlsx)
+        </a>{" "}
+        — the statement data behind two of the TM Console alerts.
+      </p>
       <div className="mt-8">
         <ProGate
           tool="Transaction Data Lab"
@@ -50,6 +62,12 @@ export default function LabsPage() {
           <DataLab />
         </ProGate>
       </div>
+
+      {/* Free interactive widget — no sign-in needed */}
+      <div className="mt-10">
+        <StructuringSpotter />
+      </div>
+
       <p className="mt-6 text-xs leading-5 text-faint">
         All data is generated client-side — nothing leaves your browser. Rule
         logic mirrors real TM concepts: sliding-window aggregation, threshold

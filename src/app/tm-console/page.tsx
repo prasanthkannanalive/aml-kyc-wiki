@@ -44,7 +44,15 @@ export default function TmConsolePage() {
       <p className="mx-auto mt-3 max-w-[1700px] text-[11px] leading-5 text-slate-600">
         Two alerts are built from a real sample transaction sheet — income-mismatch smurfing
         and cash-intensive layering — so you practise the SAR-vs-CTR decision on actual
-        statement data. Deepen the theory in the{" "}
+        statement data.{" "}
+        <a
+          href="/downloads/sample-transaction-sheet.xlsx"
+          download
+          className="text-emerald-400 hover:underline"
+        >
+          Download the sample sheet (.xlsx) →
+        </a>{" "}
+        Deepen the theory in the{" "}
         <Link href="/courses/kyc-cdd-tm-analyst" className="text-emerald-400 hover:underline">
           KYC/CDD &amp; TM course
         </Link>{" "}
