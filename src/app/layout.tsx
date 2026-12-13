@@ -127,8 +127,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div data-chrome="top">
           <Header />
           <AnnouncementBar />
+          <ProExpiryBanner />
         </div>
-        <ProExpiryBanner />
         <main className="flex-1">{children}</main>
         <div data-chrome="bottom">
           <Footer />

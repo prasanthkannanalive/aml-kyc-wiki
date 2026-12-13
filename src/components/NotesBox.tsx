@@ -20,15 +20,22 @@ export default function NotesBox({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(initial);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  // anchored by right/bottom offsets so it stays put on resize
-  const [pos, setPos] = useState({ right: 16, bottom: 16 });
+  // anchored by right/bottom offsets so it stays put on resize;
+  // bottom clears the fixed chapter nav bar (h-14 = 56px) + gap
+  const [pos, setPos] = useState({ right: 16, bottom: 72 });
   const drag = useRef<{ x: number; y: number; r: number; b: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
       const p = localStorage.getItem(LS_POS);
-      if (p) setPos(JSON.parse(p));
+      if (p) {
+        const saved = JSON.parse(p) as { right?: number; bottom?: number };
+        setPos({
+          right: saved.right ?? 16,
+          bottom: Math.max(saved.bottom ?? 72, 64),
+        });
+      }
       if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
     } catch {}
   }, []);
@@ -39,7 +46,7 @@ export default function NotesBox({
     const h = el?.offsetHeight ?? 280;
     return {
       right: Math.min(Math.max(next.right, -w + 80), window.innerWidth - 80),
-      bottom: Math.min(Math.max(next.bottom, 8), window.innerHeight - 60),
+      bottom: Math.min(Math.max(next.bottom, 64), window.innerHeight - 60),
     };
   }
 
