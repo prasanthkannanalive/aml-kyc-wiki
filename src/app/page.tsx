@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
+import LaunchBanner from "@/components/LaunchBanner";
 import HomeTriage from "@/components/HomeTriage";
 import HeroIntro from "@/components/fx/HeroIntro";
 import HeroPath from "@/components/HeroPath";
@@ -162,6 +163,13 @@ export default async function Home() {
               ⚡ 90-min Quick Start
             </Link>
           </div>
+
+          {/* launch banner — appears automatically while a promo is live */}
+          <LaunchBanner
+            referralPct={flags.referralPromo?.active ? flags.referralPromo.discountPct : null}
+            referralEndsAt={flags.referralPromo?.endsAt}
+            foundingPct={flags.foundingPromo?.active ? flags.foundingPromo.discountPct : null}
+          />
 
           {/* the loop — animated path through the whole product */}
           <HeroPath />
