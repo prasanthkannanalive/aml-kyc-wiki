@@ -79,6 +79,7 @@ const K = {
   siteFlags: "aml:site-flags", // JSON doc: SiteFlags
   pushsubs: "aml:pushsubs", // JSON doc: PushSubscriptionRecord[]
   webauthn: "aml:webauthn", // JSON doc: WebauthnCredential[]
+  pendingSignup: (token: string) => `aml:pending-signup:${token}`, // JSON doc: PendingSignup (24h TTL)
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -348,6 +349,69 @@ export async function setCert(rec: CertRecord): Promise<void> {
   const all = readJson<Record<string, CertRecord>>("certs.json", {});
   all[rec.id] = rec;
   writeJson("certs.json", all);
+}
+
+/* ----------------------- pending signups --------------------------- */
+
+export interface PendingSignup {
+  email: string;
+  name: string;
+  salt: string;
+  hash: string;
+}
+
+const PENDING_TTL_S = 86400; // 24h to click the verification link
+
+export async function setPendingSignup(
+  token: string,
+  data: PendingSignup
+): Promise<void> {
+  if (kvEnabled()) {
+    await kvPost([
+      "SET",
+      K.pendingSignup(token),
+      JSON.stringify(data),
+      "EX",
+      String(PENDING_TTL_S),
+    ]);
+    return;
+  }
+  const all = readJson<Record<string, PendingSignup & { exp: number }>>(
+    "pending-signups.json",
+    {}
+  );
+  all[token] = { ...data, exp: Date.now() + PENDING_TTL_S * 1000 };
+  writeJson("pending-signups.json", all);
+}
+
+export async function getPendingSignup(
+  token: string
+): Promise<PendingSignup | null> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.pendingSignup(token));
+    return raw ? (JSON.parse(raw) as PendingSignup) : null;
+  }
+  const all = readJson<Record<string, PendingSignup & { exp: number }>>(
+    "pending-signups.json",
+    {}
+  );
+  const p = all[token];
+  if (!p || p.exp < Date.now()) return null;
+  const { exp: _exp, ...rest } = p;
+  return rest;
+}
+
+export async function deletePendingSignup(token: string): Promise<void> {
+  if (kvEnabled()) {
+    await kvPost(["DEL", K.pendingSignup(token)]);
+    return;
+  }
+  const all = readJson<Record<string, PendingSignup & { exp: number }>>(
+    "pending-signups.json",
+    {}
+  );
+  delete all[token];
+  writeJson("pending-signups.json", all);
 }
 
 /* ----------------------------- plans ------------------------------- */

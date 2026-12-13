@@ -139,6 +139,7 @@ export default function AuthForm({
   const [name, setName] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState(serverError ?? "");
+  const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleErr, setGoogleErr] = useState("");
   const [showAlt, setShowAlt] = useState(false);
@@ -243,6 +244,10 @@ export default function AuthForm({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Something went wrong.");
+        return;
+      }
+      if (mode === "signup" && data.pending) {
+        setPending(true);
         return;
       }
       if (mode === "signup") {
@@ -400,6 +405,20 @@ export default function AuthForm({
         aria-hidden="true"
         className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
       />
+      {pending && mode === "signup" && (
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-sm text-emerald-200"
+        >
+          <p className="font-semibold">Check your email 📬</p>
+          <p className="mt-1 text-xs leading-5 opacity-90">
+            We sent a confirmation link to <span className="font-mono">{email}</span>.
+            Click it within 24 hours to activate your account and start your
+            7-day Pro trial. Can&apos;t find it? Check spam.
+          </p>
+        </motion.div>
+      )}
       {turnstileSiteKey && <div ref={turnstileRef} className="flex justify-center" />}
       {error && (
         <motion.p
@@ -412,7 +431,7 @@ export default function AuthForm({
       )}
       <motion.button
         type="submit"
-        disabled={loading}
+        disabled={loading || (pending && mode === "signup")}
         whileHover={{ scale: loading ? 1 : 1.015 }}
         whileTap={{ scale: 0.985 }}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-50"

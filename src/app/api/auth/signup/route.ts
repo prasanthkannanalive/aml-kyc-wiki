@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, hitRateLimit, setProUntil, touchLogin } from "@/lib/db";
+import { createUser, getUserByEmail, hitRateLimit, setPendingSignup, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
-import { sendEmail } from "@/lib/email";
+import { emailConfigured, sendEmail } from "@/lib/email";
 import { botCheckError, verifyTurnstile } from "@/lib/botcheck";
 
 export async function POST(req: NextRequest) {
@@ -39,16 +39,55 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    const normEmail = (body.email as string).toLowerCase();
+    const { salt, hash } = hashPassword(password);
+    const displayName =
+      typeof body.name === "string" && body.name.trim()
+        ? body.name.trim()
+        : normEmail.split("@")[0];
+
+    // Email verification flow — identical response whether or not the email
+    // is already registered, so the endpoint can't be used to enumerate
+    // accounts. Falls back to instant signup when RESEND_API_KEY is unset.
+    if (emailConfigured()) {
+      const SITE =
+        process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
+      const existing = await getUserByEmail(normEmail);
+      if (existing) {
+        // Tell the mailbox owner — the HTTP response stays identical.
+        sendEmail({
+          to: email,
+          subject: "Someone tried to create an AML/KYC Wiki account with this email",
+          html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
+            <p>An account already exists for this email address. If this was you, <a href="${SITE}/login">sign in</a> or <a href="${SITE}/login">reset your password</a>. If it wasn't you, you can ignore this email.</p>
+          </div>`,
+        }).catch(() => {});
+      } else {
+        const token = crypto.randomUUID();
+        await setPendingSignup(token, { email, name: displayName, salt, hash });
+        sendEmail({
+          to: email,
+          subject: "Confirm your AML/KYC Wiki account",
+          html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
+            <h2 style="margin:0 0 12px">Confirm your email</h2>
+            <p>Click below to activate your account and start your 7-day Pro trial — no card needed.</p>
+            <p style="margin:24px 0"><a href="${SITE}/api/auth/verify?token=${token}" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Confirm my account →</a></p>
+            <p style="font-size:12px;color:#888">This link expires in 24 hours. If you didn't sign up, ignore this email — no account will be created.</p>
+          </div>`,
+        }).catch(() => {});
+      }
+      return NextResponse.json({ ok: true, pending: true });
+    }
+
     if (await getUserByEmail(email)) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
       );
     }
-    const { salt, hash } = hashPassword(password);
     const user = await createUser({
-      email: email.toLowerCase(),
-      name: typeof name === "string" && name.trim() ? name.trim() : email.split("@")[0],
+      email: normEmail,
+      name: displayName,
       salt,
       hash,
       passwordSet: true,
