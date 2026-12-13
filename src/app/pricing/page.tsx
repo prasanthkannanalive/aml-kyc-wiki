@@ -3,6 +3,7 @@ import Link from "next/link";
 import ViewTracker from "@/components/ViewTracker";
 import ProCheckout from "@/components/ProCheckout";
 import TeamQuote from "@/components/TeamQuote";
+import LaunchBanner from "@/components/LaunchBanner";
 import { getSessionUser } from "@/lib/auth";
 import { getCoveragePct } from "@/lib/coverage";
 import { getSiteFlags, getUserOrdinal, getUsers } from "@/lib/db";
@@ -175,6 +176,15 @@ export default async function PricingPage() {
           </p>
         </div>
       )}
+
+      {/* referral launch offer — founding has its own banner above */}
+      <div className="mx-auto mt-6 max-w-2xl">
+        <LaunchBanner
+          referralPct={flags.referralPromo?.active ? flags.referralPromo.discountPct : null}
+          referralEndsAt={flags.referralPromo?.endsAt}
+          foundingPct={null}
+        />
+      </div>
 
       <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {TIERS.map((t) => (
