@@ -1489,7 +1489,38 @@ export async function getDiscountCodes(): Promise<DiscountCode[]> {
 
 export async function getDiscountByCode(code: string): Promise<DiscountCode | null> {
   const c = code.trim().toUpperCase();
-  return (await getAllDiscounts()).find((d) => d.code === c) ?? null;
+  return (await getAllDiscounts()).find((d) => d.code === c) ?? campaignDiscount(c);
+}
+
+/**
+ * Built-in campaign codes — window-bound, first-cycle-only, no DB row needed.
+ * DB codes take precedence, so an admin can always override one of these.
+ */
+const CAMPAIGN_CODES: Record<
+  string,
+  { pct: number; firstCycleOnly: boolean; expiresAt: string; note: string }
+> = {
+  // Product Hunt launch offer — shown as the PH promo badge.
+  PH50: {
+    pct: 50,
+    firstCycleOnly: true,
+    expiresAt: "2026-12-23T23:59:59.000Z",
+    note: "Product Hunt launch offer",
+  },
+};
+
+function campaignDiscount(code: string): DiscountCode | null {
+  const c = CAMPAIGN_CODES[code.trim().toUpperCase()];
+  if (!c) return null;
+  return {
+    code: code.trim().toUpperCase(),
+    pct: c.pct,
+    uses: 0,
+    firstCycleOnly: c.firstCycleOnly,
+    expiresAt: c.expiresAt,
+    note: c.note,
+    createdAt: c.expiresAt,
+  };
 }
 
 function genDiscountCode(prefix: string): string {
@@ -1543,10 +1574,11 @@ export async function redeemDiscountCode(
   rawCode: string
 ): Promise<{ ok: boolean; pct?: number; error?: string }> {
   const code = rawCode.trim().toUpperCase();
+  const camp = CAMPAIGN_CODES[code] ?? null;
   const list = await getAllDiscounts();
-  const i = list.findIndex((d) => d.code === code);
-  if (i < 0) return { ok: false, error: "Unknown discount code." };
-  const d = list[i];
+  const i = camp ? -1 : list.findIndex((d) => d.code === code);
+  const d = camp ? campaignDiscount(code) : i >= 0 ? list[i] : null;
+  if (!d) return { ok: false, error: "Unknown discount code." };
   if (d.expiresAt && new Date(d.expiresAt).getTime() < Date.now()) {
     return { ok: false, error: "This code has expired." };
   }
@@ -1559,8 +1591,10 @@ export async function redeemDiscountCode(
   if (already >= perUserMax) {
     return { ok: false, error: "You've already redeemed this code." };
   }
-  list[i] = { ...d, uses: d.uses + 1 };
-  await writeDiscounts(list);
+  if (i >= 0) {
+    list[i] = { ...d, uses: d.uses + 1 };
+    await writeDiscounts(list);
+  }
 
   if (user) {
     const updated: User = {
