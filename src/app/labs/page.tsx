@@ -147,7 +147,12 @@ export default function LabsPage() {
           goAML Lab
         </a>{" "}
         has you file a mock STR in the goAML format used by FIU-IND and goAML
-        UAE — scored against an analyst&apos;s rubric — and the{" "}
+        UAE — scored against an analyst&apos;s rubric — the{" "}
+        <a href="/screening-lab" className="text-emerald-400 hover:underline">
+          Screening Lab
+        </a>{" "}
+        runs the four-part workflow — sanctions hits, adverse media, PEPs and
+        hidden ledger patterns — and the{" "}
         <a href="/capstone" className="text-emerald-400 hover:underline">
           Capstone Case File
         </a>{" "}
