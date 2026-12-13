@@ -175,6 +175,10 @@ export interface User {
   passwordSet?: boolean;
   /** discount code -> redemption count on this account */
   redeemedDiscounts?: Record<string, number>;
+  /** user id of the member whose referral link created this account */
+  referredBy?: string;
+  /** how many accounts this member's referral link created */
+  referralCount?: number;
   lastLoginAt?: string;
   loginCount?: number;
   /** newest first, capped at 10 */
@@ -360,6 +364,7 @@ export interface PendingSignup {
   salt: string;
   hash: string;
   code?: string; // 6-digit email verification code
+  ref?: string; // referral code captured at signup
 }
 
 const PENDING_TTL_S = 86400; // 24h to click the verification link
@@ -1044,6 +1049,8 @@ export interface SiteFlags {
   announcement?: { text: string; href?: string; active: boolean } | null;
   /** founding-member promo: first `limit` signups get `discountPct`% off */
   foundingPromo?: { active: boolean; limit: number; discountPct: number } | null;
+  /** referral promo: both referrer and referee get `discountPct`% off */
+  referralPromo?: { active: boolean; discountPct: number } | null;
 }
 
 const EMPTY_FLAGS: SiteFlags = {
@@ -1053,6 +1060,7 @@ const EMPTY_FLAGS: SiteFlags = {
   pinnedReads: [],
   announcement: null,
   foundingPromo: null,
+  referralPromo: null,
 };
 
 export async function getSiteFlags(): Promise<SiteFlags> {
@@ -1074,6 +1082,7 @@ export async function getSiteFlags(): Promise<SiteFlags> {
     pinnedReads: f.pinnedReads ?? [],
     announcement: f.announcement ?? null,
     foundingPromo: f.foundingPromo ?? null,
+    referralPromo: f.referralPromo ?? null,
   };
 }
 
@@ -1092,6 +1101,77 @@ export async function foundingDiscountPct(userId: string): Promise<number> {
   if (!fp?.active || fp.limit <= 0) return 0;
   const ord = await getUserOrdinal(userId);
   return ord > 0 && ord <= fp.limit ? fp.discountPct : 0;
+}
+
+/* --------------------------- referrals ----------------------------- */
+
+/** Stable per-user referral code derived from the account id — no storage
+ *  needed, survives renames, and can't be squatted on. */
+export function referralCodeFor(user: Pick<User, "id">): string {
+  return `REF-${user.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+}
+
+export function normalizeReferralCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const c = raw.trim().toUpperCase();
+  return /^REF-[A-Z0-9]{8}$/.test(c) ? c : null;
+}
+
+async function getUserByReferralCode(code: string): Promise<User | undefined> {
+  const users = await getUsers();
+  return users.find((u) => referralCodeFor(u) === code);
+}
+
+/** Merge a patch into a stored user record (kv + file fallback). */
+async function patchUser(userId: string, patch: Partial<User>): Promise<User | null> {
+  const user = await getUserById(userId);
+  if (!user) return null;
+  const updated = { ...user, ...patch };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.user(userId)], JSON.stringify(updated));
+    return updated;
+  }
+  const users = await getUsers();
+  const i = users.findIndex((u) => u.id === userId);
+  if (i < 0) return null;
+  users[i] = updated;
+  writeJson("users.json", users);
+  return updated;
+}
+
+/** Attribute a new signup to a referrer. When the referral promo is active,
+ *  BOTH sides get `discountPct`% off their next checkout (account-level
+ *  discount, same semantics as the milestone offer). Safe to call with bad
+ *  codes — silently no-ops. */
+export async function attributeReferral(
+  userId: string,
+  rawCode: string | null | undefined
+): Promise<{ ok: boolean; pct?: number }> {
+  const code = normalizeReferralCode(rawCode);
+  if (!code) return { ok: false };
+  const flags = await getSiteFlags();
+  const promo = flags.referralPromo;
+  if (!promo?.active || promo.discountPct <= 0) return { ok: false };
+
+  const [user, referrer] = await Promise.all([
+    getUserById(userId),
+    getUserByReferralCode(code),
+  ]);
+  if (!user || !referrer) return { ok: false };
+  if (referrer.id === user.id || user.referredBy) return { ok: false };
+
+  const pct = promo.discountPct;
+  const grant = (u: User): Partial<User> => ({
+    discountPct: Math.max(u.discountPct ?? 0, pct),
+    discountCode:
+      pct >= (u.discountPct ?? 0) ? `REF${pct}` : u.discountCode,
+  });
+  await patchUser(user.id, { ...grant(user), referredBy: referrer.id });
+  await patchUser(referrer.id, {
+    ...grant(referrer),
+    referralCount: (referrer.referralCount ?? 0) + 1,
+  });
+  return { ok: true, pct };
 }
 
 export async function setSiteFlags(flags: SiteFlags): Promise<void> {

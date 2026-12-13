@@ -20,6 +20,7 @@ import {
   getUsers,
 } from "@/lib/db";
 import FoundingPromoEditor from "@/components/FoundingPromoEditor";
+import ReferralPromoEditor from "@/components/ReferralPromoEditor";
 import PushBroadcaster from "@/components/PushBroadcaster";
 import { pushEnabled } from "@/lib/push";
 import {
@@ -582,6 +583,15 @@ export default async function AdminPage() {
         </h3>
         <div className="mt-2">
           <FoundingPromoEditor current={flags.foundingPromo ?? null} />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Referral promo {flags.referralPromo?.active ? "(LIVE)" : ""}
+        </h3>
+        <div className="mt-2">
+          <ReferralPromoEditor
+            current={flags.referralPromo ?? null}
+            referrals={users.filter((u) => u.referredBy).length}
+          />
         </div>
         <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
           Hidden courses ({flags.hiddenCourses.length})

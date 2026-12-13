@@ -6,6 +6,7 @@ import AnnouncementBar from "@/components/AnnouncementBar";
 import Footer from "@/components/Footer";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import PageViewBeacon from "@/components/PageViewBeacon";
+import RefCapture from "@/components/RefCapture";
 
 import AuthNudge from "@/components/AuthNudge";
 import FeedbackWidget from "@/components/FeedbackWidget";
@@ -136,6 +137,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <ServiceWorkerRegister />
         <PageViewBeacon />
+        <RefCapture />
       </body>
     </html>
   );

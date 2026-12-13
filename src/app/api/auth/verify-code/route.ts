@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  attributeReferral,
   createUser,
   deletePendingSignup,
   getPendingSignup,
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
       });
       userId = user.id;
       await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
+      await attributeReferral(user.id, pending.ref);
       sendEmail({
         to: user.email,
         subject: "Welcome to AML/KYC Wiki — your 7-day Pro trial is live",

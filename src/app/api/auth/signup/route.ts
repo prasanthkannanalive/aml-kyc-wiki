@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createUser, getUserByEmail, hitRateLimit, setPendingSignup, setProUntil, touchLogin } from "@/lib/db";
+import { attributeReferral, createUser, getUserByEmail, hitRateLimit, normalizeReferralCode, setPendingSignup, setProUntil, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { botCheckError, verifyTurnstile } from "@/lib/botcheck";
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const normEmail = (body.email as string).toLowerCase();
+    const ref = normalizeReferralCode(body.ref);
     const { salt, hash } = hashPassword(password);
     const displayName =
       typeof body.name === "string" && body.name.trim()
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
       } else {
         const token = crypto.randomUUID();
         const code = String(randomInt(100000, 1000000));
-        await setPendingSignup(token, { email: normEmail, name: displayName, salt, hash, code });
+        await setPendingSignup(token, { email: normEmail, name: displayName, salt, hash, code, ref: ref ?? undefined });
         sendEmail({
           to: normEmail,
           subject: "Confirm your AML/KYC Wiki account",
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
       hash,
       passwordSet: true,
     });
+    await attributeReferral(user.id, ref);
     // 7-day reverse trial — full Pro, no card; lapses to free automatically
     await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
     await setSessionCookie(user.id);

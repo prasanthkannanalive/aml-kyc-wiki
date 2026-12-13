@@ -145,6 +145,7 @@ export default function AuthForm({
   const [loading, setLoading] = useState(false);
   const [googleErr, setGoogleErr] = useState("");
   const [showAlt, setShowAlt] = useState(false);
+  const [refCode, setRefCode] = useState("");
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const mountedAt = useRef(Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
@@ -226,6 +227,14 @@ export default function AuthForm({
     }
   }, [googleClientId, mode, router]);
 
+  // referral code captured from a ?ref= link (RefCapture stores it)
+  useEffect(() => {
+    try {
+      const c = localStorage.getItem("aml-ref-code");
+      if (c && /^REF-[A-Z0-9]{8}$/i.test(c)) setRefCode(c.toUpperCase());
+    } catch {}
+  }, []);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -238,6 +247,7 @@ export default function AuthForm({
           email,
           password,
           name,
+          ref: mode === "signup" ? refCode || undefined : undefined,
           honeypot: honeypotRef.current?.value ?? "",
           elapsed: Date.now() - mountedAt.current,
           "cf-turnstile-response": turnstileToken.current,
@@ -343,6 +353,12 @@ export default function AuthForm({
         </>
       )}
       <PasskeyAuth />
+      {mode === "signup" && refCode && (
+        <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/5 px-3 py-2 text-[11px] text-emerald-200">
+          🎁 You were invited — you and your friend both get a discount on Pro
+          when you subscribe.
+        </p>
+      )}
       {mode === "signup" && (
         <div>
           <label className="mb-1.5 block text-sm text-muted">Display name</label>

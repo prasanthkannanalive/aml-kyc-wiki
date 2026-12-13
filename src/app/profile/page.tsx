@@ -12,7 +12,8 @@ import PasskeyManager from "@/components/PasskeyManager";
 import Avatar from "@/components/Avatar";
 import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
-import { getProgress, getQuizStats, getSyncMeta, getPayments } from "@/lib/db";
+import { getProgress, getQuizStats, getSiteFlags, getSyncMeta, getPayments, referralCodeFor } from "@/lib/db";
+import ReferralCard from "@/components/ReferralCard";
 import { sqlRank, sqlXpFromProgress, SQL_MAX_XP } from "@/lib/sql-meta";
 import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
@@ -29,6 +30,7 @@ export default async function ProfilePage() {
   const quizStats = await getQuizStats(user.id);
   const syncMeta = await getSyncMeta(user.id);
   const payments = await getPayments(user.id);
+  const siteFlags = await getSiteFlags();
   const serverStats = syncMetaToStats(syncMeta);
   const readKeys = Object.keys(progress);
 
@@ -195,6 +197,14 @@ export default async function ProfilePage() {
           <div className="mt-1 text-xs text-muted">Courses</div>
         </div>
       </div>
+
+      {/* referral invite — both sides earn the promo discount */}
+      <ReferralCard
+        code={referralCodeFor(user)}
+        count={user.referralCount ?? 0}
+        pct={siteFlags.referralPromo?.active ? siteFlags.referralPromo.discountPct : null}
+        referred={Boolean(user.referredBy)}
+      />
 
       {/* SQL for AML/KYC track — rank, XP and streak */}
       <div className="mt-6 rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/10 to-transparent p-5">
