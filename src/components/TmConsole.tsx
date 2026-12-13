@@ -110,6 +110,10 @@ export default function TmConsole() {
     setDispositions(saved.dispositions ?? {});
     setNotes(saved.notes ?? {});
     setSarDrafts(saved.sarDrafts ?? {});
+    // Deep link e.g. /tm-console?alert=TM-7004 opens a specific alert —
+    // used by the featured funnel-account lab entry points.
+    const want = new URLSearchParams(window.location.search).get("alert");
+    if (want && TM_ALERTS.some((a) => a.id === want)) setSelectedId(want);
     setHydrated(true);
   }, []);
 

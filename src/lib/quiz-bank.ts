@@ -4,6 +4,7 @@ import {
 } from "@/lib/chapter-quizzes";
 import { MODULE_QUIZZES } from "@/lib/module-quizzes";
 import { SQL_FINAL, SQL_SECTIONS } from "@/lib/sql-track";
+import { QUICK_START_QUIZ, QUICK_START_QUIZ_KEY } from "@/lib/quick-start";
 import type { ModuleQuizQuestion } from "@/lib/module-quizzes";
 
 // Quiz keys: "<slug>/<chapter-num>" for chapter checks, "<slug>/m<num>" for
@@ -21,6 +22,9 @@ export function resolveQuiz(
       return { questions: qs, passKey: `sqlpass:sql-track/${st[1]}` };
     }
     return null;
+  }
+  if (key === QUICK_START_QUIZ_KEY) {
+    return { questions: QUICK_START_QUIZ, passKey: "passed:quick-start" };
   }
   const chapter = CHAPTER_QUIZZES[key];
   if (chapter) return { questions: chapter, passKey: `quizpass:${key}` };

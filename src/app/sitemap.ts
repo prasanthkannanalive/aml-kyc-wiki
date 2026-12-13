@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes: MetadataRoute.Sitemap = [
     "",
     "/courses",
+    "/quick-start",
     "/paths",
     "/training",
     "/cases",

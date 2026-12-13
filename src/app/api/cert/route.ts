@@ -47,6 +47,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, id, cert: rec });
     }
 
+    if (courseSlug === "quick-start") {
+      if (!progress["passed:quick-start"]) {
+        return NextResponse.json(
+          { ok: false, error: "Pass the Quick Start assessment first." },
+          { status: 403 }
+        );
+      }
+      const id = `AMLK-QCK-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const rec = {
+        id,
+        courseSlug: "quick-start",
+        courseTitle: "AML/KYC Quick Start — Foundations Certificate",
+        code: "QCK-AML",
+        userId: user.id,
+        email: user.email,
+        issuedAt: new Date().toISOString(),
+      };
+      await setCert(rec);
+      return NextResponse.json({ ok: true, id, cert: rec });
+    }
+
     const course = typeof courseSlug === "string" ? getCourse(courseSlug) : null;
     if (!course) return NextResponse.json({ ok: false }, { status: 400 });
 

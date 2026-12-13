@@ -198,6 +198,24 @@ export default function PathsPage() {
         path certificate alongside the per-course credentials.
       </p>
 
+      <Link
+        href="/quick-start"
+        className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-400/10 via-transparent to-transparent p-5 transition-colors hover:border-emerald-400/60"
+      >
+        <div>
+          <p className="text-sm font-bold text-ink">
+            ⚡ Brand new? Try the 90-Minute Quick Start
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Six curated chapters + a 10-question assessment → verifiable
+            foundations certificate. No prerequisites.
+          </p>
+        </div>
+        <span className="shrink-0 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-emerald-950">
+          Start free →
+        </span>
+      </Link>
+
       {renderGroup(
         "Role paths",
         "Job-shaped sequences — pick the one matching the role you're targeting.",

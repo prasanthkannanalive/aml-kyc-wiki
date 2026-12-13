@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getCert } from "@/lib/db";
+import { getCourse } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Verify Certificate — AML/KYC Wiki",
@@ -16,6 +17,24 @@ export default async function VerifyPage({
 }) {
   const { id } = await params;
   const cert = await getCert(id.toUpperCase());
+  const skills = cert
+    ? cert.courseSlug === "quick-start"
+      ? [
+          "AML/CFT risk-based fundamentals",
+          "KYC/CDD & enhanced due diligence",
+          "Structuring & smurfing detection",
+          "Funnel-account alert triage",
+          "SAR/STR narrative fundamentals",
+        ]
+      : cert.courseSlug === "sql-track"
+      ? [
+          "SQL querying for transaction monitoring",
+          "Alert-volume analysis & threshold tuning",
+          "Customer risk profiling",
+          "Financial-crime data exploration",
+        ]
+      : (getCourse(cert.courseSlug)?.outcomes ?? []).slice(0, 5)
+    : [];
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-20">
@@ -47,6 +66,22 @@ export default async function VerifyPage({
               </span>
             </div>
           </div>
+
+          {skills.length > 0 && (
+            <div className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-surface/60 p-4 text-left">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                Skills demonstrated
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {skills.map((s) => (
+                  <li key={s} className="flex items-start gap-2 text-xs leading-5 text-body">
+                    <span className="mt-0.5 text-emerald-400">✓</span>
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 px-4 py-3">
             <span className="text-emerald-400">✓</span>

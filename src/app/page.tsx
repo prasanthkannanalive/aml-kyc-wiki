@@ -155,6 +155,12 @@ export default async function Home() {
             >
               See Pro pricing
             </Link>
+            <Link
+              href="/quick-start"
+              className="hero-anim-cta rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-body transition-colors hover:border-emerald-400/40"
+            >
+              ⚡ 90-min Quick Start
+            </Link>
           </div>
 
           {/* the loop — animated path through the whole product */}

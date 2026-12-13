@@ -24,6 +24,24 @@ export default function LabsPage() {
         transactions fire and why. This is the alert-tuning loop analysts run
         against real TMS data.
       </p>
+      <a
+        href="/tm-console?alert=TM-7004"
+        className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-400/10 via-transparent to-transparent p-5 transition-colors hover:border-emerald-400/60"
+      >
+        <div>
+          <p className="text-sm font-bold text-ink">
+            🧭 Flagship investigation — the money-mule funnel
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Work alert TM-7004 end to end: context tabs, investigation
+            playbook, disposition and an AI-graded SAR narrative — the full
+            analyst workflow in one case.
+          </p>
+        </div>
+        <span className="shrink-0 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-emerald-950">
+          Open the case →
+        </span>
+      </a>
       <div className="mt-8">
         <ProGate
           tool="Transaction Data Lab"
