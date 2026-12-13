@@ -164,6 +164,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    case "setFoundingPromo": {
+      const flags = await getSiteFlags();
+      await setSiteFlags({
+        ...flags,
+        foundingPromo: body.active
+          ? {
+              active: true,
+              limit: Math.min(Math.max(body.limit ?? 100, 1), 10000),
+              discountPct: Math.min(Math.max(body.discountPct ?? 50, 1), 90),
+            }
+          : null,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     case "addDiscountCodes": {
       const count = Math.min(Math.max(body.count ?? 5, 1), 100);
       const codes = await addDiscountCodes({

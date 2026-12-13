@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { createOrder, createPlan, createSubscription, razorpayEnabled } from "@/lib/razorpay";
 import {
+  foundingDiscountPct,
   getDiscountByCode,
   getStoredPlanId,
   storePlanId,
@@ -169,10 +170,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
   try {
-    // Best available discount: 50% milestone vs. account promo code.
+    // Best available discount: milestone vs. account promo vs. founding-member.
     const pct = await getCoveragePct(user.id);
     const milestone = pct >= DISCOUNT_THRESHOLD_PCT ? 50 : 0;
-    const discountPct = Math.max(milestone, user.discountPct ?? 0);
+    const founding = await foundingDiscountPct(user.id);
+    const discountPct = Math.max(milestone, user.discountPct ?? 0, founding);
     const discounted = discountPct > 0;
     const amountInr = discounted ? p.inr * (1 - discountPct / 100) : p.inr;
     const planKey = discounted ? `${p.period}-d${discountPct}` : p.period;

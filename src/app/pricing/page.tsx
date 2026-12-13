@@ -5,6 +5,7 @@ import ProCheckout from "@/components/ProCheckout";
 import TeamQuote from "@/components/TeamQuote";
 import { getSessionUser } from "@/lib/auth";
 import { getCoveragePct } from "@/lib/coverage";
+import { getSiteFlags, getUserOrdinal, getUsers } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Pricing — AML/KYC Wiki",
@@ -134,6 +135,21 @@ export default async function PricingPage() {
   const user = await getSessionUser();
   const coveragePct = user ? await getCoveragePct(user.id) : 0;
   const discountEligible = coveragePct >= 10;
+
+  // founding-member promo banner
+  const flags = await getSiteFlags();
+  const fp = flags.foundingPromo;
+  let founding: { pct: number; spotsLeft: number; isMember: boolean } | null = null;
+  if (fp?.active) {
+    const totalUsers = (await getUsers()).length;
+    const spotsLeft = Math.max(0, fp.limit - totalUsers);
+    const ord = user ? await getUserOrdinal(user.id) : 0;
+    founding = {
+      pct: fp.discountPct,
+      spotsLeft,
+      isMember: ord > 0 && ord <= fp.limit,
+    };
+  }
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
       <div className="text-center">
@@ -145,6 +161,20 @@ export default async function PricingPage() {
         </p>
       </div>
       <ViewTracker type="search" id="pricing" />
+
+      {founding && (
+        <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-300/10 via-transparent to-transparent p-5 text-center">
+          <p className="text-sm font-bold text-ink">
+            🏅 Founding Member offer{founding.isMember ? " — unlocked on your account" : ""}
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            {founding.pct}% off Pro — auto-applied at checkout, no code needed.
+            {founding.spotsLeft > 0
+              ? ` Only ${founding.spotsLeft} of the first ${fp?.limit} spots remain.`
+              : " All founding spots are claimed."}
+          </p>
+        </div>
+      )}
 
       <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {TIERS.map((t) => (

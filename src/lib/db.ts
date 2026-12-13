@@ -1042,6 +1042,8 @@ export interface SiteFlags {
   pinnedReads: string[];
   /** site-wide announcement banner */
   announcement?: { text: string; href?: string; active: boolean } | null;
+  /** founding-member promo: first `limit` signups get `discountPct`% off */
+  foundingPromo?: { active: boolean; limit: number; discountPct: number } | null;
 }
 
 const EMPTY_FLAGS: SiteFlags = {
@@ -1050,6 +1052,7 @@ const EMPTY_FLAGS: SiteFlags = {
   hiddenCourses: [],
   pinnedReads: [],
   announcement: null,
+  foundingPromo: null,
 };
 
 export async function getSiteFlags(): Promise<SiteFlags> {
@@ -1070,7 +1073,25 @@ export async function getSiteFlags(): Promise<SiteFlags> {
     hiddenCourses: f.hiddenCourses ?? [],
     pinnedReads: f.pinnedReads ?? [],
     announcement: f.announcement ?? null,
+    foundingPromo: f.foundingPromo ?? null,
   };
+}
+
+/** 1-based signup ordinal — used for founding-member promos. */
+export async function getUserOrdinal(userId: string): Promise<number> {
+  const users = await getUsers();
+  const sorted = [...users].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return sorted.findIndex((u) => u.id === userId) + 1;
+}
+
+/** Founding-member check: user signed up within the promo's first `limit`
+ *  accounts AND the promo is currently active. */
+export async function foundingDiscountPct(userId: string): Promise<number> {
+  const flags = await getSiteFlags();
+  const fp = flags.foundingPromo;
+  if (!fp?.active || fp.limit <= 0) return 0;
+  const ord = await getUserOrdinal(userId);
+  return ord > 0 && ord <= fp.limit ? fp.discountPct : 0;
 }
 
 export async function setSiteFlags(flags: SiteFlags): Promise<void> {

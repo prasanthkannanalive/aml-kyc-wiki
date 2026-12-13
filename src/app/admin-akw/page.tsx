@@ -18,6 +18,7 @@ import {
   getTrafficStats,
   getUsers,
 } from "@/lib/db";
+import FoundingPromoEditor from "@/components/FoundingPromoEditor";
 import {
   AnnouncementEditor,
   CourseHideToggles,
@@ -552,6 +553,12 @@ export default async function AdminPage() {
         </h3>
         <div className="mt-2">
           <AnnouncementEditor current={flags.announcement} />
+        </div>
+        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
+          Founding-member promo {flags.foundingPromo?.active ? "(LIVE)" : ""}
+        </h3>
+        <div className="mt-2">
+          <FoundingPromoEditor current={flags.foundingPromo ?? null} />
         </div>
         <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">
           Hidden courses ({flags.hiddenCourses.length})
