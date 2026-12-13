@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import Footer from "@/components/Footer";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import PageViewBeacon from "@/components/PageViewBeacon";
 
 import AuthNudge from "@/components/AuthNudge";
 import FeedbackWidget from "@/components/FeedbackWidget";
@@ -134,6 +135,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <FeedbackWidget />
         </div>
         <ServiceWorkerRegister />
+        <PageViewBeacon />
       </body>
     </html>
   );

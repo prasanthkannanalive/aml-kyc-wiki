@@ -414,6 +414,93 @@ export async function deletePendingSignup(token: string): Promise<void> {
   writeJson("pending-signups.json", all);
 }
 
+/* --------------------------- traffic PV ---------------------------- */
+
+export interface TrafficStats {
+  total: number;
+  pages: [string, number][];
+  referrers: [string, number][];
+  campaigns: [string, number][];
+  countries: [string, number][];
+  devices: [string, number][];
+}
+
+function pvKey(date: string) {
+  return `aml:pv:${date}`;
+}
+
+/** Record one page view. Fields: page|path, ref|host, utm|src|med|cmp,
+ *  geo|CC, dev|mobile|desktop|bot-ish. */
+export async function recordPageView(fields: string[]): Promise<void> {
+  const date = new Date().toISOString().slice(0, 10);
+  if (kvEnabled()) {
+    for (const f of fields) {
+      await kvPost(["HINCRBY", pvKey(date), f, "1"]);
+    }
+    return;
+  }
+  const file = `pv-${date}.json`;
+  const all = readJson<Record<string, number>>(file, {});
+  for (const f of fields) all[f] = (all[f] ?? 0) + 1;
+  writeJson(file, all);
+}
+
+function topFields(map: Map<string, number>, prefix: string, n = 10): [string, number][] {
+  return [...map.entries()]
+    .filter(([k]) => k.startsWith(prefix))
+    .map(([k, v]) => [k.slice(prefix.length), v] as [string, number])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n);
+}
+
+export async function getTrafficStats(days = 30): Promise<TrafficStats> {
+  const acc = {
+    page: new Map<string, number>(),
+    ref: new Map<string, number>(),
+    utm: new Map<string, number>(),
+    geo: new Map<string, number>(),
+    dev: new Map<string, number>(),
+  };
+  let total = 0;
+
+  const merge = (fields: Record<string, number>) => {
+    for (const [f, c] of Object.entries(fields)) {
+      total += c;
+      const [dim, ...rest] = f.split("|");
+      const key = rest.join("|");
+      const m =
+        dim === "page" ? acc.page :
+        dim === "ref" ? acc.ref :
+        dim === "utm" ? acc.utm :
+        dim === "geo" ? acc.geo : acc.dev;
+      m.set(key, (m.get(key) ?? 0) + c);
+    }
+  };
+
+  const today = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const date = d.toISOString().slice(0, 10);
+    if (kvEnabled()) {
+      const h = await kvGet<Record<string, number>>("HGETALL", pvKey(date));
+      if (h) merge(h);
+    } else {
+      const h = readJson<Record<string, number>>(`pv-${date}.json`, {});
+      merge(h);
+    }
+  }
+
+  return {
+    total,
+    pages: topFields(acc.page, ""),
+    referrers: topFields(acc.ref, ""),
+    campaigns: topFields(acc.utm, ""),
+    countries: topFields(acc.geo, ""),
+    devices: topFields(acc.dev, ""),
+  };
+}
+
 /* ----------------------------- plans ------------------------------- */
 
 /** Set a user's plan ("pro" | "team"). No-op if user missing. */

@@ -15,6 +15,7 @@ import {
   getRedemptions,
   getSiteFlags,
   getTeams,
+  getTrafficStats,
   getUsers,
 } from "@/lib/db";
 import {
@@ -92,7 +93,7 @@ export default async function AdminPage() {
   }
 
   await expireStalePayments();
-  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -104,6 +105,7 @@ export default async function AdminPage() {
       getSiteFlags(),
       getProCodes(),
       getDiscountCodes(),
+      getTrafficStats(30),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -181,6 +183,38 @@ export default async function AdminPage() {
         {stat("Quiz submits", quizAttempts)}
         {stat("New feedback", newFeedback, `${feedback.length} total`)}
       </div>
+
+      {/* traffic — last 30 days */}
+      <section className="mt-6 rounded-2xl border border-line bg-surface/50 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-ink">Traffic — last 30 days</h2>
+          <span className="text-xs text-muted">{traffic.total.toLocaleString()} page views</span>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {(
+            [
+              ["Top pages", traffic.pages],
+              ["Referrers", traffic.referrers],
+              ["Campaigns (UTM)", traffic.campaigns],
+              ["Countries", traffic.countries],
+              ["Devices", traffic.devices],
+            ] as const
+          ).map(([title, rows]) => (
+            <div key={title}>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{title}</p>
+              <ul className="mt-2 space-y-1">
+                {rows.length === 0 && <li className="text-[11px] text-faint">No data yet</li>}
+                {rows.slice(0, 6).map(([k, v]) => (
+                  <li key={k} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="truncate text-body">{k}</span>
+                    <span className="shrink-0 font-mono text-muted">{v}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* conversion funnel */}
       {(() => {
