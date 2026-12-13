@@ -14,8 +14,10 @@ import ModeToggle, { type LearnMode } from "@/components/ModeToggle";
 export default async function Header() {
   const lang = await getLang();
   const flags = await getSiteFlags();
+  const cookieMode = (await cookies()).get("akw-mode")?.value;
+  // practice is the default — only an explicit theory/read choice opts out
   const mode: LearnMode =
-    (await cookies()).get("akw-mode")?.value === "practice" ? "practice" : "read";
+    cookieMode === "theory" || cookieMode === "read" ? "theory" : "practice";
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 

@@ -3,13 +3,27 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export type LearnMode = "read" | "practice";
+export type LearnMode = "practice" | "theory";
+
+const COOKIE = "akw-mode";
+
+/** resolve stored mode — absent cookie defaults to practice */
+function modeFromCookie(): LearnMode {
+  if (typeof document === "undefined") return "practice";
+  const v = document.cookie
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${COOKIE}=`))
+    ?.split("=")[1];
+  // "read" is the legacy value for theory
+  return v === "theory" || v === "read" ? "theory" : "practice";
+}
 
 /*
- * Site-wide Read / Practice switch. Persisted in a cookie so server
- * components (homepage hero, listings) can adapt, plus localStorage for
- * instant client reads. router.refresh() re-renders server components
- * with the new mode — works from any page, anytime.
+ * Site-wide Practice / Theory switch. Practice is the default for new
+ * visitors; Theory unlocks courses & chapters. Persisted in a cookie so
+ * server components can adapt, plus localStorage. router.refresh()
+ * re-renders server components — works from any page, anytime.
  */
 export default function ModeToggle({
   initial,
@@ -20,14 +34,7 @@ export default function ModeToggle({
   inline?: boolean;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<LearnMode>(
-    () =>
-      initial ??
-      (typeof document !== "undefined" &&
-      document.cookie.split(";").some((c) => c.trim() === "akw-mode=practice")
-        ? "practice"
-        : "read")
-  );
+  const [mode, setMode] = useState<LearnMode>(() => initial ?? modeFromCookie());
 
   function pick(next: LearnMode) {
     if (next === mode) return;
@@ -35,7 +42,7 @@ export default function ModeToggle({
     try {
       localStorage.setItem("learn-mode", next);
     } catch {}
-    document.cookie = `akw-mode=${next};path=/;max-age=31536000;samesite=lax`;
+    document.cookie = `${COOKIE}=${next};path=/;max-age=31536000;samesite=lax`;
     router.refresh();
   }
 
@@ -47,8 +54,8 @@ export default function ModeToggle({
     >
       {(
         [
-          { id: "read", label: "Read", hint: "Courses & chapters" },
           { id: "practice", label: "Practice", hint: "Labs, drills & mocks" },
+          { id: "theory", label: "Theory", hint: "Courses & chapters" },
         ] as const
       ).map((m) => (
         <button

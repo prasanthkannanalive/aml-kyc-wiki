@@ -79,8 +79,9 @@ const PRICING = [
 export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
-  const practiceMode =
-    (await cookies()).get("akw-mode")?.value === "practice";
+  const cookieMode = (await cookies()).get("akw-mode")?.value;
+  // practice is the default — theory requires the explicit toggle
+  const practiceMode = cookieMode !== "theory" && cookieMode !== "read";
   const pinned = new Set(flags.featuredCourses);
   const courseOrder = [...courses].sort(
     (a, b) =>
@@ -254,8 +255,8 @@ export default async function Home() {
           {practiceMode && (
             <p className="mt-4 rounded-lg border border-emerald-400/25 bg-emerald-400/5 px-3.5 py-2 text-xs text-emerald-200/90">
               Practice mode — labs, drills and mocks first. Flip the
-              <span className="mx-1 font-semibold text-emerald-300">Read | Practice</span>
-              switch in the header anytime to go back to courses &amp; chapters.
+              <span className="mx-1 font-semibold text-emerald-300">Practice | Theory</span>
+              switch in the header anytime to open the courses &amp; chapters.
             </p>
           )}
 
