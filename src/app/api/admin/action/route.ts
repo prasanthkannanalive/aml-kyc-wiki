@@ -56,6 +56,8 @@ export async function POST(req: Request) {
     code?: string;
     teamId?: string;
     seatLimit?: number;
+    limit?: number;
+    discountPct?: number;
   };
 
   switch (body.action) {
