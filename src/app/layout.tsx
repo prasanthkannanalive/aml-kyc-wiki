@@ -11,6 +11,7 @@ import RefCapture from "@/components/RefCapture";
 import AuthNudgeGate from "@/components/AuthNudgeGate";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import ProExpiryBanner from "@/components/ProExpiryBanner";
+import ChapterAudio from "@/components/ChapterAudio";
 import { jsonLdScript } from "@/lib/jsonld";
 
 const geistSans = Geist({
@@ -138,6 +139,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegister />
         <PageViewBeacon />
         <RefCapture />
+        <ChapterAudio />
       </body>
     </html>
   );

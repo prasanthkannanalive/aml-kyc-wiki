@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
@@ -78,6 +79,8 @@ const PRICING = [
 export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
+  const practiceMode =
+    (await cookies()).get("akw-mode")?.value === "practice";
   const pinned = new Set(flags.featuredCourses);
   const courseOrder = [...courses].sort(
     (a, b) =>
@@ -144,25 +147,58 @@ export default async function Home() {
             </div>
           </form>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/courses"
-              className="hero-anim-cta rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-            >
-              Start learning free →
-            </Link>
-            <Link
-              href="/pricing"
-              className="hero-anim-cta rounded-lg border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
-            >
-              See Pro pricing
-            </Link>
-            <Link
-              href="/quick-start"
-              className="hero-anim-cta rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-body transition-colors hover:border-emerald-400/40"
-            >
-              ⚡ 90-min Quick Start
-            </Link>
+            {practiceMode ? (
+              <>
+                <Link
+                  href="/challenge"
+                  className="hero-anim-cta rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+                >
+                  Try today's challenge →
+                </Link>
+                <Link
+                  href="/sandbox"
+                  className="hero-anim-cta rounded-lg border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+                >
+                  Open the Alert Sandbox
+                </Link>
+                <Link
+                  href="/courses"
+                  className="hero-anim-cta rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-body transition-colors hover:border-emerald-400/40"
+                >
+                  Or browse courses
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/courses"
+                  className="hero-anim-cta rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+                >
+                  Start learning free →
+                </Link>
+                <Link
+                  href="/pricing"
+                  className="hero-anim-cta rounded-lg border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+                >
+                  See Pro pricing
+                </Link>
+                <Link
+                  href="/quick-start"
+                  className="hero-anim-cta rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-body transition-colors hover:border-emerald-400/40"
+                >
+                  ⚡ 90-min Quick Start
+                </Link>
+              </>
+            )}
           </div>
+
+          {practiceMode && (
+            <p className="mt-4 rounded-lg border border-emerald-400/25 bg-emerald-400/5 px-3.5 py-2 text-xs text-emerald-200/90">
+              Practice mode — labs, drills and mocks first. Flip the
+              <span className="mx-1 font-semibold text-emerald-300">Read | Practice</span>
+              switch in the header anytime to go back to courses &amp; chapters.
+            </p>
+          )}
 
           {/* launch banner — appears automatically while a promo is live */}
           <LaunchBanner

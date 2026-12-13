@@ -6,12 +6,16 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import NavMenu, { type NavGroup } from "@/components/NavMenu";
 import HeaderSearch from "@/components/HeaderSearch";
+import { cookies } from "next/headers";
 import { getLang, t } from "@/lib/i18n";
 import { getSiteFlags } from "@/lib/db";
+import ModeToggle, { type LearnMode } from "@/components/ModeToggle";
 
 export default async function Header() {
   const lang = await getLang();
   const flags = await getSiteFlags();
+  const mode: LearnMode =
+    (await cookies()).get("akw-mode")?.value === "practice" ? "practice" : "read";
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
@@ -85,6 +89,7 @@ export default async function Header() {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-3">
+          <ModeToggle initial={mode} />
           <NavMenu groups={groups} />
           <LanguageSwitcher lang={lang} />
           <ThemeToggle />

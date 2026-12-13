@@ -80,6 +80,7 @@ export default function ChapterAudio({
   const slug = chapter?.slug ?? m?.[1];
   const num = chapter?.num ?? m?.[2];
   const mp3Url = slug && num ? `${AUDIO_BASE}/${slug}__${num}.mp3` : null;
+  const mediaKey = slug && num ? `${slug}__${num}` : (pathname ?? "");
 
   const [engine, setEngine] = useState<Engine>("none");
   const [status, setStatus] = useState<Status>("idle");
@@ -89,6 +90,7 @@ export default function ChapterAudio({
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [timeInfo, setTimeInfo] = useState({ cur: 0, dur: 0 });
   const [curLabel, setCurLabel] = useState("");
+  const [closed, setClosed] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const blocksRef = useRef<Block[]>([]);
@@ -99,6 +101,7 @@ export default function ChapterAudio({
   const engineRef = useRef<Engine>("none");
   const highlightRef = useRef<HTMLElement | null>(null);
   const followRef = useRef(true);
+  const resumeRef = useRef(false);
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const synthSupported =
@@ -122,6 +125,15 @@ export default function ChapterAudio({
       if (followTimer.current) clearTimeout(followTimer.current);
     };
   }, []);
+
+  /* ---------- per-chapter closed state (session) ---------- */
+  useEffect(() => {
+    try {
+      setClosed(sessionStorage.getItem(`ca-closed:${mediaKey}`) === "1");
+    } catch {
+      setClosed(false);
+    }
+  }, [mediaKey]);
 
   /* ---------- bar height -> --audio-bar-h so sticky chrome can offset ---------- */
   useEffect(() => {
@@ -190,13 +202,17 @@ export default function ChapterAudio({
 
   /* ---------- pick engine: try MP3, fall back to synth ---------- */
   useEffect(() => {
+    const autoResume = resumeRef.current;
+    resumeRef.current = false;
     setStatus("idle");
     setProgress({ done: 0, total: 0 });
     setCurLabel("");
     idxRef.current = 0;
     clearHighlight();
     if (!mp3Url) {
-      setEngine(synthSupported ? "synth" : "none");
+      // global mount: only chapter/training surfaces have narration —
+      // everywhere else the player stays hidden
+      setEngine("none");
       return;
     }
     const a = new Audio();
@@ -208,15 +224,24 @@ export default function ChapterAudio({
       setEngine("mp3");
       a.playbackRate = speedRef.current;
       setTimeInfo({ cur: 0, dur: a.duration });
+      if (autoResume) {
+        void a.play();
+        setStatus("playing");
+      }
     };
     const onErr = () => {
       // MP3 not generated yet or network blocked -> browser TTS fallback
       setEngine(synthSupported ? "synth" : "none");
       a.src = "";
+      if (autoResume && synthSupported && blocksRef.current.length) {
+        setStatus("playing");
+        speakFrom(0);
+      }
     };
     const onTime = () =>
       setTimeInfo({ cur: a.currentTime, dur: a.duration || 0 });
     const onEnded = () => {
+      resumeRef.current = false;
       setStatus("idle");
       setTimeInfo({ cur: 0, dur: a.duration || 0 });
     };
@@ -287,8 +312,10 @@ export default function ChapterAudio({
       if (!a) return;
       if (status === "playing") {
         a.pause();
+        resumeRef.current = false;
         setStatus("paused");
       } else {
+        resumeRef.current = true;
         void a.play();
         setStatus("playing");
       }
@@ -296,15 +323,18 @@ export default function ChapterAudio({
       const synth = window.speechSynthesis;
       if (status === "playing") {
         synth.pause();
+        resumeRef.current = false;
         setStatus("paused");
       } else if (status === "paused") {
         synth.resume();
+        resumeRef.current = true;
         setStatus("playing");
       } else {
         const start =
           idxRef.current > 0 && idxRef.current < blocksRef.current.length
             ? idxRef.current
             : 0;
+        resumeRef.current = true;
         setStatus("playing");
         speakFrom(start);
       }
@@ -312,6 +342,7 @@ export default function ChapterAudio({
   }
 
   function stop() {
+    resumeRef.current = false;
     if (engine === "mp3" && audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -341,9 +372,25 @@ export default function ChapterAudio({
       Math.max(0, blocksRef.current.length - 1)
     );
     if (status === "idle") {
+      resumeRef.current = true;
       setStatus("playing");
     }
     speakFrom(next);
+  }
+
+  function closePlayer() {
+    stop();
+    try {
+      sessionStorage.setItem(`ca-closed:${mediaKey}`, "1");
+    } catch {}
+    setClosed(true);
+  }
+
+  function reopenPlayer() {
+    try {
+      sessionStorage.removeItem(`ca-closed:${mediaKey}`);
+    } catch {}
+    setClosed(false);
   }
 
   /** switch from studio MP3 to synced on-device voice for follow-along */
@@ -362,6 +409,7 @@ export default function ChapterAudio({
       setTimeInfo((t) => ({ ...t, dur: (words / 150) * 60 }));
     }
     setEngine("synth");
+    resumeRef.current = true;
     setStatus("playing");
     speakFrom(0);
   }
@@ -393,6 +441,19 @@ export default function ChapterAudio({
   }
 
   if (engine === "none") return null;
+
+  if (closed) {
+    return (
+      <button
+        type="button"
+        onClick={reopenPlayer}
+        className="fixed bottom-32 right-4 z-[60] flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-surface px-3.5 py-2 text-[11px] font-semibold text-emerald-300 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:bg-emerald-400/10"
+        aria-label="Reopen audio player"
+      >
+        ♪ Audio
+      </button>
+    );
+  }
 
   const pct =
     engine === "mp3" && timeInfo.dur > 0
@@ -511,6 +572,19 @@ export default function ChapterAudio({
             Follow along
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={closePlayer}
+          className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold text-muted hover:text-ink"
+          aria-label="Close audio player"
+          title="Close player"
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M1 1l8 8M9 1l-8 8" />
+          </svg>
+          <span className="hidden sm:inline">Close</span>
+        </button>
 
         {status !== "idle" && (
           <button
