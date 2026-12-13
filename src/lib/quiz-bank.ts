@@ -11,7 +11,7 @@ import type { ModuleQuizQuestion } from "@/lib/module-quizzes";
 // module checks, "sql-track/<id>" for the SQL course-path section checks.
 export function resolveQuiz(
   key: string
-): { questions: ModuleQuizQuestion[]; passKey: string } | null {
+): { questions: ModuleQuizQuestion[]; passKey: string; passRatio?: number } | null {
   const st = key.match(/^sql-track\/(.+)$/);
   if (st) {
     const qs =
@@ -24,7 +24,11 @@ export function resolveQuiz(
     return null;
   }
   if (key === QUICK_START_QUIZ_KEY) {
-    return { questions: QUICK_START_QUIZ, passKey: "passed:quick-start" };
+    return {
+      questions: QUICK_START_QUIZ,
+      passKey: "passed:quick-start",
+      passRatio: 0.7,
+    };
   }
   const chapter = CHAPTER_QUIZZES[key];
   if (chapter) return { questions: chapter, passKey: `quizpass:${key}` };
@@ -53,7 +57,7 @@ export function scoreAnswers(
 /** Server-side verification of a quiz submission — used by /api/quiz/submit
  *  and by /api/auth/sync when replaying guest passes after signup. */
 export function submissionPassed(
-  quiz: { questions: ModuleQuizQuestion[]; passKey: string },
+  quiz: { questions: ModuleQuizQuestion[]; passKey: string; passRatio?: number },
   body: { answers?: unknown; rounds?: unknown }
 ): boolean {
   const { questions } = quiz;
@@ -63,8 +67,6 @@ export function submissionPassed(
     );
   }
   if (!Array.isArray(body.answers)) return false;
-  return (
-    scoreAnswers(questions, body.answers) >=
-    Math.ceil(questions.length * CHAPTER_QUIZ_PASS_RATIO)
-  );
+  const ratio = quiz.passRatio ?? CHAPTER_QUIZ_PASS_RATIO;
+  return scoreAnswers(questions, body.answers) >= Math.ceil(questions.length * ratio);
 }

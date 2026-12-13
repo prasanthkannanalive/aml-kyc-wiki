@@ -119,7 +119,7 @@ export default async function QuickStartPage() {
       <div className="mt-10">
         <h2 className="text-xl font-bold text-ink">Final assessment</h2>
         <p className="mt-1 text-sm text-muted">
-          10 questions · pass at {Math.ceil(QUICK_START_QUIZ.length * 0.6)}/10
+          10 questions · pass at {Math.ceil(QUICK_START_QUIZ.length * 0.7)}/10
           correct · about 10 minutes. Your score is verified server-side.
         </p>
         <div className="mt-4">

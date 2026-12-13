@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false }, { status: 404 });
     }
 
-    const { questions, passKey } = quiz;
+    const { questions, passKey, passRatio } = quiz;
     const scoreOf = (a: unknown) => scoreAnswers(questions, a);
 
     // Gauntlet mode: `rounds` holds one answer set per round — every round
@@ -48,7 +48,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
     const score = scoreOf(answers);
-    const needed = Math.ceil(questions.length * CHAPTER_QUIZ_PASS_RATIO);
+    const needed = Math.ceil(
+      questions.length * (passRatio ?? CHAPTER_QUIZ_PASS_RATIO)
+    );
     const passed = score >= needed;
 
     // Only the server records the pass — clients can't forge unlocks.
