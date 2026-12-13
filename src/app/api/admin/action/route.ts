@@ -9,15 +9,19 @@ import {
   deleteDiscountCode,
   deleteUser,
   getFeedback,
+  getShareSubmissions,
   getSiteFlags,
+  getUserById,
   getUsers,
   setFeedbackStatus,
+  setShareSubmissionStatus,
   setSiteFlags,
   getTeams,
   saveTeams,
   setUserPlan,
 } from "@/lib/db";
 import { pushEnabled, sendPush } from "@/lib/push";
+import { sendEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +72,8 @@ export async function POST(req: Request) {
     pushBody?: string;
     pushUrl?: string;
     endsAt?: string;
+    shareId?: string;
+    decision?: string;
   };
 
   switch (body.action) {
@@ -291,6 +297,70 @@ export async function POST(req: Request) {
         { userIds }
       );
       return NextResponse.json({ ok: true, ...r, code });
+    }
+
+    case "reviewShare": {
+      const id = body.shareId;
+      const decision = body.decision;
+      if (!id || (decision !== "approved" && decision !== "rejected")) {
+        return NextResponse.json({ error: "shareId + decision required" }, { status: 400 });
+      }
+      const subs = await getShareSubmissions();
+      const sub = subs.find((s) => s.id === id);
+      if (!sub) return NextResponse.json({ error: "Submission not found." }, { status: 404 });
+      if (sub.status !== "pending") {
+        return NextResponse.json({ error: "Already reviewed." }, { status: 400 });
+      }
+      if (decision === "rejected") {
+        await setShareSubmissionStatus(id, "rejected");
+        return NextResponse.json({ ok: true });
+      }
+
+      // approve → mint a unique one-time code, deliver by email + push
+      const flags = await getSiteFlags();
+      const pct = flags.referralPromo?.active
+        ? flags.referralPromo.discountPct
+        : 20;
+      const created = await addDiscountCodes({
+        count: 1,
+        pct,
+        prefix: "SHARE",
+        maxUses: 1,
+        perUserMax: 1,
+        firstCycleOnly: true,
+        note: `Social share reward — ${sub.platform}`,
+      });
+      const code = created[0]?.code ?? "";
+      await setShareSubmissionStatus(id, "approved", code);
+
+      const target = await getUserById(sub.userId);
+      const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
+      if (target) {
+        sendEmail({
+          to: target.email,
+          subject: `Your share reward — ${pct}% off Pro`,
+          html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
+            <h2 style="margin:0 0 12px">🎉 Share approved!</h2>
+            <p>Your ${sub.platform} post about AML/KYC Wiki was approved. Here's your reward:</p>
+            <p style="margin:20px 0;font-size:26px;font-weight:700;letter-spacing:2px;color:#059669">${code}</p>
+            <p><strong>${pct}% off your first Pro cycle</strong> — redeem it on the pricing page:</p>
+            <p style="margin:20px 0"><a href="${SITE}/pricing" style="background:#10b981;color:#052e1b;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Redeem at /pricing →</a></p>
+            <p style="font-size:12px;color:#888">One-time use, first billing cycle only.</p>
+          </div>`,
+        }).catch(() => {});
+      }
+      if (pushEnabled()) {
+        sendPush(
+          {
+            title: "Share reward approved 🎉",
+            body: `${pct}% off Pro — your code is in your email.`,
+            url: "/pricing",
+            tag: `share-${sub.id.slice(0, 8)}`,
+          },
+          { userIds: new Set([sub.userId]) }
+        ).catch(() => {});
+      }
+      return NextResponse.json({ ok: true, code });
     }
 
     case "setTeamSeats": {

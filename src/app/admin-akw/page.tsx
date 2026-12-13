@@ -14,6 +14,7 @@ import {
   getProCodes,
   getPushSubscriptions,
   getRedemptions,
+  getShareSubmissions,
   getSiteFlags,
   getTeams,
   getTrafficStats,
@@ -35,6 +36,7 @@ import {
   PinnedReadToggles,
   PlanControl,
   DeleteUser,
+  ShareReviewButtons,
   TeamSeatControl,
 } from "@/components/AdminControls";
 import { courses, featuredReads } from "@/lib/content";
@@ -98,7 +100,7 @@ export default async function AdminPage() {
   }
 
   await expireStalePayments();
-  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic, pushSubs] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic, pushSubs, shares] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -112,6 +114,7 @@ export default async function AdminPage() {
       getDiscountCodes(),
       getTrafficStats(30),
       getPushSubscriptions(),
+      getShareSubmissions(),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -677,6 +680,56 @@ export default async function AdminPage() {
         </p>
         <div className="mt-3">
           <PushBroadcaster enabled={pushEnabled()} reach={pushReach} />
+        </div>
+      </section>
+
+      {/* social share rewards — verify posts, approve mints a code */}
+      <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
+        <h2 className="text-base font-bold text-ink">
+          Share rewards ({shares.filter((s) => s.status === "pending").length} pending)
+        </h2>
+        <p className="mt-1 text-xs text-muted">
+          Members post about AML/KYC Wiki on social and submit the link from
+          their profile. Approving mints a unique one-time code, emails it and
+          pushes a notification — automatically.
+        </p>
+        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+          {shares.length === 0 && (
+            <p className="text-xs text-faint">No share submissions yet.</p>
+          )}
+          {shares.map((s) => (
+            <div
+              key={s.id}
+              className={`rounded-lg border px-3.5 py-3 text-sm ${
+                s.status === "pending"
+                  ? "border-amber-400/40 bg-amber-400/5"
+                  : s.status === "approved"
+                    ? "border-emerald-400/30 bg-emerald-400/5"
+                    : "border-line/40 bg-surface/30 opacity-60"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink">{s.email}</span>
+                <span className="font-mono text-[10px] text-faint">
+                  {new Date(s.ts).toLocaleString()} · {s.platform}
+                </span>
+              </div>
+              <a
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 block truncate font-mono text-[11px] text-emerald-300 hover:underline"
+              >
+                {s.url}
+              </a>
+              {s.rewardCode && (
+                <p className="mt-1 font-mono text-[10px] text-emerald-300">
+                  reward: {s.rewardCode}
+                </p>
+              )}
+              <ShareReviewButtons id={s.id} status={s.status} />
+            </div>
+          ))}
         </div>
       </section>
 

@@ -22,10 +22,37 @@ export default function ReferralCard({
 }) {
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
+  const [platform, setPlatform] = useState("instagram");
+  const [postUrl, setPostUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [subMsg, setSubMsg] = useState("");
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
+
+  const submitPost = async () => {
+    setSubmitting(true);
+    setSubMsg("");
+    try {
+      const r = await fetch("/api/rewards/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ platform, url: postUrl }),
+      });
+      const d = await r.json();
+      if (r.ok && d?.ok) {
+        setSubMsg("Submitted — we'll review it and send your reward.");
+        setPostUrl("");
+      } else {
+        setSubMsg(d?.error ?? "Submission failed.");
+      }
+    } catch {
+      setSubMsg("Network error — try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const link = origin ? `${origin}/?ref=${code}` : "";
   const daysLeft = endsAt
@@ -119,6 +146,47 @@ export default function ReferralCard({
         Instagram &amp; most social apps don&apos;t allow pre-filled links — copy
         the link, then paste it into your story or bio.
       </p>
+
+      {/* share-for-reward — post about us, submit the link, get a code */}
+      <div className="mt-4 rounded-xl border border-line bg-surface/60 p-3">
+        <p className="text-[11px] font-semibold text-ink">
+          Posted about AML/KYC Wiki? Submit your link for a reward.
+        </p>
+        <p className="mt-0.5 text-[10px] text-faint">
+          Share the site on {platform === "instagram" ? "Instagram" : "social"} with your
+          referral link, then paste the post URL here — approved posts earn a
+          one-time Pro discount code by email + push.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <select
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value)}
+            className="rounded-lg border border-line bg-surface px-2 py-1.5 text-[11px] text-ink"
+          >
+            <option value="instagram">Instagram</option>
+            <option value="telegram">Telegram</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="x">X / Twitter</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="youtube">YouTube</option>
+            <option value="other">Other</option>
+          </select>
+          <input
+            value={postUrl}
+            onChange={(e) => setPostUrl(e.target.value)}
+            placeholder="https://instagram.com/p/…"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-[11px] text-ink placeholder:text-faint focus:border-emerald-400/60 focus:outline-none"
+          />
+          <button
+            onClick={submitPost}
+            disabled={submitting || !postUrl.trim()}
+            className="rounded-lg border border-emerald-400/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10 disabled:opacity-40"
+          >
+            {submitting ? "Submitting…" : "Submit for review"}
+          </button>
+        </div>
+        {subMsg && <p className="mt-1.5 text-[10px] text-muted">{subMsg}</p>}
+      </div>
     </div>
   );
 }

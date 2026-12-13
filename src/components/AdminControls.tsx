@@ -602,6 +602,46 @@ export function DiscountCodeTable({
   );
 }
 
+/* ---- social share reward review ---- */
+export function ShareReviewButtons({ id, status }: { id: string; status: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const review = async (decision: "approved" | "rejected") => {
+    if (decision === "approved" && !window.confirm("Approve? This mints a one-time code, emails it and pushes a notification to the user.")) return;
+    setBusy(true);
+    await post({ action: "reviewShare", shareId: id, decision });
+    setBusy(false);
+    router.refresh();
+  };
+  if (status !== "pending") {
+    return (
+      <span className={`ml-2 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${
+        status === "approved" ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"
+      }`}>
+        {status}
+      </span>
+    );
+  }
+  return (
+    <span className="ml-2 inline-flex gap-1.5">
+      <button
+        disabled={busy}
+        onClick={() => review("approved")}
+        className="rounded border border-emerald-400/40 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-400/10 disabled:opacity-40"
+      >
+        Approve + reward
+      </button>
+      <button
+        disabled={busy}
+        onClick={() => review("rejected")}
+        className="rounded border border-red-400/40 px-2 py-0.5 text-[10px] font-medium text-red-300 hover:bg-red-400/10 disabled:opacity-40"
+      >
+        Reject
+      </button>
+    </span>
+  );
+}
+
 /* ---- team seat limits ---- */
 export function TeamSeatControl({
   teamId,

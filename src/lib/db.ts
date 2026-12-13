@@ -81,6 +81,7 @@ const K = {
   webauthn: "aml:webauthn", // JSON doc: WebauthnCredential[]
   pendingSignup: (token: string) => `aml:pending-signup:${token}`, // JSON doc: PendingSignup (24h TTL)
   pendingEmail: (email: string) => `aml:pending-email:${email.toLowerCase()}`, // email -> token index
+  shares: "aml:shares", // JSON doc: ShareSubmission[]
 };
 
 /* ------------------------- JSON fallback --------------------------- */
@@ -1186,7 +1187,116 @@ export async function attributeReferral(
     ...grant(referrer),
     referralCount: (referrer.referralCount ?? 0) + 1,
   });
+
+  // Notify both sides — email + web push. Dynamic imports avoid a
+  // db -> push/email module cycle (push.ts already imports this file).
+  try {
+    const [{ sendEmail }, { sendPush }] = await Promise.all([
+      import("@/lib/email"),
+      import("@/lib/push"),
+    ]);
+    const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
+    const refName = referrer.name?.split(" ")[0] || "A friend";
+    const rewardHtml = (who: string) =>
+      `<div style="font-family:system-ui,sans-serif;max-width:520px">
+        <h2 style="margin:0 0 12px">🎁 Referral reward unlocked</h2>
+        <p>${who}</p>
+        <p><strong>${pct}% off your first Pro cycle</strong> is now active on your account — it applies automatically at checkout, no code needed.</p>
+        <p style="margin:20px 0"><a href="${SITE}/pricing" style="background:#10b981;color:#052e1b;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Claim Pro →</a></p>
+        <p style="font-size:12px;color:#888">Code ${refCode} is also on your account as a backup. The discount covers the first billing cycle only.</p>
+      </div>`;
+    sendEmail({
+      to: user.email,
+      subject: `Your invite reward is live — ${pct}% off Pro`,
+      html: rewardHtml(
+        `<strong>${refName}</strong> just joined AML/KYC Wiki using your invite — and your reward landed too.`
+      ),
+    }).catch(() => {});
+    sendEmail({
+      to: referrer.email,
+      subject: `${user.name?.split(" ")[0] || "Someone"} joined via your invite — ${pct}% off unlocked`,
+      html: rewardHtml(
+        `Great news — <strong>${user.name?.split(" ")[0] || "someone"}</strong> signed up with your referral link.`
+      ),
+    }).catch(() => {});
+    sendPush(
+      {
+        title: "Referral reward unlocked 🎁",
+        body: `${pct}% off your first Pro cycle is active — share your link to earn more.`,
+        url: "/profile",
+        tag: `ref-${user.id.slice(0, 8)}`,
+      },
+      { userIds: new Set([user.id, referrer.id]) }
+    ).catch(() => {});
+  } catch {
+    /* notifications are best-effort */
+  }
   return { ok: true, pct };
+}
+
+/* --------------------- social share submissions ------------------- */
+
+export interface ShareSubmission {
+  id: string;
+  userId: string;
+  email: string;
+  platform: string;
+  url: string;
+  note?: string;
+  ts: string;
+  status: "pending" | "approved" | "rejected";
+  rewardCode?: string;
+}
+
+export async function getShareSubmissions(): Promise<ShareSubmission[]> {
+  let list: ShareSubmission[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.shares);
+    try {
+      list = raw ? (JSON.parse(raw) as ShareSubmission[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<ShareSubmission[]>("shares.json", []);
+  }
+  return [...list].sort((a, b) => b.ts.localeCompare(a.ts));
+}
+
+export async function addShareSubmission(
+  entry: Omit<ShareSubmission, "id" | "ts" | "status">
+): Promise<ShareSubmission> {
+  const full: ShareSubmission = {
+    ...entry,
+    id: crypto.randomUUID(),
+    ts: new Date().toISOString(),
+    status: "pending",
+  };
+  const list = await getShareSubmissions();
+  list.unshift(full);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.shares], JSON.stringify(list.slice(0, 500)));
+  } else {
+    writeJson("shares.json", list.slice(0, 500));
+  }
+  return full;
+}
+
+export async function setShareSubmissionStatus(
+  id: string,
+  status: "approved" | "rejected",
+  rewardCode?: string
+): Promise<boolean> {
+  const list = await getShareSubmissions();
+  const i = list.findIndex((s) => s.id === id);
+  if (i < 0) return false;
+  list[i] = { ...list[i], status, rewardCode };
+  if (kvEnabled()) {
+    await kvPost(["SET", K.shares], JSON.stringify(list));
+  } else {
+    writeJson("shares.json", list);
+  }
+  return true;
 }
 
 export async function setSiteFlags(flags: SiteFlags): Promise<void> {
