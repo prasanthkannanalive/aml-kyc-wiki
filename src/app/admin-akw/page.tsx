@@ -16,6 +16,7 @@ import {
   getRedemptions,
   getShareSubmissions,
   getSiteFlags,
+  getSubscribers,
   getTeams,
   getTrafficStats,
   getUsers,
@@ -100,7 +101,7 @@ export default async function AdminPage() {
   }
 
   await expireStalePayments();
-  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic, pushSubs, shares] =
+  const [users, progress, stats, feedback, redemptions, payments, teams, flags, proCodes, discountCodes, traffic, pushSubs, shares, subscribers] =
     await Promise.all([
       getUsers(),
       getAllProgress(),
@@ -115,6 +116,7 @@ export default async function AdminPage() {
       getTrafficStats(30),
       getPushSubscriptions(),
       getShareSubmissions(),
+      getSubscribers(),
     ]);
   const challengeBoard = await getChallengeBoard(today());
 
@@ -152,6 +154,37 @@ export default async function AdminPage() {
     free: pushSubs.filter((s) => freeUserIds.has(s.userId)).length,
   };
   const totalEvents = Object.values(stats).reduce((s, v) => s + v, 0);
+
+  // growth ops — subscribers, revenue by plan, active subscriptions, referrals
+  const subSourceRows = [...subscribers.reduce((m, s) => {
+    m.set(s.source, (m.get(s.source) ?? 0) + 1);
+    return m;
+  }, new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1]);
+  const revenueByPlan = [...paidPayments.reduce((m, p) => {
+    const cur = m.get(p.plan) ?? { count: 0, inr: 0 };
+    cur.count += 1;
+    cur.inr += p.amountInr;
+    m.set(p.plan, cur);
+    return m;
+  }, new Map<string, { count: number; inr: number }>()).entries()].sort(
+    (a, b) => b[1].inr - a[1].inr
+  );
+  const nowMs = Date.now();
+  const activeSubs = users
+    .filter((u) => u.plan && u.proUntil && new Date(u.proUntil).getTime() > nowMs)
+    .sort((a, b) => (a.proUntil ?? "").localeCompare(b.proUntil ?? ""));
+  const expiring7d = activeSubs.filter(
+    (u) => new Date(u.proUntil!).getTime() - nowMs < 7 * 864e5
+  ).length;
+  const userById = new Map(users.map((u) => [u.id, u]));
+  const referralRows = users
+    .filter((u) => u.referredBy)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 12);
+  const topReferrers = users
+    .filter((u) => (u.referralCount ?? 0) > 0)
+    .sort((a, b) => (b.referralCount ?? 0) - (a.referralCount ?? 0))
+    .slice(0, 8);
   const activeUsers7d = users.filter(
     // eslint-disable-next-line react-hooks/purity -- server component: evaluated once per request
     (u) => u.lastLoginAt && Date.now() - new Date(u.lastLoginAt).getTime() < 7 * 864e5
@@ -552,6 +585,167 @@ export default async function AdminPage() {
           </div>
         </section>
       </div>
+
+      {/* growth ops — subscribers, revenue mix, active subs, referrals, exports */}
+      <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-ink">Growth &amp; revenue ops</h2>
+          <span className="flex gap-3 text-[11px]">
+            {(
+              [
+                ["subscribers", "Subscribers CSV"],
+                ["users", "Users CSV"],
+                ["payments", "Payments CSV"],
+                ["referrals", "Referrals CSV"],
+              ] as const
+            ).map(([t, label]) => (
+              <a
+                key={t}
+                href={`/api/admin/export?type=${t}`}
+                className="font-medium text-emerald-400 hover:underline"
+              >
+                {label}
+              </a>
+            ))}
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {/* email subscribers */}
+          <div className="rounded-xl border border-line/60 bg-surface/40 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Email subscribers ({subscribers.length})
+            </h3>
+            <p className="mt-1 text-[11px] text-faint">
+              Collected from the daily challenge, newsletter and launch captures —
+              export above for campaigns.
+            </p>
+            <ul className="mt-3 space-y-1">
+              {subSourceRows.length === 0 && (
+                <li className="text-[11px] text-faint">No subscribers yet.</li>
+              )}
+              {subSourceRows.slice(0, 6).map(([src, n]) => (
+                <li key={src} className="flex items-center justify-between text-[11px]">
+                  <span className="text-body">{src}</span>
+                  <span className="font-mono text-muted">{n}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* revenue by plan */}
+          <div className="rounded-xl border border-line/60 bg-surface/40 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Revenue by plan
+            </h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-line text-left text-[10px] uppercase tracking-wide text-muted">
+                    <th className={th}>Plan</th>
+                    <th className={th}>Payments</th>
+                    <th className={th}>Collected</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/50">
+                  {revenueByPlan.length === 0 && (
+                    <tr><td colSpan={3} className="py-2 text-faint">No paid payments yet.</td></tr>
+                  )}
+                  {revenueByPlan.map(([plan, r]) => (
+                    <tr key={plan}>
+                      <td className={`${td} capitalize text-ink`}>{plan}</td>
+                      <td className={`${td} font-mono text-muted`}>{r.count}</td>
+                      <td className={`${td} font-mono text-emerald-300`}>
+                        ₹{r.inr.toLocaleString("en-IN")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* active subscriptions */}
+          <div className="rounded-xl border border-line/60 bg-surface/40 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Active subscriptions ({activeSubs.length})
+              {expiring7d > 0 && (
+                <span className="ml-2 text-amber-300">· {expiring7d} renew/expire in 7d</span>
+              )}
+            </h3>
+            <div className="mt-3 max-h-56 space-y-1.5 overflow-y-auto">
+              {activeSubs.length === 0 && (
+                <p className="text-xs text-faint">
+                  No time-boxed plans active — comped plans have no expiry.
+                </p>
+              )}
+              {activeSubs.map((u) => {
+                const days = Math.ceil(
+                  (new Date(u.proUntil!).getTime() - nowMs) / 864e5
+                );
+                return (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between rounded-lg border border-line/60 bg-surface/60 px-3 py-2 text-xs"
+                  >
+                    <span className="text-ink">{u.email}</span>
+                    <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                      {u.plan}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted">
+                      {days}d left · {new Date(u.proUntil!).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* referrals */}
+          <div className="rounded-xl border border-line/60 bg-surface/40 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Referrals ({users.filter((u) => u.referredBy).length} joined)
+            </h3>
+            {topReferrers.length > 0 && (
+              <div className="mt-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
+                  Top referrers
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {topReferrers.map((u) => (
+                    <li key={u.id} className="flex items-center justify-between text-[11px]">
+                      <span className="truncate text-body">{u.name} · {u.email}</span>
+                      <span className="font-mono font-semibold text-emerald-300">
+                        {u.referralCount} invited
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mt-3 max-h-44 space-y-1.5 overflow-y-auto">
+              {referralRows.length === 0 && (
+                <p className="text-xs text-faint">No referrals attributed yet.</p>
+              )}
+              {referralRows.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex items-center justify-between rounded-lg border border-line/60 bg-surface/60 px-3 py-1.5 text-[11px]"
+                >
+                  <span className="truncate text-muted">
+                    {userById.get(u.referredBy!)?.email ?? u.referredBy}
+                  </span>
+                  <span className="text-faint">→</span>
+                  <span className="truncate text-ink">{u.email}</span>
+                  <span className="font-mono text-[10px] text-faint">
+                    {new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* site controls */}
       <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
