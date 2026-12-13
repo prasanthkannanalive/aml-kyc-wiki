@@ -290,7 +290,7 @@ export default async function Home() {
 
           {/* the journey — knowledge → pro → hired */}
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {(practiceMode ? [PATH[1], PATH[0], PATH[2], PATH[3]] : PATH).map((p) => (
+            {(practiceMode ? [PATH[1], PATH[2], PATH[3]] : PATH).map((p) => (
               <a
                 key={p.step}
                 href={p.href}
@@ -407,12 +407,9 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Learn + Practice — order follows the reader's mode */}
+      {/* Learn + Practice — strict modes: practice visitors see labs only */}
       {practiceMode ? (
-        <>
-          {practiceSection}
-          {learnSection}
-        </>
+        practiceSection
       ) : (
         <>
           {learnSection}

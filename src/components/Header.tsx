@@ -74,10 +74,29 @@ export default async function Header() {
   ].map((g) => ({ ...g, items: g.items.filter((i) => !hidden.has(i.href)) }))
     .filter((g) => g.items.length > 0);
 
+  // strict modes — Practice mode shows only hands-on content;
+  // theory (courses, chapters, reference) stays behind the Read toggle
+  const PRACTICE_HREFS = new Set([
+    "/playground", "/sandbox", "/exams", "/cert-mocks", "/review", "/labs",
+    "/tools", "/job-simulation", "/arcade", "/challenge", "/sprint",
+    "/interview-prep", "/careers", "/jd-gap", "/resume-check",
+    "/portfolio", "/leaderboard", "/teams", "/pricing", "/contact",
+  ]);
+  const visible =
+    mode === "practice"
+      ? groups
+          .map((g) => ({
+            ...g,
+            items: g.items.filter((i) => PRACTICE_HREFS.has(i.href)),
+          }))
+          .filter((g) => g.items.length > 0)
+      : groups;
+
   // mode-aware nav — the active mode's group floats to the front
   const modeGroup = mode === "practice" ? L("nav.practice") : L("nav.learn");
-  const mi = groups.findIndex((g) => g.label === modeGroup);
-  if (mi > 0) groups.unshift(groups.splice(mi, 1)[0]);
+  const mi = visible.findIndex((g) => g.label === modeGroup);
+  if (mi > 0) visible.unshift(visible.splice(mi, 1)[0]);
+  const navGroups = visible;
 
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-background/80 backdrop-blur">
@@ -95,10 +114,10 @@ export default async function Header() {
 
         <div className="flex items-center gap-1.5 sm:gap-3">
           <ModeToggle initial={mode} />
-          <NavMenu groups={groups} />
+          <NavMenu groups={navGroups} />
           <LanguageSwitcher lang={lang} />
           <ThemeToggle />
-          <MobileNav groups={groups} searchLabel={L("nav.search")} menuLabel={L("nav.menu")} />
+          <MobileNav groups={navGroups} searchLabel={L("nav.search")} menuLabel={L("nav.menu")} />
           <AuthNav />
           <Link
             href="/courses"
