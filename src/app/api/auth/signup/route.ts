@@ -47,6 +47,17 @@ export async function POST(req: NextRequest) {
         ? body.name.trim()
         : normEmail.split("@")[0];
 
+    // Per-email cap — prevents using the endpoint to spam verification
+    // emails at a victim's inbox from rotating IPs.
+    const emailRl = await hitRateLimit(
+      `signup-email:${(body.email as string).toLowerCase()}`,
+      3,
+      3600
+    );
+    if (!emailRl.allowed) {
+      return NextResponse.json({ ok: true, pending: true });
+    }
+
     // Email verification flow — identical response whether or not the email
     // is already registered, so the endpoint can't be used to enumerate
     // accounts. Falls back to instant signup when RESEND_API_KEY is unset.

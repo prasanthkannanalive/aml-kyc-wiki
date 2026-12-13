@@ -31,6 +31,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Enter the 6-digit code from your email." }, { status: 400 });
     }
 
+    // Per-target limit — stops distributed guessing against one address even
+    // if the attacker rotates IPs. 10 tries/hr per email.
+    const emailRl = await hitRateLimit(
+      `verifycode-email:${email.toLowerCase()}`,
+      10,
+      3600
+    );
+    if (!emailRl.allowed) {
+      return NextResponse.json({ error: "Too many attempts — request a new code later." }, { status: 429 });
+    }
+
     const token = await getPendingTokenByEmail(email.toLowerCase());
     const pending = token ? await getPendingSignup(token) : null;
     // generic failure — don't reveal whether a pending signup or account exists
