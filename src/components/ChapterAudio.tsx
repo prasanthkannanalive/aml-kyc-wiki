@@ -9,8 +9,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *     per chapter and hosted as GitHub release assets — natural voice,
  *     real progress, speed control.
  *  2. Browser SpeechSynthesis (fallback): on-device TTS when the MP3
- *     isn't available yet or fails to load.
- * Speed persists in localStorage.
+ *     isn't available yet or fails to load. This engine also powers
+ *     "follow along": the section being read is highlighted and
+ *     auto-scrolled into view.
+ *
+ * The player is a fixed top bar. It publishes its height as the
+ * --audio-bar-h CSS variable so sticky bars (ReaderBar) and immersive
+ * surfaces (training player) can offset themselves.
+ * Speed/voice prefs persist in localStorage.
  */
 
 const AUDIO_BASE =
@@ -18,20 +24,26 @@ const AUDIO_BASE =
 const LS_SPEED = "chapter-audio-speed";
 const LS_VOICE = "chapter-audio-voice";
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const MP3_SKIP_SEC = 15;
 
 type Engine = "mp3" | "synth" | "none";
 type Status = "idle" | "playing" | "paused";
+type Block = { el: HTMLElement; text: string };
 
-function collectBlocks(article: HTMLElement): string[] {
-  const els = article.querySelectorAll("h2, h3, h4, h5, p, li, blockquote, td, th");
-  const blocks: string[] = [];
+function collectBlocks(root: HTMLElement): Block[] {
+  const els = root.querySelectorAll("h2, h3, h4, h5, p, li, blockquote, td, th");
+  const blocks: Block[] = [];
   els.forEach((el) => {
-    if (el.closest("pre, code, .group, nav")) return;
+    if (el.closest("pre, code, .group, nav, [data-no-narrate]")) return;
     const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-    if (text.length > 2) blocks.push(text);
+    if (text.length > 2) blocks.push({ el: el as HTMLElement, text });
   });
   return blocks;
 }
+
+const narrationRoot = () =>
+  (document.querySelector("[data-narrate]") ??
+    document.querySelector("article")) as HTMLElement | null;
 
 const fmt = (s: number) =>
   !isFinite(s) || s <= 0
@@ -41,6 +53,21 @@ const fmt = (s: number) =>
       : s >= 60
         ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`
         : `${Math.round(s)}s`;
+
+function Icon({ d, size = 14 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="currentColor" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+const ICONS = {
+  play: "M3 1.5v11l9-5.5-9-5.5z",
+  pause: "M2 1h3.5v12H2zM8.5 1H12v12H8.5z",
+  stop: "M2.5 2.5h9v9h-9z",
+  prev: "M11.5 1.5v11l-8-5.5 8-5.5zM2 1.5h2v11H2z",
+  next: "M2.5 1.5v11l8-5.5-8-5.5zM10 1.5h2v11h-2z",
+};
 
 export default function ChapterAudio({
   chapter,
@@ -61,19 +88,56 @@ export default function ChapterAudio({
   const [voiceURI, setVoiceURI] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [timeInfo, setTimeInfo] = useState({ cur: 0, dur: 0 });
+  const [curLabel, setCurLabel] = useState("");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const blocksRef = useRef<string[]>([]);
+  const blocksRef = useRef<Block[]>([]);
   const idxRef = useRef(0);
   const statusRef = useRef<Status>("idle");
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const speedRef = useRef(1);
   const engineRef = useRef<Engine>("none");
+  const highlightRef = useRef<HTMLElement | null>(null);
+  const followRef = useRef(true);
+  const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const synthSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
 
   statusRef.current = status;
   engineRef.current = engine;
+
+  /* ---------- follow-along: pause auto-scroll briefly on manual scroll ---------- */
+  useEffect(() => {
+    const onScroll = () => {
+      followRef.current = false;
+      if (followTimer.current) clearTimeout(followTimer.current);
+      followTimer.current = setTimeout(() => {
+        followRef.current = true;
+      }, 5000);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (followTimer.current) clearTimeout(followTimer.current);
+    };
+  }, []);
+
+  /* ---------- bar height -> --audio-bar-h so sticky chrome can offset ---------- */
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || engine === "none") return;
+    const root = document.documentElement;
+    const apply = () =>
+      root.style.setProperty("--audio-bar-h", `${el.offsetHeight}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--audio-bar-h");
+    };
+  }, [engine]);
 
   /* ---------- speed / voice prefs ---------- */
   useEffect(() => {
@@ -108,8 +172,29 @@ export default function ChapterAudio({
       voices[0];
   }, [voices, voiceURI]);
 
+  /* ---------- highlight helpers ---------- */
+  const clearHighlight = useCallback(() => {
+    highlightRef.current?.classList.remove("now-reading");
+    highlightRef.current = null;
+  }, []);
+
+  const highlight = useCallback((block: Block | null) => {
+    clearHighlight();
+    if (!block) return;
+    block.el.classList.add("now-reading");
+    highlightRef.current = block.el;
+    if (followRef.current) {
+      block.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [clearHighlight]);
+
   /* ---------- pick engine: try MP3, fall back to synth ---------- */
   useEffect(() => {
+    setStatus("idle");
+    setProgress({ done: 0, total: 0 });
+    setCurLabel("");
+    idxRef.current = 0;
+    clearHighlight();
     if (!mp3Url) {
       setEngine(synthSupported ? "synth" : "none");
       return;
@@ -141,16 +226,12 @@ export default function ChapterAudio({
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("ended", onEnded);
 
-    // collect synth blocks anyway (needed if we fall back) — prefer an
-    // explicit [data-narrate] scope (training player) over the whole article
-    setStatus("idle");
-    setProgress({ done: 0, total: 0 });
-    const root =
-      document.querySelector("[data-narrate]") ?? document.querySelector("article");
+    // collect synth blocks anyway (needed if we fall back)
+    const root = narrationRoot();
     if (root) {
-      const blocks = collectBlocks(root as HTMLElement);
+      const blocks = collectBlocks(root);
       blocksRef.current = blocks;
-      const words = blocks.join(" ").split(/\s+/).filter(Boolean).length;
+      const words = blocks.map((b) => b.text).join(" ").split(/\s+/).filter(Boolean).length;
       setProgress({ done: 0, total: blocks.length });
       setTimeInfo((t) => ({ ...t, dur: t.dur || (words / 150) * 60 }));
     }
@@ -160,35 +241,43 @@ export default function ChapterAudio({
       a.removeAttribute("src");
       a.load();
       audioRef.current = null;
+      if (engineRef.current === "synth") window.speechSynthesis.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mp3Url]);
 
   /* ---------- synth engine ---------- */
-  const speakFrom = useCallback((idx: number) => {
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const speakNext = (i: number) => {
-      if (i >= blocksRef.current.length) {
-        setStatus("idle");
-        idxRef.current = 0;
-        return;
-      }
-      idxRef.current = i;
-      const u = new SpeechSynthesisUtterance(blocksRef.current[i]);
-      u.rate = speedRef.current;
-      u.voice = voiceRef.current ?? null;
-      u.onend = () => {
-        setProgress((p) => ({ ...p, done: i + 1 }));
-        if (statusRef.current === "playing") speakNext(i + 1);
+  const speakFrom = useCallback(
+    (idx: number) => {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const speakNext = (i: number) => {
+        if (i >= blocksRef.current.length) {
+          setStatus("idle");
+          idxRef.current = 0;
+          clearHighlight();
+          return;
+        }
+        idxRef.current = i;
+        const block = blocksRef.current[i];
+        highlight(block);
+        setCurLabel(block.text.slice(0, 90));
+        const u = new SpeechSynthesisUtterance(block.text);
+        u.rate = speedRef.current;
+        u.voice = voiceRef.current ?? null;
+        u.onend = () => {
+          setProgress((p) => ({ ...p, done: i + 1 }));
+          if (statusRef.current === "playing") speakNext(i + 1);
+        };
+        u.onerror = () => {
+          if (statusRef.current === "playing") speakNext(i + 1);
+        };
+        synth.speak(u);
       };
-      u.onerror = () => {
-        if (statusRef.current === "playing") speakNext(i + 1);
-      };
-      synth.speak(u);
-    };
-    speakNext(idx);
-  }, []);
+      speakNext(idx);
+    },
+    [highlight, clearHighlight]
+  );
 
   /* ---------- controls ---------- */
   function toggle() {
@@ -231,7 +320,55 @@ export default function ChapterAudio({
       idxRef.current = 0;
     }
     setStatus("idle");
+    setCurLabel("");
+    clearHighlight();
     if (engine === "synth") setProgress({ done: 0, total: blocksRef.current.length });
+  }
+
+  function skip(dir: -1 | 1) {
+    if (engine === "mp3") {
+      const a = audioRef.current;
+      if (!a) return;
+      a.currentTime = Math.min(
+        Math.max(0, a.currentTime + dir * MP3_SKIP_SEC),
+        a.duration || Infinity
+      );
+      return;
+    }
+    if (engine !== "synth") return;
+    const next = Math.min(
+      Math.max(0, idxRef.current + dir),
+      Math.max(0, blocksRef.current.length - 1)
+    );
+    if (status === "idle") {
+      setStatus("playing");
+    }
+    speakFrom(next);
+  }
+
+  /** switch from studio MP3 to synced on-device voice for follow-along */
+  function useSyncVoice() {
+    if (engine !== "mp3") return;
+    audioRef.current?.pause();
+    const root = narrationRoot();
+    if (root) {
+      blocksRef.current = collectBlocks(root);
+      const words = blocksRef.current
+        .map((b) => b.text)
+        .join(" ")
+        .split(/\s+/)
+        .filter(Boolean).length;
+      setProgress({ done: 0, total: blocksRef.current.length });
+      setTimeInfo((t) => ({ ...t, dur: (words / 150) * 60 }));
+    }
+    setEngine("synth");
+    setStatus("playing");
+    speakFrom(0);
+  }
+
+  function jumpToCurrent() {
+    const el = highlightRef.current;
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   function changeSpeed(s: number) {
@@ -264,57 +401,81 @@ export default function ChapterAudio({
         ? Math.round((progress.done / progress.total) * 100)
         : 0;
 
+  const label =
+    engine === "synth" && curLabel
+      ? curLabel
+      : engine === "mp3"
+        ? "Studio narration"
+        : "Listen to this chapter";
+
   return (
-    <div className="mt-6 rounded-xl border border-line bg-surface/60 p-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div
+      ref={barRef}
+      className="fixed inset-x-0 top-0 z-50 border-b border-line bg-background/90 backdrop-blur"
+      role="region"
+      aria-label="Chapter audio player"
+    >
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2">
         <button
           type="button"
           onClick={toggle}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-zinc-950 transition-transform hover:scale-105"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-zinc-950 transition-transform hover:scale-105"
           aria-label={status === "playing" ? "Pause audio" : "Play audio"}
         >
-          {status === "playing" ? (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg>
-          ) : (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l9-5.5-9-5.5z"/></svg>
-          )}
+          <Icon d={status === "playing" ? ICONS.pause : ICONS.play} />
         </button>
 
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            {status === "playing"
-              ? "Listening…"
-              : status === "paused"
-                ? "Paused"
-                : "Listen to this chapter"}
-            {engine === "mp3" && (
-              <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-emerald-300">
-                Studio voice
-              </span>
-            )}
-          </p>
-          <p className="text-xs text-muted">
-            {engine === "mp3"
-              ? `${fmt(timeInfo.cur)} / ${fmt(timeInfo.dur)}`
-              : `~${fmt((progress.total / 150) * 60 / speed)} · ${progress.done}/${progress.total} sections`}
-          </p>
-          {status !== "idle" && (
-            <div className="mt-1.5 h-1 w-full max-w-xs overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-emerald-400 transition-all"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          )}
+        <div className="flex shrink-0 items-center">
+          <button
+            type="button"
+            onClick={() => skip(-1)}
+            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            aria-label={engine === "mp3" ? "Back 15 seconds" : "Previous section"}
+            title={engine === "mp3" ? "Back 15s" : "Previous section"}
+          >
+            <Icon d={ICONS.prev} />
+          </button>
+          <button
+            type="button"
+            onClick={() => skip(1)}
+            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            aria-label={engine === "mp3" ? "Forward 15 seconds" : "Next section"}
+            title={engine === "mp3" ? "Forward 15s" : "Next section"}
+          >
+            <Icon d={ICONS.next} />
+          </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={jumpToCurrent}
+          className="min-w-0 flex-1 truncate text-left text-xs font-medium text-body hover:text-emerald-300"
+          title="Jump to the section being read"
+        >
+          {status === "idle" ? label : `▸ ${label}`}
+        </button>
+
+        <div className="hidden w-28 shrink-0 sm:block">
+          <div className="h-1 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-emerald-400 transition-all"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <p className="mt-0.5 text-right font-mono text-[9px] text-faint">
+            {engine === "mp3"
+              ? `${fmt(timeInfo.cur)} / ${fmt(timeInfo.dur)}`
+              : `${progress.done}/${progress.total}`}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-0.5">
           {SPEEDS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => changeSpeed(s)}
-              className={`rounded-md px-2 py-1 font-mono text-[11px] font-semibold transition-colors ${
+              className={`rounded px-1.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
                 speed === s
                   ? "bg-emerald-400/20 text-emerald-300"
                   : "text-muted hover:text-ink"
@@ -329,7 +490,7 @@ export default function ChapterAudio({
           <select
             value={voiceURI}
             onChange={(e) => changeVoice(e.target.value)}
-            className="max-w-[140px] rounded-md border border-line bg-background px-2 py-1 text-[11px] text-muted"
+            className="hidden max-w-[120px] rounded-md border border-line bg-background px-1.5 py-1 text-[10px] text-muted md:block"
             aria-label="Voice"
           >
             {voices.map((v) => (
@@ -340,21 +501,34 @@ export default function ChapterAudio({
           </select>
         )}
 
+        {engine === "mp3" && (
+          <button
+            type="button"
+            onClick={useSyncVoice}
+            className="shrink-0 rounded-md border border-emerald-400/40 px-2 py-1 text-[10px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+            title="Switch to on-device voice with follow-along highlighting"
+          >
+            Follow along
+          </button>
+        )}
+
         {status !== "idle" && (
           <button
             type="button"
             onClick={stop}
-            className="rounded-md px-2 py-1 text-[11px] font-semibold text-muted hover:text-ink"
+            className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold text-muted hover:text-ink"
+            aria-label="Stop audio"
           >
-            Stop
+            <Icon d={ICONS.stop} size={10} />
+            <span className="hidden sm:inline">Stop</span>
           </button>
         )}
       </div>
-      <p className="mt-2 text-[10px] text-faint">
-        {engine === "mp3"
-          ? "Narrated audio — open-source Piper voice, generated from the chapter text."
-          : "Audio is generated on-device by your browser — free, private, no account needed. Best on Chrome/Edge."}
-      </p>
+      {engine === "synth" && (
+        <p className="border-t border-line/50 px-4 py-0.5 text-center text-[9px] text-faint">
+          Follow mode — the section being read is highlighted and kept in view.
+        </p>
+      )}
     </div>
   );
 }

@@ -126,6 +126,14 @@ html.reader-mode [data-chrome] {
   display: none;
 }
 
+/* Audio follow-along — the section currently being narrated */
+.now-reading {
+  background: rgba(52, 211, 153, 0.14);
+  box-shadow: inset 3px 0 0 #34d399;
+  border-radius: 4px;
+  transition: background 0.3s ease;
+}
+
 /* HeroPath — animated how-it-works route */
 @keyframes hp-flow {
   to { stroke-dashoffset: -32; }

@@ -215,6 +215,7 @@ export default async function ChapterPage({
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6">
       <ReaderMode />
       <ReadingProgress />
+      <div aria-hidden style={{ height: "var(--audio-bar-h, 0px)" }} />
       <ReaderBar
         courseTitle={`${course.code} — ${course.title}`}
         courseHref={`/courses/${slug}`}

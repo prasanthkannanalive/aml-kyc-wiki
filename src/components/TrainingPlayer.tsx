@@ -122,7 +122,7 @@ export default function TrainingPlayer({
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-screen flex-col pt-[var(--audio-bar-h,0px)]">
       <HideChrome />
       {/* top bar */}
       <div className="flex items-center gap-3 border-b border-line bg-surface/60 px-4 py-2.5">
