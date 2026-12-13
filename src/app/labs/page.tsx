@@ -133,7 +133,12 @@ export default function LabsPage() {
         <a href="/rail-lab" className="text-emerald-400 hover:underline">
           Rail Spotter
         </a>{" "}
-        drills rail-aware alert disposition across ACH/RTP/FedNow/cards, and the{" "}
+        drills rail-aware alert disposition across ACH/RTP/FedNow/cards, the{" "}
+        <a href="/goaml-lab" className="text-emerald-400 hover:underline">
+          goAML Lab
+        </a>{" "}
+        has you file a mock STR in the goAML format used by FIU-IND and goAML
+        UAE — scored against an analyst&apos;s rubric — and the{" "}
         <a href="/capstone" className="text-emerald-400 hover:underline">
           Capstone Case File
         </a>{" "}
