@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { NavGroup } from "@/components/NavMenu";
+import ModeToggle from "@/components/ModeToggle";
 
 
 export default function MobileNav({
@@ -48,6 +49,9 @@ export default function MobileNav({
               className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-faint outline-none focus:border-emerald-400"
             />
           </form>
+          <div className="mb-3 flex justify-center">
+            <ModeToggle inline />
+          </div>
           <nav className="flex flex-col gap-4">
             {groups.map((g) => (
               <div key={g.label}>

@@ -111,6 +111,65 @@ export default async function Home() {
     }
   }
 
+  // mode-aware section order — practice visitors see labs before courses
+  const learnSection = (
+    <section id="learn" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            {practiceMode ? "Step 2" : "Step 1"} · Learn the material
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
+          <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
+        </div>
+        <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
+          View all →
+        </Link>
+      </div>
+      <div className="mt-6 grid gap-5 md:grid-cols-2">
+        {courseOrder.map((c) => (
+          <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
+        ))}
+      </div>
+    </section>
+  );
+
+  const practiceSection = (
+    <section id="practice" className="border-t border-line/60 bg-surface/30">
+      <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          {practiceMode ? "Step 1" : "Step 2"} · Practice like an analyst
+        </p>
+        <div className="mt-1 max-w-3xl">
+          <h2 className="text-2xl font-bold tracking-tight">Disposition a real alert — right now</h2>
+          <p className="mt-2 text-sm text-muted">
+            No account needed. One scenario, four calls, instant expert reasoning —
+            then get a fresh one every morning.
+          </p>
+        </div>
+        <div className="mt-6">
+          <HomeTriage />
+        </div>
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
+          {[
+            ["Full job simulation — a whole analyst shift", "/job-simulation"],
+            ["Lookback lab — audit closed alerts like Big 4", "/lookback"],
+            ["Examiner lab — find the reportable findings", "/examiner"],
+            ["Alert sandbox — 8 scored scenarios", "/sandbox"],
+            ["US TM console — work a real alert queue", "/tm-console"],
+            ["SAR writer — draft narratives that pass QA", "/sar-writer"],
+            ["Certification mocks — IIBF, NISM, CAMS", "/cert-mocks"],
+            ["SQL IDE — the data skills JDs ask for", "/sql"],
+          ].map(([label, href]) => (
+            <Link key={href} href={href} className="font-medium text-emerald-400 hover:underline">
+              {label} →
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <div>
       {/* Hero */}
@@ -231,7 +290,7 @@ export default async function Home() {
 
           {/* the journey — knowledge → pro → hired */}
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {PATH.map((p) => (
+            {(practiceMode ? [PATH[1], PATH[0], PATH[2], PATH[3]] : PATH).map((p) => (
               <a
                 key={p.step}
                 href={p.href}
@@ -348,61 +407,18 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Step 1 — Learn */}
-      <section id="learn" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-              Step 1 · Learn the material
-            </p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
-            <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
-          </div>
-          <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
-            View all →
-          </Link>
-        </div>
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          {courseOrder.map((c) => (
-            <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
-          ))}
-        </div>
-      </section>
-
-      {/* Step 2 — Practice on real work */}
-      <section id="practice" className="border-t border-line/60 bg-surface/30">
-        <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            Step 2 · Practice like an analyst
-          </p>
-          <div className="mt-1 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">Disposition a real alert — right now</h2>
-            <p className="mt-2 text-sm text-muted">
-              No account needed. One scenario, four calls, instant expert reasoning —
-              then get a fresh one every morning.
-            </p>
-          </div>
-          <div className="mt-6">
-            <HomeTriage />
-          </div>
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
-            {[
-              ["Full job simulation — a whole analyst shift", "/job-simulation"],
-              ["Lookback lab — audit closed alerts like Big 4", "/lookback"],
-              ["Examiner lab — find the reportable findings", "/examiner"],
-              ["Alert sandbox — 8 scored scenarios", "/sandbox"],
-              ["US TM console — work a real alert queue", "/tm-console"],
-              ["SAR writer — draft narratives that pass QA", "/sar-writer"],
-              ["Certification mocks — IIBF, NISM, CAMS", "/cert-mocks"],
-              ["SQL IDE — the data skills JDs ask for", "/sql"],
-            ].map(([label, href]) => (
-              <Link key={href} href={href} className="font-medium text-emerald-400 hover:underline">
-                {label} →
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Learn + Practice — order follows the reader's mode */}
+      {practiceMode ? (
+        <>
+          {practiceSection}
+          {learnSection}
+        </>
+      ) : (
+        <>
+          {learnSection}
+          {practiceSection}
+        </>
+      )}
 
       {/* Step 3 — Go Pro */}
       <section id="pro" className="border-t border-line/60">

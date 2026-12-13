@@ -74,6 +74,11 @@ export default async function Header() {
   ].map((g) => ({ ...g, items: g.items.filter((i) => !hidden.has(i.href)) }))
     .filter((g) => g.items.length > 0);
 
+  // mode-aware nav — the active mode's group floats to the front
+  const modeGroup = mode === "practice" ? L("nav.practice") : L("nav.learn");
+  const mi = groups.findIndex((g) => g.label === modeGroup);
+  if (mi > 0) groups.unshift(groups.splice(mi, 1)[0]);
+
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">

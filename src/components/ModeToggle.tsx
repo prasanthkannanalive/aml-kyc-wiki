@@ -11,9 +11,23 @@ export type LearnMode = "read" | "practice";
  * instant client reads. router.refresh() re-renders server components
  * with the new mode — works from any page, anytime.
  */
-export default function ModeToggle({ initial }: { initial: LearnMode }) {
+export default function ModeToggle({
+  initial,
+  inline = false,
+}: {
+  initial?: LearnMode;
+  /** render inside overlays (mobile menu) where the md:hidden wrapper must show */
+  inline?: boolean;
+}) {
   const router = useRouter();
-  const [mode, setMode] = useState<LearnMode>(initial);
+  const [mode, setMode] = useState<LearnMode>(
+    () =>
+      initial ??
+      (typeof document !== "undefined" &&
+      document.cookie.split(";").some((c) => c.trim() === "akw-mode=practice")
+        ? "practice"
+        : "read")
+  );
 
   function pick(next: LearnMode) {
     if (next === mode) return;
@@ -27,7 +41,7 @@ export default function ModeToggle({ initial }: { initial: LearnMode }) {
 
   return (
     <div
-      className="hidden items-center rounded-full border border-line bg-surface/60 p-0.5 md:flex"
+      className={`${inline ? "flex" : "hidden md:flex"} items-center rounded-full border border-line bg-surface/60 p-0.5`}
       role="tablist"
       aria-label="Learning mode"
     >
