@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import CourseCard from "@/components/CourseCard";
 import { totalChapters, type Course } from "@/lib/content";
+import { practiceLinksFor } from "@/lib/practice-links";
 
 const TRACKS: Record<string, string> = {
   "fraud-prevention": "Fraud",
@@ -22,6 +23,7 @@ export default function CoursesBrowser({
   const [q, setQ] = useState("");
   const [track, setTrack] = useState("All");
   const [level, setLevel] = useState("All");
+  const [practicalOnly, setPracticalOnly] = useState(false);
 
   const tracks = useMemo(() => ["All", ...Object.values(TRACKS)], []);
   const levels = useMemo(
@@ -35,6 +37,7 @@ export default function CoursesBrowser({
     return items.filter(({ course }) => {
       if (track !== "All" && TRACKS[course.slug] !== track) return false;
       if (level !== "All" && course.level !== level) return false;
+      if (practicalOnly && practiceLinksFor(course.slug).length === 0) return false;
       if (!terms.length) return true;
       const hay = [
         course.title,
@@ -50,7 +53,7 @@ export default function CoursesBrowser({
         .toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [items, q, track, level]);
+  }, [items, q, track, level, practicalOnly]);
 
   const totalChaptersAll = items.reduce((s, i) => s + totalChapters(i.course), 0);
 
@@ -73,6 +76,16 @@ export default function CoursesBrowser({
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setPracticalOnly((p) => !p)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              practicalOnly
+                ? "border-sky-400/50 bg-sky-400/15 text-sky-300"
+                : "border-line bg-surface/50 text-muted hover:text-ink"
+            }`}
+          >
+            ⚡ Practical
+          </button>
           {levels.map((l) => (
             <button
               key={l}
@@ -140,7 +153,13 @@ export default function CoursesBrowser({
       ) : (
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {results.map(({ course, liveReads, progressPct }) => (
-            <CourseCard key={course.slug} course={course} liveReads={liveReads} progressPct={progressPct} />
+            <CourseCard
+              key={course.slug}
+              course={course}
+              liveReads={liveReads}
+              progressPct={progressPct}
+              hasPractice={practiceLinksFor(course.slug).length > 0}
+            />
           ))}
         </div>
       )}

@@ -5,10 +5,12 @@ export default function CourseCard({
   course,
   liveReads,
   progressPct,
+  hasPractice = false,
 }: {
   course: Course;
   liveReads?: number;
   progressPct?: number;
+  hasPractice?: boolean;
 }) {
   const chapters = totalChapters(course);
   return (
@@ -21,6 +23,11 @@ export default function CourseCard({
           {course.code}
         </span>
         <span className="flex items-center gap-2">
+          {hasPractice && (
+            <span className="rounded-md border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300">
+              Practical
+            </span>
+          )}
           <span className="rounded-md border border-line px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
             Free to read
           </span>
