@@ -13,6 +13,7 @@ import {
   getSiteFlags,
   getUserById,
   getUsers,
+  grantProDays,
   setFeedbackStatus,
   setShareSubmissionStatus,
   setSiteFlags,
@@ -333,19 +334,23 @@ export async function POST(req: Request) {
       const code = created[0]?.code ?? "";
       await setShareSubmissionStatus(id, "approved", code);
 
+      // verified share → instant reward: +1 day of Pro (stacks on any
+      // existing proUntil so paid subscribers just gain a day)
+      const proGranted = await grantProDays(sub.userId, 1);
+
       const target = await getUserById(sub.userId);
       const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
       if (target) {
         sendEmail({
           to: target.email,
-          subject: `Your share reward — ${pct}% off Pro`,
+          subject: `Your share reward — 1 day of Pro unlocked`,
           html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
             <h2 style="margin:0 0 12px">🎉 Share approved!</h2>
-            <p>Your ${sub.platform} post about AML/KYC Wiki was approved. Here's your reward:</p>
+            <p>Your ${sub.platform} post about AML/KYC Wiki was verified.${proGranted ? " <strong>1 day of Pro is now active on your account</strong> — labs, mocks and tools unlocked." : ""}</p>
             <p style="margin:20px 0;font-size:26px;font-weight:700;letter-spacing:2px;color:#059669">${code}</p>
-            <p><strong>${pct}% off your first Pro cycle</strong> — redeem it on the pricing page:</p>
+            <p><strong>${pct}% off your first Pro cycle</strong> as a bonus — redeem it on the pricing page:</p>
             <p style="margin:20px 0"><a href="${SITE}/pricing" style="background:#10b981;color:#052e1b;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Redeem at /pricing →</a></p>
-            <p style="font-size:12px;color:#888">One-time use, first billing cycle only.</p>
+            <p style="font-size:12px;color:#888">The discount is one-time, first billing cycle only.</p>
           </div>`,
         }).catch(() => {});
       }
@@ -353,8 +358,10 @@ export async function POST(req: Request) {
         sendPush(
           {
             title: "Share reward approved 🎉",
-            body: `${pct}% off Pro — your code is in your email.`,
-            url: "/pricing",
+            body: proGranted
+              ? "1 day of Pro unlocked + a discount code in your email."
+              : `${pct}% off Pro — your code is in your email.`,
+            url: proGranted ? "/playground" : "/pricing",
             tag: `share-${sub.id.slice(0, 8)}`,
           },
           { userIds: new Set([sub.userId]) }

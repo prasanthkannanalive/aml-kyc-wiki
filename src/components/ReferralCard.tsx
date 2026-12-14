@@ -154,8 +154,9 @@ export default function ReferralCard({
         </p>
         <p className="mt-0.5 text-[10px] text-faint">
           Share the site on {platform === "instagram" ? "Instagram" : "social"} with your
-          referral link, then paste the post URL here — approved posts earn a
-          one-time Pro discount code by email + push.
+          referral link, then paste the post URL here — verified posts unlock
+          <strong className="text-emerald-300"> 1 day of free Pro</strong> instantly,
+          plus a one-time discount code by email + push.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <select

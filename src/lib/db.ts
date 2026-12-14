@@ -643,6 +643,21 @@ export async function setProUntil(
   return true;
 }
 
+/** Extend Pro access by N days — stacks on top of any existing proUntil,
+ *  so rewards add time rather than overwrite a paid subscription. */
+export async function grantProDays(
+  userId: string,
+  days: number
+): Promise<boolean> {
+  const user = await getUserById(userId);
+  if (!user) return false;
+  const base = Math.max(
+    Date.now(),
+    user.proUntil ? Date.parse(user.proUntil) : 0
+  );
+  return setProUntil(userId, new Date(base + days * 864e5).toISOString());
+}
+
 /** Grant Mock Pass access until an ISO timestamp (one-time 30-day unlock). */
 export async function setMockUntil(
   userId: string,
