@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-const LS_POS = "page-notes-pos";
+const LS_POS = "page-notes-pos-v2";
 const LS_OPEN = "page-notes-open";
 const SKIP = /^\/courses\/[^/]+\/chapters\//; // chapter pages have NotesBox already
 const SKIP_PATHS = ["/login", "/signup", "/admin-akw"];
@@ -17,7 +17,7 @@ export default function PageNotes() {
   const [text, setText] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [pos, setPos] = useState({ right: 88, bottom: 20 });
+  const [pos, setPos] = useState({ right: 16, bottom: 78 });
   const drag = useRef<{ x: number; y: number; r: number; b: number; mode: "bubble" | "panel" } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLButtonElement>(null);
@@ -29,7 +29,7 @@ export default function PageNotes() {
       const p = localStorage.getItem(LS_POS);
       if (p) {
         const s = JSON.parse(p) as { right?: number; bottom?: number };
-        setPos({ right: s.right ?? 88, bottom: Math.max(s.bottom ?? 20, 12) });
+        setPos({ right: s.right ?? 16, bottom: Math.max(s.bottom ?? 78, 12) });
       }
       if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
     } catch {}
@@ -131,7 +131,7 @@ export default function PageNotes() {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          className="fixed z-50 flex cursor-grab items-center gap-2 rounded-full border border-sky-400/40 bg-surface px-4 py-2.5 text-xs font-semibold text-sky-300 shadow-lg shadow-black/30 transition-colors hover:bg-sky-400/10 active:cursor-grabbing"
+          className="fixed z-[80] flex cursor-grab items-center gap-2 rounded-full border border-sky-400/40 bg-surface px-4 py-2.5 text-xs font-semibold text-sky-300 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:bg-sky-400/10 active:cursor-grabbing"
           style={{ right: pos.right, bottom: pos.bottom }}
           aria-label="Open notes"
           title="Drag to move · click to open"
@@ -144,7 +144,7 @@ export default function PageNotes() {
       {open && (
         <div
           ref={panelRef}
-          className="fixed z-50 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-line bg-surface shadow-2xl shadow-black/50"
+          className="fixed z-[82] w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-line bg-surface shadow-2xl shadow-black/50"
           style={{ right: pos.right, bottom: pos.bottom }}
         >
           <div

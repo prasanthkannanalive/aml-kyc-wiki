@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 const SKIP_PATHS = ["/login", "/signup", "/admin-akw"];
-const LS_POS = "feedback-widget-pos";
+const LS_POS = "feedback-widget-pos-v2";
 
 const CATEGORIES = [
   { id: "bug", label: "Bug" },
@@ -113,7 +113,7 @@ export default function FeedbackWidget() {
       <button
         onClick={() => setOpen(true)}
         aria-label="Send feedback"
-        className="fixed bottom-5 right-5 z-[70] flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg shadow-black/30 backdrop-blur transition-transform hover:scale-105"
+        className="fixed bottom-5 right-4 z-[84] flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg shadow-black/30 backdrop-blur transition-transform hover:scale-105"
       >
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 11.5a1.5 1.5 0 0 1-1.5 1.5H5L2 15V3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v8Z" />
@@ -128,7 +128,7 @@ export default function FeedbackWidget() {
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            className="fixed z-[85] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-line bg-zinc-950/95 shadow-2xl shadow-black/50 backdrop-blur"
+            className="fixed z-[86] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-line bg-zinc-950/95 shadow-2xl shadow-black/50 backdrop-blur"
             style={{ right: pos.right, bottom: pos.bottom }}
           >
             {/* drag handle — move the panel anywhere */}
