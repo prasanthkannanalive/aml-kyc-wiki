@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { BankQuestion } from "./ExamSimulator";
 import QuizDebrief from "@/components/QuizDebrief";
@@ -50,7 +50,13 @@ function markSeen(keys: string[]) {
     const seen = seenMap();
     const today = todayKey();
     for (const k of keys) seen[k] = today;
-    localStorage.setItem(SEEN_LS, JSON.stringify(seen));
+    // cap the map — keep the ~800 most recently seen so localStorage
+    // stays small even after months of daily reviews
+    const entries = Object.entries(seen).sort((a, b) =>
+      a[1].localeCompare(b[1])
+    );
+    const capped = Object.fromEntries(entries.slice(-800));
+    localStorage.setItem(SEEN_LS, JSON.stringify(capped));
   } catch {}
 }
 
@@ -116,6 +122,14 @@ export default function ReviewSession({
 
   const cur = qs[idx];
   const answered = picked !== null;
+
+  // mark each question as seen the moment it's displayed — a question the
+  // user actually saw must not resurface within SEEN_DAYS even if they
+  // abandon the session mid-way
+  useEffect(() => {
+    if (cur) markSeen([quizKey(cur.q.q)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, qs]);
 
   const choose = (oi: number) => {
     if (answered) return;

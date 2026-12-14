@@ -380,6 +380,151 @@ const SCENARIOS: SandboxScenario[] = [
       { area: "SAR", q: "What makes a narrative 'complete and sufficient'?", a: "FinCEN's standard: who (customer + counterparties), what (exact amounts/dates), when (the 9-day window), where (three jurisdictions), why (the suspicious pattern), how (pass-through mechanics). Facts first, analysis labelled, no assertions of guilt — investigators test the filing against evidence." },
     ],
   },
+  {
+    id: "news-01",
+    title: "Crypto in, chips out — the casino conversion",
+    alert:
+      "Rule G-44 fired: account received three fiat credits converted from stablecoin payouts within 10 days, then the customer purchased casino chips totalling 92% of the credits and cashed out unused chips the same evening.",
+    facts: [
+      "Customer: 'R. Tan', declared occupation: tourism consultant, account 4 months old",
+      "Fiat credits arrived from an unlicensed crypto-fiat conversion service",
+      "Chip purchases made in three visits; ~60% of chips never played — bought and cashed same night",
+      "A casino host suggested 'premium chip' settlement to a third-party wallet",
+      "OSINT: the conversion service appears in a regional money-laundering probe",
+    ],
+    txns: [
+      { id: "CR-901", date: "Day 2", detail: "Fiat credit — stablecoin conversion payout", amount: "$38,000", channel: "Wire ← unlicensed MSB", tm: "G-44: crypto-origin fiat + gaming spend", screening: "MSB unlicensed in jurisdiction", osint: "Service named in Dec 2026 enforcement operation" },
+      { id: "CHIP-11", date: "Day 3", detail: "Chip purchase — 'premium' denomination", amount: "$22,000", channel: "Casino cage", tm: "G-44: chip buy 58% of credit", screening: "N/A", osint: "Host offered third-party settlement — declined on record" },
+      { id: "CHIP-12", date: "Day 5", detail: "Chip purchase + same-night cash-out", amount: "$15,000", channel: "Casino cage", tm: "Unused-chip redemption flagged", screening: "N/A", osint: "Buy-and-cash pattern = value conversion, not gambling" },
+      { id: "CR-902", date: "Day 8", detail: "Second conversion credit", amount: "$29,500", channel: "Wire ← same unlicensed MSB", tm: "G-44: repeat conversion→chip cycle", screening: "Same unlicensed counterparty", osint: "—" },
+    ],
+    options: [
+      {
+        label: "Close — gambling winnings are the customer's business",
+        feedback:
+          "The chips were barely played — this isn't gambling, it's conversion. Stablecoin → fiat → chips → cash is a layering chain using the casino as an integration point. 'Gambling is legal' doesn't answer why the value took that route.",
+      },
+      {
+        label: "Escalate to case and prepare SAR/STR",
+        correct: true,
+        feedback:
+          "Correct. Unlicensed crypto-fiat conversion + minimal actual play + same-night chip redemption + a host offering informal settlement = textbook integration-layer laundering. The pattern converts traceable crypto into spendable cash while generating a plausible 'gambling' cover story.",
+      },
+      {
+        label: "Ban the customer from the casino — problem solved",
+        feedback:
+          "Exclusion is a casino decision, not a compliance disposition. It neither investigates the source of the funds nor addresses the unlicensed conversion counterparty — and it can look like tipping-off by another route.",
+      },
+      {
+        label: "Ask the casino host what happened and close",
+        feedback:
+          "The host is part of the risk picture, not the investigator. Relying on staff who may be complicit — or simply out of their depth — isn't a control. The transaction pattern needs formal escalation.",
+      },
+    ],
+    checks: [
+      { area: "TM", q: "Why is 'unused chips cashed same night' the key tell?", a: "Real gamblers play chips; launderers buy value and redeem it. Buy-and-cash within hours converts crypto-linked funds into clean cash — the casino becomes a currency exchange wearing a gaming licence." },
+      { area: "Screening", q: "The MSB isn't on sanctions lists — does that matter?", a: "Sanctions screening is one lens. Licensing status is another: an unlicensed money-changer handling stablecoin conversions is itself an offence in most regimes — dealing with it is a risk decision, not a list-match question." },
+      { area: "OSINT", q: "What did external checks add?", a: "The conversion service appeared in a regional ML probe — corroborating what the transaction pattern suggested. OSINT turns 'unusual' into 'associated with an active investigation'." },
+      { area: "EDD", q: "What would the customer need to produce?", a: "Source of the stablecoins: wallet addresses, exchange records, trading history proving lawful acquisition. Absent that, the crypto→chips→cash route is unexplained value movement." },
+    ],
+  },
+  {
+    id: "news-02",
+    title: "The VIP who was already on the list",
+    alert:
+      "Rule H-12 fired: 'whale' customer — rated high-risk 14 months ago — has deposited $4.2M across the platform this quarter, triggered a negative-news hit, and requested three same-day withdrawals totalling $610k to a new beneficiary.",
+    facts: [
+      "Customer: 'D. Marchetti', PEP-adjacent (former regional official's associate)",
+      "Risk rating: HIGH — set at onboarding, never actioned",
+      "Negative media: named in a fraud investigation report 6 weeks ago",
+      "Withdrawals requested to a newly added wallet/payment route",
+      "Lifetime turnover ~$9M; the platform earned ~$410k in revenue from them",
+    ],
+    txns: [
+      { id: "DEP-441", date: "This week", detail: "Deposit — third this week", amount: "$1,400,000", channel: "Wire ← offshore entity", tm: "H-12: high-risk customer + negative media + velocity", screening: "PEP-adjacent match open", osint: "Named in fraud probe report (Oct 2026)" },
+      { id: "DEP-442", date: "This week", detail: "Deposit — same offshore source", amount: "$1,600,000", channel: "Wire ← same entity", tm: "H-12: cumulative $3M this month", screening: "Unchanged — no re-screen on event", osint: "Counterparty linked to shell network" },
+      { id: "WD-901", date: "Today", detail: "Withdrawal request #1 — new beneficiary", amount: "$240,000", channel: "Wire → new route", tm: "H-12: new payee + high-risk + negative news", screening: "New beneficiary not yet screened", osint: "Beneficiary incorporated 3 weeks ago" },
+      { id: "WD-902", date: "Today", detail: "Withdrawal requests #2–3 pending", amount: "$370,000", channel: "Two additional routes", tm: "Aggregate $610k pending", screening: "Pending screening queue", osint: "—" },
+    ],
+    options: [
+      {
+        label: "Process the withdrawals — deposits already cleared KYC",
+        feedback:
+          "Onboarding KYC is stale by 14 months and the risk picture changed completely: negative media, new beneficiaries, withdrawal surge. 'Already cleared' is exactly the fallacy the Entain penalty punished — risk rating must drive controls continuously.",
+      },
+      {
+        label: "Hold withdrawals, complete EDD: re-screen on the news event, verify source of funds, scrutinise new beneficiaries",
+        correct: true,
+        feedback:
+          "Correct. The customer was rated high-risk at onboarding — the failure is that nothing happened since. Event-driven EDD now: adverse-media re-screen, SoF on the $4.2M, beneficiary verification, and senior sign-off before releasing $610k.",
+      },
+      {
+        label: "Close the account immediately and confiscate funds",
+        feedback:
+          "Disproportionate and legally risky. You have suspicion signals, not proof — the correct move is hold + EDD + possible SAR. Confiscation without the legal process exposes the firm, and closure without investigation destroys evidence.",
+      },
+      {
+        label: "Just monitor more closely and let it ride",
+        feedback:
+          "'Monitor' on a customer with active negative media and pending large withdrawals to fresh entities is monitoring as a substitute for action. The window to intervene is before settlement — that's what the hold is for.",
+      },
+    ],
+    checks: [
+      { area: "TM", q: "What makes H-12 different from a normal alert?", a: "It correlates customer master data (risk rating, PEP flag) with transaction behaviour (velocity, new payees) AND external events (negative media). Single-transaction rules can't see this — entity-level analytics can." },
+      { area: "Screening", q: "Why does 'PEP-adjacent match open' matter for a withdrawal?", a: "PEP status doesn't prohibit the customer — it mandates EDD on source of wealth and ongoing monitoring. A PEP-linked customer moving $610k to new routes after negative press is precisely the profile EDD exists for." },
+      { area: "OSINT", q: "What did the news check change?", a: "Everything. 'Named in a fraud investigation' is an event trigger — it should have fired a rescreen and EDD review automatically. Waiting for the customer to trip another rule wastes the warning." },
+      { area: "EDD", q: "What must be verified before any release?", a: "Source of the $4.2M deposits, legitimacy of the new beneficiaries, and consistency with the customer's profile. Until then the withdrawals stay held and the file documents every step." },
+    ],
+  },
+  {
+    id: "news-03",
+    title: "The invoice that didn't match the goods",
+    alert:
+      "Rule TB-09 fired: corporate client 'TransGlobal Merchants' — $12M annual trade flows — paid $890k against invoice INV-2291 for 'industrial equipment', but the bill of lading shows a different commodity, quantity and consignee than declared.",
+    facts: [
+      "Customer: 'TransGlobal Merchants Ltd', 5-year relationship, trade finance customer",
+      "Invoice: $890k for 'industrial equipment' from 'Nordic Parts AB' (Sweden)",
+      "Bill of lading: actually shows 40 tonnes of copper cathode, different consignee entity",
+      "Market check: copper cathode trades ~$9,500/tonne — invoice value implies $22,250/tonne",
+      "Second discrepancy: remittance advice names a different beneficiary than the invoice",
+      "Customer response: 'our freight forwarder must have mixed up the documents'",
+    ],
+    txns: [
+      { id: "LC-778", date: "This week", detail: "Payment under LC — docs presented", amount: "$890,000", channel: "Trade finance settlement", tm: "TB-09: invoice↔BL commodity mismatch", screening: "Beneficiary clean lists", osint: "Nordic Parts AB — real company, no equipment trading history" },
+      { id: "HIST-31", date: "Baseline", detail: "Prior-year trade — same corridors", amount: "~$1M/month", channel: "Various LCs", tm: "Baseline — clean", screening: "Clean", osint: "Historical flows matched declared goods" },
+      { id: "DOC-12", date: "Review", detail: "Market benchmark — copper cathode", amount: "$9,500/t", channel: "Pricing check", tm: "N/A — documentary control", screening: "N/A", osint: "Invoice implies 2.3× market value = over-invoicing signature" },
+      { id: "DOC-13", date: "Review", detail: "Remittance advice vs invoice beneficiary", amount: "Mismatch", channel: "Payment instruction", tm: "TB-09: payee divergence", screening: "New beneficiary unscreened until now", osint: "New payee = shell in secrecy jurisdiction" },
+    ],
+    options: [
+      {
+        label: "Pay under the LC — documents were presented, LC terms are met",
+        feedback:
+          "An LC pays against documents — but when the documents themselves contradict each other (invoice says equipment, BL says copper, values don't match market), paying is paying for fiction. Documentary compliance isn't economic reality; TBML lives exactly in that gap.",
+      },
+      {
+        label: "Escalate: freeze settlement, verify the actual goods, reconcile the beneficiary mismatch, evaluate SAR",
+        correct: true,
+        feedback:
+          "Correct — this is TBML textbook: commodity substitution + over-invoicing (2.3× market) + beneficiary divergence + a convenience explanation. The $890k isn't paying for equipment; it's moving value. Hold the payment and investigate before release.",
+      },
+      {
+        label: "Ask the customer to fix the paperwork and resubmit",
+        feedback:
+          "'Freight forwarder mixed up documents' doesn't explain a commodity change, a 2.3× price discrepancy AND a different beneficiary — three independent mismatches. Corrected paperwork after the fact is how TBML schemes launder the trail; treat the explanation as a red flag, not a fix.",
+      },
+      {
+        label: "File SAR immediately without investigating",
+        feedback:
+          "The suspicion is strong but the file isn't complete — you haven't verified what was actually shipped or who the real beneficiary is. SAR quality depends on documented facts; a half-investigated narrative wastes the filing. Investigate first, then file with the full picture.",
+      },
+    ],
+    checks: [
+      { area: "TM", q: "Why did TB-09 catch what payment screening missed?", a: "Sanctions screening cleared everyone — the risk wasn't WHO, it was WHAT and HOW MUCH. TBML detection needs document-level analytics: invoice vs BL vs market price vs payment route. Payment rails alone can't see it." },
+      { area: "Screening", q: "The beneficiary screened clean — why escalate?", a: "Clean lists don't verify trade reality. The new remittance beneficiary — a shell in a secrecy jurisdiction — was only caught by checking the payment instruction against the invoice. Counterparty verification must cover every payment route, not just the contracted one." },
+      { area: "OSINT", q: "What did market data reveal?", a: "Copper cathode at ~$9,500/tonne vs the invoice's implied $22,250/tonne — a 2.3× over-invoicing signature. Benchmark pricing is the single most effective TBML check; this is exactly what AmEx's $13B miss lacked." },
+      { area: "EDD", q: "What evidence resolves this case?", a: "Independent verification of the shipment (real copper? real weight?), the true beneficiary's identity and role, and the customer's explanation for three simultaneous mismatches. Until then: hold, document, and prepare the SAR draft." },
+    ],
+  },
 ];
 
 export default async function SandboxPage() {
