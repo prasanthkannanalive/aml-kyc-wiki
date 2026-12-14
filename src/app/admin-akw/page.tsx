@@ -853,6 +853,11 @@ export default async function AdminPage() {
               <p className="mt-1.5 text-[13px] leading-5 text-body">
                 {f.message}
               </p>
+              {f.category && (
+                <span className="mr-2 inline-block rounded-full border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-300">
+                  {f.category}
+                </span>
+              )}
               {f.status === "new" && (
                 <span className="mt-1.5 inline-block rounded-full bg-emerald-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-300">
                   new

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CASE_SIMS, type CaseSim } from "@/lib/case-sims";
 import { courses } from "@/lib/content";
+import { LIFECYCLE_STAGES, stageById, stageForDomain } from "@/lib/lifecycle";
 
 const KIND_STYLE: Record<string, { label: string; cls: string }> = {
   evidence: { label: "EVIDENCE", cls: "border-sky-400/40 bg-sky-400/10 text-sky-300" },
@@ -22,10 +23,16 @@ export default function CaseSimulator({ initialCourse = "all" }: { initialCourse
   const [finished, setFinished] = useState<string[]>([]);
   const [lastDone, setLastDone] = useState<{ sim: CaseSim; mistakes: number } | null>(null);
   const [courseFilter, setCourseFilter] = useState<string>(initialCourse);
+  const [stageFilter, setStageFilter] = useState<string>("all");
 
   const courseLabel = (slug: string) => courses.find((c) => c.slug === slug)?.title ?? slug;
   const simCourses = Array.from(new Set(CASE_SIMS.map((c) => c.course)));
-  const visible = courseFilter === "all" ? CASE_SIMS : CASE_SIMS.filter((c) => c.course === courseFilter);
+  const simStages = Array.from(new Set(CASE_SIMS.map((c) => stageForDomain(c.domain))));
+  const visible = CASE_SIMS.filter(
+    (c) =>
+      (courseFilter === "all" || c.course === courseFilter) &&
+      (stageFilter === "all" || stageForDomain(c.domain) === stageFilter)
+  );
 
   const cur = active?.steps[step];
   const isDecision = cur?.kind === "decision";
@@ -101,6 +108,44 @@ export default function CaseSimulator({ initialCourse = "all" }: { initialCourse
             </button>
           ))}
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-widest text-faint">
+            Lifecycle
+          </span>
+          <button
+            onClick={() => setStageFilter("all")}
+            className={`rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+              stageFilter === "all"
+                ? "border-emerald-400/50 bg-emerald-400/10 font-semibold text-emerald-300"
+                : "border-line bg-surface/50 text-muted hover:border-emerald-400/40 hover:text-ink"
+            }`}
+          >
+            All <span className="font-semibold text-ink">{CASE_SIMS.length}</span>
+          </button>
+          {simStages.map((id) => {
+            const st = stageById(id);
+            const n = CASE_SIMS.filter((c) => stageForDomain(c.domain) === id).length;
+            return (
+              <button
+                key={id}
+                onClick={() => setStageFilter(id)}
+                title={st.blurb}
+                className={`rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+                  stageFilter === id
+                    ? "border-emerald-400/50 bg-emerald-400/10 font-semibold text-emerald-300"
+                    : "border-line bg-surface/50 text-muted hover:border-emerald-400/40 hover:text-ink"
+                }`}
+              >
+                {st.short} <span className="font-semibold text-ink">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 text-[10px] text-faint">
+          {LIFECYCLE_STAGES.filter((s) => simStages.includes(s.id))
+            .map((s) => s.label)
+            .join(" → ")}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((c) => (
             <button
@@ -110,9 +155,16 @@ export default function CaseSimulator({ initialCourse = "all" }: { initialCourse
                 finished.includes(c.slug) ? "opacity-60" : ""
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                  {c.domain}
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded-full border px-1.5 py-px font-mono text-[8px] font-semibold uppercase tracking-wide ${stageById(stageForDomain(c.domain)).chip}`}
+                  >
+                    {stageById(stageForDomain(c.domain)).short}
+                  </span>
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+                    {c.domain}
+                  </span>
                 </span>
                 <span className="text-[10px] text-amber-400/80" title={`Difficulty ${c.difficulty}/5`}>
                   {DIFF_DOTS[c.difficulty]}

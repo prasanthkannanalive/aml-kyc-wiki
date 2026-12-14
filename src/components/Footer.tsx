@@ -33,6 +33,7 @@ const GROUPS: { key: string; links: [string, string][] }[] = [
   {
     key: "footer.practice",
     links: [
+      ["practiceSessions", "/practice"],
       ["nav.playground", "/playground"],
       ["nav.sandbox", "/sandbox"],
       ["certMocks", "/cert-mocks"],
@@ -114,6 +115,20 @@ export default async function Footer() {
         </div>
       </div>
       <div className="border-t border-line/80 py-6 text-center text-xs text-faint">
+        <a
+          href="https://www.producthunt.com/products/aml-kyc-wiki?utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-aml-kyc-wiki"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-3 inline-block"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="AML/KYC Wiki - AML KYC Training, Cert Mocks & Compliance Labs | Product Hunt"
+            width="250"
+            height="54"
+            src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1356972&theme=dark&t=1797225315603"
+          />
+        </a>
         <div className="mb-2 flex justify-center gap-4">
           <Link href="/community" className="hover:text-muted">Community</Link>
           <Link href="/pricing" className="hover:text-muted">Pricing</Link>

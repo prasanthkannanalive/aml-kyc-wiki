@@ -117,6 +117,13 @@ items.push(
     text: "An 11-step interactive tour of the AML/KYC Wiki — courses, learning paths, playground simulations, field-craft labs, exams, credentials, reference material and community features.",
   },
   {
+    title: "Practice Sessions — animated AML transaction lifecycle",
+    subtitle: "Interactive · watch + exam",
+    href: "/practice",
+    kind: "Tool",
+    text: "Animated step-by-step sessions that follow a transaction through the AML lifecycle — onboarding, sanctions screening, transaction monitoring, alert investigation, SAR filing and oversight. Packet-style event animation, per-step inspector fields, sequence-diagram view, and a practice exam with judgement questions and a rebuild-the-sequence exercise. Progress saved on device.",
+  },
+  {
     title: "Playground — 100 challenging AML scenarios + all interactive tools",
     subtitle: "Interactive · scenario judgment",
     href: "/playground",

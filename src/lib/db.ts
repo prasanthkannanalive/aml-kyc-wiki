@@ -961,6 +961,7 @@ export interface FeedbackEntry {
   name: string;
   email: string;
   message: string;
+  category?: string;
   page?: string;
   userId?: string;
   ts: string;

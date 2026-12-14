@@ -28,6 +28,32 @@ function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const SEEN_LS = "aml-review-seen";
+const SEEN_DAYS = 2; // don't reshow a question within this many days unless the pool runs dry
+
+function seenMap(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_LS) || "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function isFresh(key: string, seen: Record<string, string>) {
+  const d = seen[key];
+  if (!d) return true;
+  return Date.now() - new Date(d).getTime() > SEEN_DAYS * 86400000;
+}
+
+function markSeen(keys: string[]) {
+  try {
+    const seen = seenMap();
+    const today = todayKey();
+    for (const k of keys) seen[k] = today;
+    localStorage.setItem(SEEN_LS, JSON.stringify(seen));
+  } catch {}
+}
+
 function bumpStreak() {
   try {
     const raw = localStorage.getItem("aml-review-streak");
@@ -54,8 +80,13 @@ function pickSession(pool: PoolItem[], n: number, weakKeys: Set<string>) {
     const s = stats[key];
     return { item, key, weak: weakKeys.has(key) || isWeakStat(s) };
   });
-  const weak = shuffle(tagged.filter((t) => t.weak));
-  const rest = shuffle(tagged.filter((t) => !t.weak));
+  // prefer questions not seen in the last SEEN_DAYS days — kills the
+  // "same ten questions every day" feel; falls back to full pool if small
+  const seen = seenMap();
+  const fresh = tagged.filter((t) => isFresh(t.key, seen));
+  const source = fresh.length >= n ? fresh : tagged;
+  const weak = shuffle(source.filter((t) => t.weak));
+  const rest = shuffle(source.filter((t) => !t.weak));
   const weakTake = Math.min(weak.length, Math.ceil(n * WEAK_SHARE));
   const out = [...weak.slice(0, weakTake), ...rest];
   // top up from leftovers if the pools didn't fill n slots
@@ -101,6 +132,7 @@ export default function ReviewSession({
     if (idx + 1 >= qs.length) {
       setFinished(true);
       setStreak(bumpStreak());
+      markSeen(qs.map((x) => quizKey(x.q.q)));
       recordQuizResults(
         qs.map((x, i) => ({
           key: quizKey(x.q.q),

@@ -29,6 +29,8 @@ import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
 import GuestNudge from "@/components/GuestNudge";
 import { practiceLinksFor } from "@/lib/practice-links";
+import PracticeExplorer from "@/components/PracticeExplorer";
+import { sessionForHref } from "@/lib/lifecycle";
 import NotesBox from "@/components/NotesBox";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadingModes from "@/components/ReadingModes";
@@ -417,25 +419,14 @@ export default async function ChapterPage({
 
         {practiceLinks.length > 0 && (
           <div className="mt-8 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-5">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-              Put it into practice
-            </p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {practiceLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="group rounded-lg border border-line bg-surface/60 p-3 transition-colors hover:border-emerald-400/40"
-                >
-                  <span className="block text-sm font-semibold text-ink group-hover:text-emerald-300">
-                    {l.label} →
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">
-                    {l.blurb}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <PracticeExplorer
+              sessions={practiceLinks.map((l) =>
+                sessionForHref(l.href, l.label, "Lab", l.blurb)
+              )}
+              title="Put it into practice"
+              blurb="Hands-on sessions that reinforce this chapter — grouped by the stage of the AML transaction lifecycle they train."
+              compact
+            />
           </div>
         )}
 

@@ -153,6 +153,7 @@ export default async function Home() {
         </div>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
           {[
+            ["Animated lifecycle sessions — watch a transaction end-to-end", "/practice"],
             ["Full job simulation — a whole analyst shift", "/job-simulation"],
             ["Lookback lab — audit closed alerts like Big 4", "/lookback"],
             ["Examiner lab — find the reportable findings", "/examiner"],

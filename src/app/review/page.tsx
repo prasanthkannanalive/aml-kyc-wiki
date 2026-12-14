@@ -4,6 +4,7 @@ import { MODULE_QUIZZES } from "@/lib/module-quizzes";
 import { getSessionUser } from "@/lib/auth";
 import { getQuizStats } from "@/lib/db";
 import ReviewSession from "@/components/ReviewSession";
+import { EXTRA_REVIEW } from "@/lib/review-extra";
 
 export const metadata: Metadata = {
   title: "Daily Review — AML/KYC Wiki",
@@ -12,11 +13,14 @@ export const metadata: Metadata = {
 };
 
 export default async function ReviewPage() {
-  const pool = courses.flatMap((c) =>
-    Object.values(MODULE_QUIZZES[c.slug] ?? {}).flatMap((qs) =>
-      qs.map((q) => ({ course: c.code, q }))
-    )
-  );
+  const pool = [
+    ...courses.flatMap((c) =>
+      Object.values(MODULE_QUIZZES[c.slug] ?? {}).flatMap((qs) =>
+        qs.map((q) => ({ course: c.code, q }))
+      )
+    ),
+    ...EXTRA_REVIEW,
+  ];
 
   // server-side weak keys for logged-in users (localStorage covers guests)
   let weakKeys: string[] = [];

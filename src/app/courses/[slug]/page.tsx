@@ -18,7 +18,10 @@ import {
   moduleQuizPassed,
 } from "@/lib/chapter-quizzes";
 import ProGate from "@/components/ProGate";
+import PracticeExplorer from "@/components/PracticeExplorer";
 import { practiceLinksFor } from "@/lib/practice-links";
+import { sessionForHref, stageForDomain } from "@/lib/lifecycle";
+import { CASE_SIMS } from "@/lib/case-sims";
 import CoursePath from "@/components/CoursePath";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
@@ -475,60 +478,64 @@ export default async function CoursePage({
             </div>
           </section>
 
-          {/* Practice this course */}
+          {/* Practice this course — explorer-style sessions by lifecycle stage */}
           <section className="mt-12">
             <h2 className="text-xl font-semibold">Practice this course</h2>
             <p className="mt-1 text-sm text-muted">
-              Work the case files built from this course&apos;s curriculum, then test yourself.
+              Work the case files built from this course&apos;s curriculum, then test yourself — filter sessions by where they sit in the AML transaction lifecycle.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <Link
-                href={`/playground?sim=${course.slug}`}
-                className="rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-4 transition-colors hover:border-emerald-400/60"
-              >
-                <p className="text-sm font-bold text-ink">Case-file simulations</p>
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Guided evidence → decision → filing walkthroughs mapped to this course.
-                </p>
-              </Link>
-              <Link
-                href={`/exams?course=${course.slug}`}
-                className="rounded-xl border border-sky-400/30 bg-sky-400/5 p-4 transition-colors hover:border-sky-400/60"
-              >
-                <p className="text-sm font-bold text-ink">Mock exam</p>
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Timed paper from this course&apos;s question bank with module breakdown.
-                </p>
-              </Link>
-              <Link
-                href="/review"
-                className="rounded-xl border border-violet-400/30 bg-violet-400/5 p-4 transition-colors hover:border-violet-400/60"
-              >
-                <p className="text-sm font-bold text-ink">Daily review</p>
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Spaced-repetition questions drawn from every course you&apos;ve read.
-                </p>
-              </Link>
-            </div>
-            {practiceLinks.length > 0 && (
-              <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-faint">
-                  Hands-on labs for this course
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {practiceLinks.map((l) => (
-                    <Link
-                      key={l.href}
-                      href={l.href}
-                      title={l.blurb}
-                      className="rounded-full border border-line bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-emerald-400/50 hover:text-ink"
-                    >
-                      {l.label} →
-                    </Link>
-                  ))}
+            {(() => {
+              const courseSims = CASE_SIMS.filter((s) => s.course === course.slug);
+              const stageCounts = new Map<string, number>();
+              for (const s of courseSims) {
+                const st = stageForDomain(s.domain);
+                stageCounts.set(st, (stageCounts.get(st) ?? 0) + 1);
+              }
+              const topStage = [...stageCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "investigation";
+              const sessions = [
+                sessionForHref(
+                  "/practice",
+                  "Animated lifecycle sessions",
+                  "Watch + exam",
+                  "Follow a transaction through onboarding → screening → monitoring → filing, step by step — then test yourself.",
+                  "animated · inspectable"
+                ),
+                {
+                  href: `/playground?sim=${course.slug}`,
+                  title: "Case-file simulations",
+                  tag: "Guided cases",
+                  desc: "Evidence → decision → filing walkthroughs mapped to this course.",
+                  stage: topStage,
+                  meta: courseSims.length > 0 ? `${courseSims.length} case files · ~5 min each` : undefined,
+                },
+                sessionForHref(
+                  `/exams?course=${course.slug}`,
+                  "Mock exam",
+                  "Timed assessment",
+                  "Timed paper from this course's question bank with module breakdown.",
+                  "~15 min"
+                ),
+                sessionForHref(
+                  "/review",
+                  "Daily review",
+                  "Spaced repetition",
+                  "Spaced-repetition questions drawn from every course you've read.",
+                  "10 questions / day"
+                ),
+                ...practiceLinks.map((l) =>
+                  sessionForHref(l.href, l.label, "Lab", l.blurb)
+                ),
+              ];
+              return (
+                <div className="mt-4 rounded-2xl border border-line bg-surface/40 p-5">
+                  <PracticeExplorer
+                    sessions={sessions}
+                    title="Sessions for this course"
+                    blurb="Pick a lifecycle stage — onboarding through filing — then open a session."
+                  />
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </section>
 
           {/* Sources & further reading */}

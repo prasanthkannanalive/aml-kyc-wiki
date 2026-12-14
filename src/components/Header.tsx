@@ -38,6 +38,7 @@ export default async function Header() {
     {
       label: L("nav.practice"),
       items: [
+        { href: "/practice", label: L("practiceSessions") },
         { href: "/playground", label: L("nav.playground") },
         { href: "/sandbox", label: L("nav.sandbox") },
         { href: "/exams", label: L("nav.exams") },
@@ -79,7 +80,7 @@ export default async function Header() {
   // strict modes — Practice mode shows only hands-on content;
   // theory (courses, chapters, reference) stays behind the Read toggle
   const PRACTICE_HREFS = new Set([
-    "/playground", "/sandbox", "/exams", "/cert-mocks", "/review", "/labs",
+    "/practice", "/playground", "/sandbox", "/exams", "/cert-mocks", "/review", "/labs",
     "/tools", "/job-simulation", "/arcade", "/challenge", "/sprint",
     "/interview-prep", "/careers", "/jd-gap", "/resume-check",
     "/portfolio", "/leaderboard", "/teams", "/pricing", "/contact",

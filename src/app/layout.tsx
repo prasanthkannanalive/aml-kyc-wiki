@@ -10,6 +10,7 @@ import RefCapture from "@/components/RefCapture";
 
 import AuthNudgeGate from "@/components/AuthNudgeGate";
 import FeedbackWidget from "@/components/FeedbackWidget";
+import PageNotes from "@/components/PageNotes";
 import ProExpiryBanner from "@/components/ProExpiryBanner";
 import ChapterAudio from "@/components/ChapterAudio";
 import { jsonLdScript } from "@/lib/jsonld";
@@ -134,6 +135,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div data-chrome="bottom">
           <Footer />
           <AuthNudgeGate />
+          <PageNotes />
           <FeedbackWidget />
         </div>
         <ServiceWorkerRegister />

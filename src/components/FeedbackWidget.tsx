@@ -1,17 +1,44 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 const SKIP_PATHS = ["/login", "/signup", "/admin-akw"];
+const LS_POS = "feedback-widget-pos";
+
+const CATEGORIES = [
+  { id: "bug", label: "Bug" },
+  { id: "content", label: "Content error" },
+  { id: "idea", label: "Idea" },
+  { id: "question", label: "Question" },
+  { id: "other", label: "Other" },
+] as const;
 
 export default function FeedbackWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+  const [category, setCategory] = useState<string>("bug");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  // floating panel anchored by right/bottom offsets — draggable like NotesBox
+  const [pos, setPos] = useState({ right: 16, bottom: 72 });
+  const drag = useRef<{ x: number; y: number; r: number; b: number } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const p = localStorage.getItem(LS_POS);
+      if (p) {
+        const saved = JSON.parse(p) as { right?: number; bottom?: number };
+        setPos({
+          right: saved.right ?? 16,
+          bottom: Math.max(saved.bottom ?? 72, 64),
+        });
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -25,6 +52,37 @@ export default function FeedbackWidget() {
 
   if (SKIP_PATHS.some((p) => pathname?.startsWith(p))) return null;
 
+  function clamp(next: { right: number; bottom: number }) {
+    const el = panelRef.current;
+    const w = el?.offsetWidth ?? 380;
+    const h = el?.offsetHeight ?? 320;
+    return {
+      right: Math.min(Math.max(next.right, -w + 60), window.innerWidth - 60),
+      bottom: Math.min(Math.max(next.bottom, 16), window.innerHeight - 60),
+    };
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    if ((e.target as HTMLElement).closest("button, input, textarea, select, a")) return;
+    drag.current = { x: e.clientX, y: e.clientY, r: pos.right, b: pos.bottom };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    setPos(clamp({ right: d.r - (e.clientX - d.x), bottom: d.b - (e.clientY - d.y) }));
+  }
+
+  function onPointerUp() {
+    if (!drag.current) return;
+    drag.current = null;
+    setPos((p) => {
+      try { localStorage.setItem(LS_POS, JSON.stringify(p)); } catch {}
+      return p;
+    });
+  }
+
   const submit = async () => {
     if (!message.trim() || state === "sending") return;
     setState("sending");
@@ -35,6 +93,7 @@ export default function FeedbackWidget() {
         body: JSON.stringify({
           email,
           message,
+          category,
           page: pathname,
         }),
       });
@@ -65,41 +124,57 @@ export default function FeedbackWidget() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[85] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
-            onClick={() => setOpen(false)}
+            ref={panelRef}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            className="fixed z-[85] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-line bg-zinc-950/95 shadow-2xl shadow-black/50 backdrop-blur"
+            style={{ right: pos.right, bottom: pos.bottom }}
           >
-            <motion.div
-              initial={{ opacity: 0, y: 28, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.97 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-line bg-zinc-950/95 p-5 shadow-2xl"
+            {/* drag handle — move the panel anywhere */}
+            <div
+              className="flex cursor-grab items-center justify-between rounded-t-2xl border-b border-line/60 px-4 py-2.5 active:cursor-grabbing"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink">Feedback &amp; suggestions</h3>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg p-1 text-faint hover:text-ink"
-                  aria-label="Close"
-                >
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
-                </button>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-faint" aria-hidden>⠿</span>
+                <h3 className="text-sm font-bold text-ink">Feedback &amp; bug report</h3>
               </div>
-              <p className="mt-1 text-[11px] text-muted">
-                Bugs, content gaps, feature ideas — it goes straight to the team.
-                Page: <code className="font-mono text-faint">{pathname}</code>
-              </p>
+              <button
+                onClick={() => setOpen(false)}
+                className="rounded-lg p-1 text-faint hover:text-ink"
+                aria-label="Close"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="m4 4 8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-4">
               {state === "done" ? (
-                <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-3 text-center text-sm font-semibold text-emerald-300">
+                <p className="rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-3 text-center text-sm font-semibold text-emerald-300">
                   ✓ Thanks — feedback received!
                 </p>
               ) : (
                 <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c.id}
+                        onClick={() => setCategory(c.id)}
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                          category === c.id
+                            ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+                            : "border-line bg-surface/60 text-muted hover:text-ink"
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
                   <input
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -111,19 +186,26 @@ export default function FeedbackWidget() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
-                    placeholder="What's working? What's missing? What should we build next?"
+                    placeholder={
+                      category === "bug"
+                        ? "What broke? Which page, what you clicked, what you expected…"
+                        : "What's working? What's missing? What should we build next?"
+                    }
                     className="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-faint outline-none focus:border-emerald-400"
                   />
+                  <p className="mt-1.5 font-mono text-[9px] text-faint">
+                    Page: {pathname} · category: {category}
+                  </p>
                   <button
                     onClick={submit}
                     disabled={!message.trim() || state === "sending"}
-                    className="mt-3 w-full rounded-lg bg-emerald-400 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-40"
+                    className="mt-2 w-full rounded-lg bg-emerald-400 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-40"
                   >
-                    {state === "sending" ? "Sending…" : "Send feedback"}
+                    {state === "sending" ? "Sending…" : "Send"}
                   </button>
                 </>
               )}
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
