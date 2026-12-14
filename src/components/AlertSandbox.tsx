@@ -3,12 +3,38 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
+export interface SandboxTxn {
+  id: string;
+  date: string;
+  detail: string;
+  amount: string;
+  channel: string;
+  /** What the transaction-monitoring rule saw on this transaction. */
+  tm: string;
+  /** Sanctions / PEP / adverse-media screening outcome. */
+  screening: string;
+  /** Open-source intelligence note relevant to the counterparty. */
+  osint: string;
+}
+
+export interface SandboxCheck {
+  /** Which desk/lens the check belongs to — TM, Screening, OSINT, EDD… */
+  area: string;
+  q: string;
+  a: string;
+}
+
 export interface SandboxScenario {
   id: string;
   title: string;
   alert: string;
   facts: string[];
+  /** Simulated transaction feed for the case — what each desk saw. */
+  txns?: SandboxTxn[];
   options: { label: string; correct?: boolean; feedback: string }[];
+  /** Practical review — what a good analyst verifies across TM,
+   *  screening, OSINT and EDD before/after disposition. */
+  checks?: SandboxCheck[];
 }
 
 export default function AlertSandbox({
@@ -120,6 +146,45 @@ export default function AlertSandbox({
               </li>
             ))}
           </ul>
+
+          {/* simulated transaction feed — what TM, screening and OSINT saw */}
+          {s.txns && s.txns.length > 0 && (
+            <div className="border-t border-line/60 px-5 py-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Transaction simulation — what each desk saw
+              </p>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-line text-[9px] uppercase tracking-wide text-faint">
+                      <th className="py-1.5 pr-3 font-medium">Txn</th>
+                      <th className="py-1.5 pr-3 font-medium">Date</th>
+                      <th className="py-1.5 pr-3 font-medium">Detail</th>
+                      <th className="py-1.5 pr-3 font-medium">Amount</th>
+                      <th className="py-1.5 pr-3 font-medium">Channel</th>
+                      <th className="py-1.5 pr-3 font-medium text-amber-300/80">TM alert</th>
+                      <th className="py-1.5 pr-3 font-medium text-sky-300/80">Screening</th>
+                      <th className="py-1.5 font-medium text-violet-300/80">OSINT</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/40">
+                    {s.txns.map((t) => (
+                      <tr key={t.id} className="align-top">
+                        <td className="py-1.5 pr-3 font-mono text-faint">{t.id}</td>
+                        <td className="py-1.5 pr-3 font-mono text-muted">{t.date}</td>
+                        <td className="py-1.5 pr-3 text-body">{t.detail}</td>
+                        <td className="py-1.5 pr-3 font-mono text-ink">{t.amount}</td>
+                        <td className="py-1.5 pr-3 text-muted">{t.channel}</td>
+                        <td className="py-1.5 pr-3 text-amber-200/90">{t.tm}</td>
+                        <td className="py-1.5 pr-3 text-sky-200/90">{t.screening}</td>
+                        <td className="py-1.5 text-violet-200/90">{t.osint}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
           <div className="space-y-2 border-t border-line/60 px-5 py-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Choose your disposition
@@ -155,6 +220,30 @@ export default function AlertSandbox({
               );
             })}
           </div>
+          {/* desk review — practical checks across TM / screening / OSINT / EDD */}
+          {picked !== null && s.checks && s.checks.length > 0 && (
+            <div className="border-t border-line/60 px-5 py-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Desk review — what a good analyst verifies
+              </p>
+              <div className="mt-3 space-y-2.5">
+                {s.checks.map((c) => (
+                  <div
+                    key={c.q}
+                    className="rounded-xl border border-line/60 bg-surface/40 px-3.5 py-2.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-300">
+                        {c.area}
+                      </span>
+                      <span className="text-xs font-medium text-ink">{c.q}</span>
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-5 text-muted">{c.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {picked !== null && (
             <div className="flex justify-end border-t border-line/60 px-5 py-3.5">
               <button

@@ -9,6 +9,7 @@ import HeaderSearch from "@/components/HeaderSearch";
 import { cookies } from "next/headers";
 import { getLang, t } from "@/lib/i18n";
 import { getSiteFlags } from "@/lib/db";
+import { NAV_GROUPS } from "@/lib/nav";
 import ModeToggle, { type LearnMode } from "@/components/ModeToggle";
 
 export default async function Header() {
@@ -21,60 +22,14 @@ export default async function Header() {
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
-  const groups: NavGroup[] = [
-    {
-      label: L("nav.learn"),
-      items: [
-        { href: "/courses", label: L("nav.courses") },
-        { href: "/paths", label: L("nav.paths") },
-        { href: "/training", label: L("nav.training") },
-        { href: "/disciplines", label: L("nav.disciplines") },
-        { href: "/tech", label: L("tech") },
-        { href: "/sql", label: "SQL Track" },
-        { href: "/library", label: L("nav.library") },
-        { href: "/doc-studio", label: "Doc Studio" },
-      ],
-    },
-    {
-      label: L("nav.practice"),
-      items: [
-        { href: "/practice", label: L("practiceSessions") },
-        { href: "/playground", label: L("nav.playground") },
-        { href: "/sandbox", label: L("nav.sandbox") },
-        { href: "/exams", label: L("nav.exams") },
-        { href: "/cert-mocks", label: "Cert Mocks" },
-        { href: "/review", label: L("nav.review") },
-        { href: "/labs", label: "Data Lab" },
-        { href: "/tools", label: L("nav.tools") },
-        { href: "/job-simulation", label: L("nav.simulation") },
-        { href: "/arcade", label: L("nav.arcade") },
-        { href: "/challenge", label: L("challenge") },
-        { href: "/sprint", label: "Weekly Sprint" },
-      ],
-    },
-    {
-      label: L("nav.explore"),
-      items: [
-        { href: "/cases", label: L("nav.cases") },
-        { href: "/regulators", label: L("nav.regulators") },
-        { href: "/stack", label: L("nav.stack") },
-        { href: "/interview-prep", label: L("nav.interview") },
-        { href: "/careers", label: L("nav.careers") },
-        { href: "/jd-gap", label: "JD Gap Analyzer" },
-        { href: "/resume-check", label: "Resume Check" },
-        { href: "/portfolio", label: "Portfolio" },
-        { href: "/resources", label: L("nav.resources") },
-        { href: "/leaderboard", label: L("nav.leaderboard") },
-        { href: "/teams", label: "Teams" },
-        { href: "/news", label: L("nav.news") },
-        { href: "/research", label: L("nav.research") },
-        { href: "/glossary", label: L("nav.glossary") },
-        { href: "/about", label: L("nav.about") },
-        { href: "/pricing", label: "Pricing" },
-        { href: "/contact", label: "Contact" },
-      ],
-    },
-  ].map((g) => ({ ...g, items: g.items.filter((i) => !hidden.has(i.href)) }))
+  const groups: NavGroup[] = NAV_GROUPS.map((g) => ({
+    label: L(g.labelKey),
+    items: g.items.map((i) => ({
+      href: i.href,
+      label: i.i18nKey ? L(i.i18nKey) : i.label,
+    })),
+  }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => !hidden.has(i.href)) }))
     .filter((g) => g.items.length > 0);
 
   // strict modes — Practice mode shows only hands-on content;

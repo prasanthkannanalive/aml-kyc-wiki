@@ -42,6 +42,7 @@ import {
 } from "@/components/AdminControls";
 import { courses, featuredReads } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
+import { SITE_NAV_PATHS } from "@/lib/nav";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -51,40 +52,9 @@ export const dynamic = "force-dynamic";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-const NAV_PATHS = [
-  { href: "/courses", label: "Courses" },
-  { href: "/paths", label: "Paths" },
-  { href: "/training", label: "Training" },
-  { href: "/disciplines", label: "Disciplines" },
-  { href: "/tech", label: "Tech" },
-  { href: "/sql", label: "SQL Track" },
-  { href: "/library", label: "Library" },
-  { href: "/playground", label: "Playground" },
-  { href: "/sandbox", label: "Sandbox" },
-  { href: "/exams", label: "Exams" },
-  { href: "/cert-mocks", label: "Cert Mocks" },
-  { href: "/review", label: "Review" },
-  { href: "/labs", label: "Data Lab" },
-  { href: "/tools", label: "Tools" },
-  { href: "/job-simulation", label: "Simulation" },
-  { href: "/arcade", label: "Arcade" },
-  { href: "/challenge", label: "Challenge" },
-  { href: "/cases", label: "Cases" },
-  { href: "/regulators", label: "Regulators" },
-  { href: "/stack", label: "Stack" },
-  { href: "/interview-prep", label: "Interview" },
-  { href: "/careers", label: "Careers" },
-  { href: "/resources", label: "Resources" },
-  { href: "/leaderboard", label: "Leaderboard" },
-  { href: "/teams", label: "Teams" },
-  { href: "/news", label: "News" },
-  { href: "/research", label: "Research" },
-  { href: "/banking", label: "Banking" },
-  { href: "/glossary", label: "Glossary" },
-  { href: "/cheatsheets", label: "Cheatsheets" },
-  { href: "/typologies", label: "Typologies" },
-  { href: "/pricing", label: "Pricing" },
-];
+// Canonical nav list lives in src/lib/nav.ts — shared with the site header
+// so new pages appear here automatically instead of drifting out of sync.
+const NAV_PATHS = SITE_NAV_PATHS;
 
 export default async function AdminPage() {
   const user = await getSessionUser();

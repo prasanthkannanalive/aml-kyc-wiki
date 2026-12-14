@@ -24,6 +24,14 @@ const SCENARIOS: SandboxScenario[] = [
       "No prior cash activity on the account; funds withdrawn same-day via wire to a Nevada LLC",
       "Customer could not explain the business purpose when contacted",
     ],
+    txns: [
+      { id: "DEP-8801", date: "Mon", detail: "Cash deposit — 'for a friend'", amount: "$9,400", channel: "Branch #12", tm: "S-114: sub-CTR cash, 1st hit", screening: "N/A — cash, no counterparty", osint: "Depositor not on staff list" },
+      { id: "DEP-8802", date: "Tue", detail: "Cash deposit — different person", amount: "$9,600", channel: "Branch #04", tm: "S-114: velocity + threshold proximity", screening: "N/A — cash", osint: "No match to any account holder" },
+      { id: "DEP-8803", date: "Wed", detail: "Cash deposit — third individual", amount: "$9,800", channel: "Branch #07", tm: "S-114: multi-branch pattern forming", screening: "N/A — cash", osint: "Branch #07 is 40 km from declared business address" },
+      { id: "DEP-8804", date: "Thu", detail: "Cash deposit — 'friend of owner'", amount: "$9,450", channel: "Branch #12", tm: "S-114: 4th sub-CTR deposit in 4 days", screening: "N/A — cash", osint: "—" },
+      { id: "DEP-8805", date: "Fri", detail: "Cash deposit — new face again", amount: "$9,700", channel: "Branch #04", tm: "S-114: structuring score 87/100", screening: "N/A — cash", osint: "No food-truck permit found in city registry" },
+      { id: "WIRE-2201", date: "Sat", detail: "Outbound wire — 94% of balance", amount: "$56,950", channel: "Wire → Nevada LLC", tm: "Pass-through rule P-9 fired", screening: "Silverline Trading LLC — clean, but opaque shell", osint: "LLC formed 6 weeks ago, no website, no employees listed" },
+    ],
     options: [
       {
         label: "Close as false positive — amounts are under the reporting threshold",
@@ -47,6 +55,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Wrong team. The deposits were made in person by different individuals who claimed to act for friends — this is placement-layer laundering behaviour, not unauthorised account access. Route to ML investigation, not fraud.",
       },
     ],
+    checks: [
+      { area: "TM", q: "Did the rule fire on the pattern or just the amount?", a: "S-114 is an aggregation rule — it fired on velocity + threshold proximity across branches and depositors, which is exactly what per-transaction CTR checks are designed to miss. The alert is well-founded." },
+      { area: "Screening", q: "Why is screening 'N/A' on the deposits but still relevant?", a: "Cash deposits have no counterparty to screen — the screening gap is on the *outbound* side. WIRE-2201's beneficiary screened clean, but a 6-week-old Nevada LLC with no footprint is a classic layering endpoint; clean screening ≠ clean entity." },
+      { area: "OSINT", q: "What does open-source data add here?", a: "QuickCash Solutions has no registered food-truck permit, no health-department record, no social or review footprint — the claimed business doesn't exist publicly. OSINT turns 'unexplained' into 'unverifiable'." },
+      { area: "EDD", q: "What should the RFI ask to break the tie?", a: "Three questions: source of the cash for each deposit, the relationship between the five depositors, and the business purpose of Silverline Trading LLC. Legitimate answers exist; the pattern suggests they won't." },
+    ],
   },
   {
     id: "2077",
@@ -59,6 +73,14 @@ const SCENARIOS: SandboxScenario[] = [
       "Inbound wires from 9 unrelated companies in 6 countries",
       "Outbound wires went to high-risk corridors incl. sanctioned-region banks",
       "No supporting invoices or contracts produced when asked",
+    ],
+    txns: [
+      { id: "WR-3101", date: "Day 1", detail: "Inbound wire — first in 14 months", amount: "$410,000", channel: "Wire ← Baltic Freight GmbH (DE)", tm: "V-208: dormant-account reactivation", screening: "Clean — but first-time counterparty", osint: "GmbH registry shows 2 employees, €90k turnover" },
+      { id: "WR-3102", date: "Day 1", detail: "Inbound wire — unrelated sender", amount: "$380,000", channel: "Wire ← Caspian Agro SA (KZ)", tm: "V-208: multi-source inflow", screening: "Clean", osint: "No shared directors/addresses with customer" },
+      { id: "WR-3103", date: "Day 2", detail: "Inbound wire — 3rd unrelated source", amount: "$290,000", channel: "Wire ← Andes Minerals (CL)", tm: "V-208: velocity 9 wires/24h", screening: "Fuzzy match on 'Andes' — cleared", osint: "Minerals co. has no trade-finance history with Cyprus" },
+      { id: "OUT-5501", date: "Day 2", detail: "Outbound wire — pass-through begins", amount: "$500,000", channel: "Wire → Gulf Star Trading (AE)", tm: "P-9: >80% same-day pass-through", screening: "Beneficiary clean; corridor high-risk", osint: "AE free-zone entity, no website" },
+      { id: "OUT-5502", date: "Day 3", detail: "Outbound fan-out — jurisdiction #12", amount: "$450,000", channel: "Wire → Orion Metals FZE (AE)", tm: "V-208: 31 unique beneficiaries", screening: "Clean", osint: "—" },
+      { id: "OUT-5503", date: "Day 3", detail: "Outbound — sanctioned-region bank corridor", amount: "$410,000", channel: "Wire → Nile Commodities (EG)", tm: "Corridor rule C-12 fired", screening: "Bank on enhanced-monitoring list", osint: "EG entity 8 months old" },
     ],
     options: [
       {
@@ -83,6 +105,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Customer outreach is a valid step but not a disposition. If the explanation is unsatisfactory — and here none was produced — the alert escalates. You can't outsource the decision to the subject of the alert.",
       },
     ],
+    checks: [
+      { area: "TM", q: "Why did V-208 fire — what pattern does it encode?", a: "Dormancy + sudden multi-source inflow + same-day fan-out to many beneficiaries. Each element alone is normal for trade; the *combination* within 72 hours is the layering signature the rule is built to catch." },
+      { area: "Screening", q: "Counterparties screened clean — does that change the call?", a: "No. Screening answers 'is this entity listed?', not 'is this flow explained?'. Nine unrelated senders, 31 unrelated recipients and no documentation is unexplained pass-through regardless of list status — clean screening is necessary, never sufficient." },
+      { area: "OSINT", q: "What did open-source checks reveal?", a: "Baltic Freight's registry shows €90k turnover — it cannot plausibly be sending $410k wires. The mismatch between observed entity scale and transaction size is exactly what OSINT is for." },
+      { area: "EDD", q: "What would resolve this case legitimately?", a: "Trade contracts, bills of lading and invoices tying each inbound wire to a real shipment — the customer produced none. Absence of documentation on a dormant account reactivating at this velocity is itself the finding." },
+    ],
   },
   {
     id: "3315",
@@ -95,6 +123,12 @@ const SCENARIOS: SandboxScenario[] = [
       "Donors gave names and contact details; several are repeat donors",
       "Funds mostly retained in account; small disbursements to known programme vendors",
       "Charity is on your institution's PEP-adjacent watchlist for founder's political role",
+    ],
+    txns: [
+      { id: "DON-2201", date: "Mon", detail: "Cash donation — named donor, contact given", amount: "$4,500", channel: "Branch #03", tm: "C-77: cluster of sub-$5k cash", screening: "Donor clean; repeat donor on file", osint: "Matches published Ramadan campaign" },
+      { id: "DON-2202", date: "Tue", detail: "Cash donation — different donor", amount: "$4,900", channel: "Branch #07", tm: "C-77: 3rd sub-threshold cash in 48h", screening: "Donor clean", osint: "Donor name appears in charity's public donor list" },
+      { id: "DON-2203", date: "Wed", detail: "Cash donation — repeat of known supporter", amount: "$4,700", channel: "Branch #03", tm: "C-77: pattern continues", screening: "Clean — flagged PEP-adjacent org", osint: "Amount consistent with their average gift" },
+      { id: "PAY-881", date: "Thu", detail: "Disbursement — programme vendor payment", amount: "$12,300", channel: "Wire → field partner", tm: "No alert — expected disbursement", screening: "Vendor vetted, clean", osint: "Vendor matches annual report line item" },
     ],
     options: [
       {
@@ -119,6 +153,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Disproportionate. Freezing a registered charity's account disrupts legitimate humanitarian work — the exact de-risking harm the FATF warns about. Enhanced monitoring and documentation are proportionate; account freezing requires specific legal grounds you don't have here.",
       },
     ],
+    checks: [
+      { area: "TM", q: "Why is C-77 a weak signal here?", a: "The rule sees 'many small cash deposits' — but for a charity, many small donors IS the expected shape of giving. Structuring is one actor splitting money; this is many actors giving small amounts. Inverse pattern." },
+      { area: "Screening", q: "The founder is a PEP — why not escalate?", a: "PEP status raises inherent risk, it doesn't create suspicion. The right response is EDD: enhanced monitoring, senior sign-off, source-of-wealth on the founder — not treating legitimate fundraising as illicit." },
+      { area: "OSINT", q: "What corroborated legitimacy?", a: "The charity is registered, campaigns are published, donors appear on their public donor list, and the disbursement matches an annual-report vendor. OSINT confirmed the story the transactions told." },
+      { area: "EDD", q: "What does 'false positive with caveats' actually mean?", a: "Disposition = explained, not ignored: document the rationale, apply ongoing EDD because of the PEP link, and reflect it in the risk rating. A clean close without that paper trail is the real failure." },
+    ],
   },
   {
     id: "4091",
@@ -131,6 +171,13 @@ const SCENARIOS: SandboxScenario[] = [
       "Cash withdrawals made in denominations consistent with darknet-market purchase patterns",
       "No prior banking history; account opened 6 weeks ago",
       "Customer became evasive when asked about crypto source",
+    ],
+    txns: [
+      { id: "CR-771", date: "Day 1", detail: "Fiat credit — exchange payout #1", amount: "$48,000", channel: "Wire ← Unregistered exchange 'CoinGate-X'", tm: "X-19: crypto-fiat conversion cluster", screening: "Exchange not on any register — unregulated", osint: "Domain registered 3 months ago, no company info" },
+      { id: "CR-772", date: "Day 4", detail: "Fiat credit — payout #2", amount: "$52,000", channel: "Wire ← same unregistered exchange", tm: "X-19: repeated conversion pattern", screening: "Same — unregulated VASP", osint: "—" },
+      { id: "CR-773", date: "Day 7", detail: "Fiat credit — mixing-adjacent platform", amount: "$61,000", channel: "Wire ← 'PrivacySwap' service", tm: "X-19 + mixer-adjacency flag", screening: "Service flagged in chain-analytics feeds", osint: "PrivacySwap appears on several VASP warning lists" },
+      { id: "CASH-31", date: "Day 8", detail: "Cash withdrawal — 95% of credits", amount: "$41,000", channel: "Branch #05 + 3 others", tm: "Pass-through P-9: same-week extraction", screening: "N/A — cash", osint: "Withdrawals in $100s — darknet-market denomination pattern" },
+      { id: "CASH-32", date: "Day 9", detail: "Cash withdrawal — final sweep", amount: "$38,500", channel: "Branch #09", tm: "Account drained to <$500", screening: "N/A — cash", osint: "Customer stopped responding to source-of-funds RFI" },
     ],
     options: [
       {
@@ -155,6 +202,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Consider it, but the evidence points away from victimhood: the account holder is converting and extracting, not being defrauded. Scam-victim patterns show inbound scam proceeds, not outbound crypto-to-cash layering. If anything, this profile fits money-mule or laundering behaviour.",
       },
     ],
+    checks: [
+      { area: "TM", q: "What does X-19 actually measure?", a: "Crypto-to-fiat conversion velocity + cash extraction ratio. It fired because the pattern — repeated VASP payouts followed by near-total cash-out — matches the layering-through-VASPs typology, not because crypto itself is risky." },
+      { area: "Screening", q: "The sources aren't on sanctions lists — why escalate?", a: "Sanctions screening is one check; VASP due diligence is another. Unregistered exchanges and mixer-adjacent services fail the *source-quality* test — you can't establish where the crypto came from, which is the core of crypto AML." },
+      { area: "OSINT", q: "What did the denomination analysis show?", a: "Cash withdrawals clustered in small bills consistent with darknet-market purchase patterns — open-source typology research makes 'random cash-outs' look deliberate. Combined with evasion, the inference strengthens." },
+      { area: "EDD", q: "Could this ever be legitimate?", a: "Only with a crypto source trail: exchange records, wallet addresses, transaction hashes tying the fiat to lawful trading. The customer couldn't or wouldn't provide them — on a 6-week-old account with an implausible income profile, that's dispositive." },
+    ],
   },
   {
     id: "5120",
@@ -168,6 +221,11 @@ const SCENARIOS: SandboxScenario[] = [
       "Apex's declared annual import volume historically ~$1.5M; this single payment is 32% of annual",
       "Product (raw cotton) is a known TBML-adjacent commodity but the invoice is internally consistent",
       "Shipment docs show goods departed port 3 weeks before payment",
+    ],
+    txns: [
+      { id: "WR-9901", date: "Historical avg", detail: "Monthly supplier payments — same product line", amount: "~$150,000", channel: "Wire → various", tm: "Baseline — no alerts", screening: "Clean", osint: "Matches declared import volumes" },
+      { id: "WR-9902", date: "This case", detail: "Single wire — new beneficiary, first-time payee", amount: "$480,000", channel: "Wire → Saigon Fabrics Co (VN)", tm: "T-31: 3.2× historical product-line average", screening: "Beneficiary verified — VN company registry, clean lists", osint: "New supplier relationship; invoice INV-4471 internally consistent" },
+      { id: "DOC-77", date: "Supporting", detail: "Bill of lading — goods departed 3 weeks pre-payment", amount: "40,000 units cotton", channel: "Document check", tm: "N/A — documentary control", screening: "N/A", osint: "Unit price $12 within cotton market range" },
     ],
     options: [
       {
@@ -191,6 +249,12 @@ const SCENARIOS: SandboxScenario[] = [
         feedback:
           "SoF verification applies to the *customer's* funding of the payment — and an 8-year trading company paying its own supplier invoice from operating revenue doesn't trigger enhanced SoF. This is disproportionate friction on a documented transaction.",
       },
+    ],
+    checks: [
+      { area: "TM", q: "T-31 fired on a 3.2× deviation — is that a false positive?", a: "No — it's a *well-calibrated* alert. Deviation-from-baseline rules exist to surface exactly this: a payment 3× the norm deserves a look. The look happened, documentation reconciled, and the disposition is 'explained'. That's the system working." },
+      { area: "Screening", q: "What did screening actually verify here?", a: "The beneficiary is a real Vietnamese company on clean lists — but screening only clears list status. The TBML check is documentary: invoice vs market price vs shipment. Unit price $12 for cotton is within range; nothing suggests over-invoicing." },
+      { area: "OSINT", q: "Why does pre-payment shipment matter?", a: "Goods departing before payment is normal trade finance — it shows the transaction has economic substance, not just paperwork. OSINT on the supplier (real registry, real goods) corroborated the commercial story." },
+      { area: "EDD", q: "When WOULD this become a SAR?", a: "If the invoice value exceeded market price (over-invoicing), the 'cotton' was never shipped, or the beneficiary was a shell — the classic TBML trio. Here all three checks passed, which is why 'explained' is the correct disposition." },
     ],
   },
   {
@@ -227,6 +291,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Standard monitoring won't catch this early enough. The risk profile here (opaque ownership, claimed scale, trade finance appetite) puts it outside standard onboarding regardless of document completeness.",
       },
     ],
+    checks: [
+      { area: "KYB", q: "Why do perfect documents not equal a clean file?", a: "Certified paperwork proves the entity *exists* — registry extract, MOA, resolution. It says nothing about whether the business is *real*. A parent incorporated 3 weeks before the applicant, at a virtual office hosting 400+ companies, is a structural red flag the documents can't explain." },
+      { area: "OSINT", q: "What did external checks show?", a: "The parent's website shows no trading activity, no employees, no footprint — directly contradicting the declared $12M turnover. When claimed scale and observable reality diverge by orders of magnitude, EDD is mandatory." },
+      { area: "EDD", q: "What does proper unwrapping look like?", a: "Look through to the natural person behind Atlas Holdings, corroborate the $12M turnover against bank statements, tax filings or trade records, and require a credible explanation for the mailbox address. EDD either resolves the file or produces a defensible decline." },
+      { area: "SAR", q: "Is this a reportable situation yet?", a: "Not yet — onboarding-stage suspicion calls for EDD and possible decline, not a SAR. SARs need attempted transactions or established suspicion; a refused/declined application with documented concerns is the proportionate outcome." },
+    ],
   },
   {
     id: "ubo-01",
@@ -261,6 +331,12 @@ const SCENARIOS: SandboxScenario[] = [
         feedback:
           "Legal ownership ≠ beneficial ownership. That's the entire point of UBO rules — the trustee holds title, but the beneficial owners are the natural persons behind the trust. Stopping at the trustee defeats the exercise.",
       },
+    ],
+    checks: [
+      { area: "KYB", q: "Why doesn't the 40% calculation work?", a: "Okafor's 40% applies to Silverline Holdings, not Pacific Crest — and Silverline is itself only one layer. Effective ownership requires multiplying through the chain, and the trust layer (60%) breaks clean percentage math entirely. Control matters more than arithmetic." },
+      { area: "EDD", q: "Who must be identified behind the trust?", a: "FATF look-through: settlor J. Marchetti, the trustee, any protector, and beneficiaries — including discretionary ones who may exercise control without fixed entitlements. A confidential Jersey trust with a foreign PEP in the chain is maximum-scrutiny territory." },
+      { area: "Screening", q: "Where does the PEP status land?", a: "R. Okafor's foreign-PEP status doesn't make him the UBO — it taints the whole structure. Every natural person behind Pacific Crest needs PEP/sanctions screening AND source-of-wealth corroboration before onboarding completes." },
+      { area: "SAR", q: "Decline or report?", a: "If EDD can't resolve the structure — unidentified beneficiaries, unverifiable SoW, PEP entanglement — decline with a documented rationale. SAR only if there's suspicion of actual illicit activity; an opaque-but-possibly-legitimate structure is a decline, not a filing." },
     ],
   },
   {
@@ -297,6 +373,12 @@ const SCENARIOS: SandboxScenario[] = [
           "Speculation without evidence weakens the filing and can misdirect investigators. Report what the transactions show; typology speculation belongs in the analysis section clearly labelled as such, not asserted as fact.",
       },
     ],
+    checks: [
+      { area: "TM", q: "What facts carry the suspicion in this case?", a: "The money trail: 14 deposits engineered just under the $10k line across 9 days, same-day pass-through to three jurisdictions, and funds leaving within 24 hours. That pattern — not the customer's mood — is what the SAR must document." },
+      { area: "EDD", q: "How does 'evasive when asked' fit the narrative?", a: "As corroboration, not foundation. The customer first claimed 'consulting revenue' then stopped responding — include both facts chronologically. Evasion supports the suspicion the transactions already established; it can't substitute for them." },
+      { area: "OSINT", q: "Where does the 'no legitimate explanation' finding come from?", a: "The RFI got no answer and OSINT found no business matching 'consulting revenue' at that scale — the narrative should cite both: what was asked, what was found, what was absent." },
+      { area: "SAR", q: "What makes a narrative 'complete and sufficient'?", a: "FinCEN's standard: who (customer + counterparties), what (exact amounts/dates), when (the 9-day window), where (three jurisdictions), why (the suspicious pattern), how (pass-through mechanics). Facts first, analysis labelled, no assertions of guilt — investigators test the filing against evidence." },
+    ],
   },
 ];
 
@@ -317,8 +399,10 @@ export default async function SandboxPage() {
           ? `${SCENARIOS.length} mock scenarios`
           : `First scenario free — ${SCENARIOS.length} mock scenarios`}{" "}
         across the KYC analyst lifecycle — onboarding, UBO unwrapping, alert
-        triage and SAR writing. Read the facts, choose your action, and see
-        why.{" "}
+        triage and SAR writing. Each scenario shows the transaction feed —
+        what TM rules, screening and OSINT actually saw — then asks for your
+        disposition, followed by a desk review of what a good analyst
+        verifies. Read the facts, choose your action, and see why.{" "}
         <Link href="/resources" className="text-emerald-400 hover:text-emerald-300">
           Need the disposition framework? →
         </Link>
