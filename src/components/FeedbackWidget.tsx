@@ -22,6 +22,8 @@ export default function FeedbackWidget() {
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState<string>("bug");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   // floating panel anchored by right/bottom offsets — draggable like NotesBox
   const [pos, setPos] = useState({ right: 16, bottom: 72 });
   const drag = useRef<{ x: number; y: number; r: number; b: number } | null>(null);
@@ -86,6 +88,24 @@ export default function FeedbackWidget() {
     });
   }
 
+  // compress screenshot client-side — max 1200px, JPEG ~q0.72 → small data URL
+  const attachShot = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/jpeg", 0.72);
+      if (data.length <= 400_000) setScreenshot(data);
+    };
+    img.src = url;
+  };
+
   const submit = async () => {
     if (!message.trim() || state === "sending") return;
     setState("sending");
@@ -98,10 +118,12 @@ export default function FeedbackWidget() {
           message,
           category,
           page: pathname,
+          screenshot: screenshot ?? undefined,
         }),
       });
       setState("done");
       setMessage("");
+      setScreenshot(null);
       setTimeout(() => {
         setOpen(false);
         setState("idle");
@@ -199,13 +221,49 @@ export default function FeedbackWidget() {
                   <p className="mt-1.5 font-mono text-[9px] text-faint">
                     Page: {pathname} · category: {category}
                   </p>
-                  <button
-                    onClick={submit}
-                    disabled={!message.trim() || state === "sending"}
-                    className="mt-2 w-full rounded-lg bg-emerald-400 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-40"
-                  >
-                    {state === "sending" ? "Sending…" : "Send"}
-                  </button>
+                  {screenshot && (
+                    <div className="relative mt-2 inline-block">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+                      <img
+                        src={screenshot}
+                        alt="Screenshot preview"
+                        className="max-h-28 rounded-lg border border-line"
+                      />
+                      <button
+                        onClick={() => setScreenshot(null)}
+                        className="absolute -right-2 -top-2 rounded-full border border-line bg-zinc-950 px-1.5 text-[10px] text-muted hover:text-ink"
+                        aria-label="Remove screenshot"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) attachShot(f);
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-emerald-400/40 hover:text-ink"
+                    >
+                      📎 Attach screenshot
+                    </button>
+                    <button
+                      onClick={submit}
+                      disabled={!message.trim() || state === "sending"}
+                      className="ml-auto rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:opacity-40"
+                    >
+                      {state === "sending" ? "Sending…" : "Send"}
+                    </button>
+                  </div>
                 </>
               )}
             </div>

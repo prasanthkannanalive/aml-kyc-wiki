@@ -5,9 +5,20 @@ import { getSessionUser } from "@/lib/auth";
 // POST { name?, email?, message, page?, category? } — user feedback/suggestions.
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, message, page, category } = await req.json();
+    const { name, email, message, page, category, screenshot } = await req.json();
     if (typeof message !== "string" || !message.trim() || message.length > 4000) {
       return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    // optional compressed screenshot — data URL only, capped size
+    let shot: string | undefined;
+    if (typeof screenshot === "string" && screenshot) {
+      if (
+        !/^data:image\/(png|jpe?g|webp);base64,/.test(screenshot) ||
+        screenshot.length > 400_000
+      ) {
+        return NextResponse.json({ ok: false }, { status: 400 });
+      }
+      shot = screenshot;
     }
     const CATEGORIES = ["bug", "content", "idea", "question", "other"];
     const cat =
@@ -31,6 +42,7 @@ export async function POST(req: NextRequest) {
       category: cat || undefined,
       page: typeof page === "string" ? page.slice(0, 200) : undefined,
       userId: user?.id,
+      screenshot: shot,
     });
     return NextResponse.json({ ok: true });
   } catch {

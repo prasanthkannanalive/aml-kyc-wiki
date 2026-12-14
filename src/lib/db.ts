@@ -72,6 +72,7 @@ const K = {
   procodes: "aml:procodes", // set of unredeemed Pro codes
   quizstats: (id: string) => `aml:quizstats:${id}`, // per-question outcomes
   feedback: "aml:feedback", // JSON doc: FeedbackEntry[]
+  messages: "aml:messages", // JSON doc: SiteMessage[] — admin → learner inbox
   redemptions: "aml:redemptions", // JSON doc: RedemptionRecord[]
   payments: "aml:payments", // JSON doc: PaymentRecord[]
   subscribers: "aml:subscribers", // JSON doc: SubscriberRecord[]
@@ -1007,6 +1008,8 @@ export interface FeedbackEntry {
   category?: string;
   page?: string;
   userId?: string;
+  /** compressed screenshot data-URL (client-side, ≤ ~300KB) */
+  screenshot?: string;
   ts: string;
   status: "new" | "read" | "resolved";
 }
@@ -1043,6 +1046,73 @@ export async function addFeedback(
     writeJson("feedback.json", list.slice(0, 500));
   }
   return full;
+}
+
+/* ---------------------- admin → learner messages -------------------- */
+
+export interface SiteMessage {
+  id: string;
+  /** which user segment sees it: everyone, paid plans, or free accounts */
+  audience: "all" | "pro" | "free";
+  subject: string;
+  body: string;
+  link?: string;
+  ts: string;
+  /** user ids who have opened the inbox since it was sent */
+  readBy: string[];
+}
+
+export async function getSiteMessages(): Promise<SiteMessage[]> {
+  let list: SiteMessage[] = [];
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", K.messages);
+    try {
+      list = raw ? (JSON.parse(raw) as SiteMessage[]) : [];
+    } catch {
+      list = [];
+    }
+  } else {
+    list = readJson<SiteMessage[]>("messages.json", []);
+  }
+  return [...list].sort((a, b) => b.ts.localeCompare(a.ts));
+}
+
+export async function addSiteMessage(
+  msg: Omit<SiteMessage, "id" | "ts" | "readBy">
+): Promise<SiteMessage> {
+  const full: SiteMessage = {
+    ...msg,
+    id: crypto.randomUUID(),
+    ts: new Date().toISOString(),
+    readBy: [],
+  };
+  const list = await getSiteMessages();
+  list.unshift(full);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.messages], JSON.stringify(list.slice(0, 200)));
+  } else {
+    writeJson("messages.json", list.slice(0, 200));
+  }
+  return full;
+}
+
+/** Does this message target the given user? */
+export function messageTargetsUser(msg: SiteMessage, user: User): boolean {
+  if (msg.audience === "all") return true;
+  const paid = user.plan === "pro" || user.plan === "team";
+  return msg.audience === "pro" ? paid : !paid;
+}
+
+export async function markMessageRead(id: string, userId: string): Promise<void> {
+  const list = await getSiteMessages();
+  const m = list.find((x) => x.id === id);
+  if (!m || m.readBy.includes(userId)) return;
+  m.readBy.push(userId);
+  if (kvEnabled()) {
+    await kvPost(["SET", K.messages], JSON.stringify(list.slice(0, 200)));
+  } else {
+    writeJson("messages.json", list.slice(0, 200));
+  }
 }
 
 /* ------------------------- pro redemptions ------------------------- */

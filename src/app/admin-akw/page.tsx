@@ -25,6 +25,7 @@ import {
 import FoundingPromoEditor from "@/components/FoundingPromoEditor";
 import ReferralPromoEditor from "@/components/ReferralPromoEditor";
 import PushBroadcaster from "@/components/PushBroadcaster";
+import MessageComposer from "@/components/MessageComposer";
 import { pushEnabled } from "@/lib/push";
 import {
   AnnouncementEditor,
@@ -125,6 +126,11 @@ export default async function AdminPage() {
     feedback: pushSubs.filter((s) => feedbackUserIds.has(s.userId)).length,
     pro: pushSubs.filter((s) => proUserIds.has(s.userId)).length,
     free: pushSubs.filter((s) => freeUserIds.has(s.userId)).length,
+  };
+  const messageReach = {
+    all: users.length,
+    pro: users.filter((u) => u.plan === "pro" || u.plan === "team").length,
+    free: users.filter((u) => !u.plan).length,
   };
   const totalEvents = Object.values(stats).reduce((s, v) => s + v, 0);
 
@@ -828,6 +834,16 @@ export default async function AdminPage() {
               <p className="mt-1.5 text-[13px] leading-5 text-body">
                 {f.message}
               </p>
+              {f.screenshot && (
+                <a href={f.screenshot} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- data-URL screenshot */}
+                  <img
+                    src={f.screenshot}
+                    alt="Attached screenshot"
+                    className="max-h-40 rounded-lg border border-line"
+                  />
+                </a>
+              )}
               {f.category && (
                 <span className="mr-2 inline-block rounded-full border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-300">
                   {f.category}
@@ -854,6 +870,9 @@ export default async function AdminPage() {
         </p>
         <div className="mt-3">
           <PushBroadcaster enabled={pushEnabled()} reach={pushReach} />
+        </div>
+        <div className="mt-3">
+          <MessageComposer counts={messageReach} />
         </div>
       </section>
 

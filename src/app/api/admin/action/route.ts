@@ -5,6 +5,7 @@ import { isAdminEmail } from "@/lib/admin";
 import {
   addDiscountCodes,
   addProCodes,
+  addSiteMessage,
   clearUserPlan,
   deleteDiscountCode,
   deleteUser,
@@ -72,6 +73,9 @@ export async function POST(req: Request) {
     pushTitle?: string;
     pushBody?: string;
     pushUrl?: string;
+    subject?: string;
+    messageBody?: string;
+    link?: string;
     endsAt?: string;
     shareId?: string;
     decision?: string;
@@ -298,6 +302,30 @@ export async function POST(req: Request) {
         { userIds }
       );
       return NextResponse.json({ ok: true, ...r, code });
+    }
+
+    case "sendMessage": {
+      const subject = (body.subject ?? "").trim().slice(0, 140);
+      const text = (body.messageBody ?? "").trim().slice(0, 4000);
+      if (!subject || !text) {
+        return NextResponse.json({ error: "subject + messageBody required" }, { status: 400 });
+      }
+      const audience =
+        body.audience === "pro" || body.audience === "free" ? body.audience : "all";
+      const link = typeof body.link === "string" ? body.link.trim().slice(0, 200) : "";
+      await addSiteMessage({
+        audience,
+        subject,
+        body: text,
+        link: link || undefined,
+      });
+      const users = await getUsers();
+      const recipients = users.filter(
+        (u) =>
+          audience === "all" ||
+          (audience === "pro") === (u.plan === "pro" || u.plan === "team")
+      ).length;
+      return NextResponse.json({ ok: true, recipients });
     }
 
     case "reviewShare": {

@@ -14,6 +14,7 @@ import Achievements from "@/components/Achievements";
 import SyncOnVisit from "@/components/SyncOnVisit";
 import { getProgress, getQuizStats, getSiteFlags, getSyncMeta, getPayments, referralCodeFor } from "@/lib/db";
 import ReferralCard from "@/components/ReferralCard";
+import MessagesInbox from "@/components/MessagesInbox";
 import { sqlRank, sqlXpFromProgress, SQL_MAX_XP } from "@/lib/sql-meta";
 import { syncMetaToStats } from "@/lib/sync-stats";
 import { courses } from "@/lib/content";
@@ -207,6 +208,9 @@ export default async function ProfilePage() {
         endsAt={siteFlags.referralPromo?.endsAt}
       />
 
+      {/* admin → learner messages */}
+      <MessagesInbox />
+
       {/* SQL for AML/KYC track — rank, XP and streak */}
       <div className="mt-6 rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/10 to-transparent p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -354,6 +358,7 @@ export default async function ProfilePage() {
                 ? `Team${user.teamSeats ? ` · ${user.teamSeats} seats` : ""} ✓`
                 : user.plan === "pro"
                   ? "Pro ✓"
+                  // eslint-disable-next-line react-hooks/purity -- server component, per-request render
                   : user.mockUntil && Date.parse(user.mockUntil) > Date.now()
                     ? `Mock Pass · till ${fmtDate(user.mockUntil)}`
                     : "Free"}
