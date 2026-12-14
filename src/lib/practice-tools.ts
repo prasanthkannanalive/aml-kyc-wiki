@@ -16,6 +16,12 @@ export const PRACTICE_TOOLS: PracticeTool[] = [
     desc: "Follow a transaction through onboarding → screening → monitoring → filing, step by step — then test yourself.",
   },
   {
+    href: "/practice?tab=shift",
+    title: "Analyst Shift Sim",
+    tag: "Timed case work",
+    desc: "Work a TM alert queue like the ops desk — pull 6-month statements, flag suspicious activity, link parties, attach proof and disposition before the SLA.",
+  },
+  {
     href: "/sandbox",
     title: "Alert Sandbox",
     tag: "TM triage",

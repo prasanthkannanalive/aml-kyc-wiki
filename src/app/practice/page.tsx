@@ -13,10 +13,11 @@ export const metadata: Metadata = {
 export default async function PracticePage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string }>;
+  searchParams: Promise<{ s?: string; tab?: string }>;
 }) {
-  const { s } = await searchParams;
+  const { s, tab } = await searchParams;
   const initial = LIFECYCLE_SESSIONS.some((x) => x.slug === s) ? s : undefined;
+  const initialTab = tab === "shift" || tab === "practice" ? tab : undefined;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -53,7 +54,7 @@ export default async function PracticePage({
       </div>
 
       <div className="mt-8">
-        <PracticeTabs initialSlug={initial} />
+        <PracticeTabs initialSlug={initial} initialTab={initialTab} />
       </div>
     </div>
   );

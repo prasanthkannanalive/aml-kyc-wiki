@@ -3,6 +3,7 @@
 import { useState } from "react";
 import SessionExplorer from "@/components/SessionExplorer";
 import PracticeExplorer from "@/components/PracticeExplorer";
+import ShiftSim from "@/components/ShiftSim";
 import { PRACTICE_TOOLS } from "@/lib/practice-tools";
 import { sessionForHref } from "@/lib/lifecycle";
 
@@ -10,8 +11,16 @@ const TOOL_SESSIONS = PRACTICE_TOOLS.filter((t) => t.href !== "/practice").map((
   sessionForHref(e.href, e.title, e.tag, e.desc)
 );
 
-export default function PracticeTabs({ initialSlug }: { initialSlug?: string }) {
-  const [tab, setTab] = useState<"learn" | "practice">("learn");
+export default function PracticeTabs({
+  initialSlug,
+  initialTab,
+}: {
+  initialSlug?: string;
+  initialTab?: string;
+}) {
+  const [tab, setTab] = useState<"learn" | "practice" | "shift">(
+    initialTab === "shift" || initialTab === "practice" ? initialTab : "learn"
+  );
 
   return (
     <div>
@@ -20,6 +29,7 @@ export default function PracticeTabs({ initialSlug }: { initialSlug?: string }) 
           [
             ["learn", "Learn — animated sessions"],
             ["practice", "Practice — labs & drills"],
+            ["shift", "Work a shift — analyst sim"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -39,6 +49,8 @@ export default function PracticeTabs({ initialSlug }: { initialSlug?: string }) 
       <div className="mt-6">
         {tab === "learn" ? (
           <SessionExplorer initialSlug={initialSlug} />
+        ) : tab === "shift" ? (
+          <ShiftSim />
         ) : (
           <PracticeExplorer
             sessions={TOOL_SESSIONS}
