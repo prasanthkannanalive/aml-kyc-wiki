@@ -167,3 +167,5 @@ html.reader-mode [data-chrome] {
   .hp-flow, .hp-node { animation: none; }
   .hp-node { opacity: 1; }
 }
+/* Netlify injects this badge iframe at the edge; hide it site-wide */
+#nl-badge-frame { display: none !important; }

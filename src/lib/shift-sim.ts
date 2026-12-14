@@ -48,6 +48,8 @@ export interface ShiftCase {
   txns: ShiftTxn[];
   actions: ShiftAction[];
   proofHints: string[];
+  /** escalating hints — first ones are free, deeper ones are Pro */
+  hints: string[];
   debrief: { headline: string; findings: string[] };
 }
 
@@ -148,6 +150,12 @@ const apexCase: ShiftCase = {
     "Counterparty age: Bright Path Logistics incorporated 6 weeks ago",
     "KYC mismatch: declared ~$4k/month vs $47k in 9 days",
   ],
+  hints: [
+    "Start with the KYC tab — what was this account supposed to look like before it went quiet?",
+    "In the statement, look at the Nov 4–24 window: how many wires came IN, and what do their amounts have in common?",
+    "Now scroll to the bottom of that window — where did almost all of that money go, and who is the counterparty?",
+    "Check the parties tab: which names appear on BOTH sides of the flow, and which entity was incorporated weeks before receiving $45k?",
+  ],
   debrief: {
     headline: "Textbook placement → layering on a reactivated dormant account",
     findings: [
@@ -238,6 +246,12 @@ const pierCase: ShiftCase = {
     "Unregistered VASP — no travel-rule data",
     "Vertex Equipment: formed 3 weeks ago by a UBO associate",
     "Contrast: Aldergate Media payments are documented — pattern recognition needs the baseline",
+  ],
+  hints: [
+    "The account is only 18 days old — compare that against the KYC's declared monthly revenue. What does the inflow actually look like?",
+    "Group the inbound wires by sender. How many UNIQUE people are funding this 'consultancy', and do any of them repeat?",
+    "Look at the outbound side: what happens to the money within ~24 hours of each wire arriving?",
+    "In parties — which counterparty is a VASP with no travel-rule data, and which business was formed 3 weeks ago by someone connected to the UBO?",
   ],
   debrief: {
     headline: "New-account funnel: individuals → consultancy → crypto → shell",

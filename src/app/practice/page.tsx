@@ -3,6 +3,8 @@ import PracticeTabs from "@/components/PracticeTabs";
 import ViewTracker from "@/components/ViewTracker";
 import { LIFECYCLE_SESSIONS } from "@/lib/sessions";
 import { stageById } from "@/lib/lifecycle";
+import { getSessionUser } from "@/lib/auth";
+import { isProPlan } from "@/components/ProGate";
 
 export const metadata: Metadata = {
   title: "Practice Sessions — Animated AML Transaction Lifecycle",
@@ -18,6 +20,8 @@ export default async function PracticePage({
   const { s, tab } = await searchParams;
   const initial = LIFECYCLE_SESSIONS.some((x) => x.slug === s) ? s : undefined;
   const initialTab = tab === "shift" || tab === "practice" ? tab : undefined;
+  const user = await getSessionUser();
+  const isPro = isProPlan(user?.plan);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -54,7 +58,7 @@ export default async function PracticePage({
       </div>
 
       <div className="mt-8">
-        <PracticeTabs initialSlug={initial} initialTab={initialTab} />
+        <PracticeTabs initialSlug={initial} initialTab={initialTab} isPro={isPro} />
       </div>
     </div>
   );

@@ -14,9 +14,11 @@ const TOOL_SESSIONS = PRACTICE_TOOLS.filter((t) => t.href !== "/practice").map((
 export default function PracticeTabs({
   initialSlug,
   initialTab,
+  isPro = false,
 }: {
   initialSlug?: string;
   initialTab?: string;
+  isPro?: boolean;
 }) {
   const [tab, setTab] = useState<"learn" | "practice" | "shift">(
     initialTab === "shift" || initialTab === "practice" ? initialTab : "learn"
@@ -50,7 +52,7 @@ export default function PracticeTabs({
         {tab === "learn" ? (
           <SessionExplorer initialSlug={initialSlug} />
         ) : tab === "shift" ? (
-          <ShiftSim />
+          <ShiftSim isPro={isPro} />
         ) : (
           <PracticeExplorer
             sessions={TOOL_SESSIONS}

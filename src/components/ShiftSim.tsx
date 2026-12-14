@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   SHIFT_SIMS,
   type ShiftCase,
@@ -30,6 +31,7 @@ interface CaseState {
   notes: string[];
   actionId: string | null;
   submitted: boolean;
+  hintsShown: number;
 }
 
 interface LogEntry {
@@ -48,6 +50,7 @@ function freshCaseState(): CaseState {
     notes: [],
     actionId: null,
     submitted: false,
+    hintsShown: 0,
   };
 }
 
@@ -113,7 +116,9 @@ function scoreCase(sim: ShiftSim, c: ShiftCase, st: CaseState, clockMin: number)
 
 /* ---------------- component ---------------- */
 
-export default function ShiftSim() {
+const FREE_HINTS = 3;
+
+export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
   const sim: ShiftSim = SHIFT_SIMS[0];
   const [clockMin, setClockMin] = useState(toMin(sim.startClock));
   const [cases, setCases] = useState<Record<string, CaseState>>(() =>
@@ -125,6 +130,8 @@ export default function ShiftSim() {
   ]);
   const [ended, setEnded] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [hintPaywall, setHintPaywall] = useState(false);
 
   const shiftSpan = toMin(sim.endClock) - toMin(sim.startClock);
   const shiftPct = Math.min(100, Math.round(((clockMin - toMin(sim.startClock)) / shiftSpan) * 100));
@@ -181,6 +188,25 @@ export default function ShiftSim() {
     setCases((p) => ({ ...p, [c.id]: { ...st, notes: [...st.notes, txt] } }));
     setNoteDraft("");
     advance(3, { t: fmt(clockMin + 3), text: `Evidence note: ${txt.slice(0, 80)}`, kind: "note" });
+  };
+
+  const useHint = (c: ShiftCase) => {
+    const st = cases[c.id];
+    if (st.hintsShown >= c.hints.length) return;
+    if (!isPro && hintsUsed >= FREE_HINTS) {
+      setHintPaywall(true);
+      return;
+    }
+    if (!isPro) setHintsUsed((u) => u + 1);
+    setCases((p) => ({
+      ...p,
+      [c.id]: { ...st, hintsShown: st.hintsShown + 1 },
+    }));
+    advance(2, {
+      t: fmt(clockMin + 2),
+      text: `Hint ${st.hintsShown + 1} revealed — ${c.customer}`,
+      kind: "sys",
+    });
   };
 
   const submitDisposition = (c: ShiftCase) => {
@@ -426,22 +452,79 @@ export default function ShiftSim() {
                     </span>
                   )}
                 </div>
-                <div className="mt-3 flex gap-1">
-                  {(["statement", "kyc", "parties", "disposition"] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setCases((p) => ({ ...p, [active.id]: { ...activeState, tab: t } }))}
-                      className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
-                        activeState.tab === t
-                          ? "bg-surface text-emerald-300"
-                          : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      {t === "kyc" ? "KYC profile" : t}
-                    </button>
-                  ))}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-1">
+                    {(["statement", "kyc", "parties", "disposition"] as const).map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setCases((p) => ({ ...p, [active.id]: { ...activeState, tab: t } }))}
+                        className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                          activeState.tab === t
+                            ? "bg-surface text-emerald-300"
+                            : "text-muted hover:text-ink"
+                        }`}
+                      >
+                        {t === "kyc" ? "KYC profile" : t}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => useHint(active)}
+                    disabled={activeState.done || activeState.hintsShown >= active.hints.length}
+                    className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    💡 Hint{" "}
+                    {isPro
+                      ? `(${activeState.hintsShown}/${active.hints.length})`
+                      : hintsUsed >= FREE_HINTS
+                        ? "— Pro"
+                        : `(${FREE_HINTS - hintsUsed} free left)`}
+                  </button>
                 </div>
               </div>
+
+              {/* revealed hints */}
+              {activeState.hintsShown > 0 && (
+                <div className="space-y-1.5 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2.5">
+                  {active.hints.slice(0, activeState.hintsShown).map((h, i) => (
+                    <p key={i} className="text-xs leading-5 text-amber-200/90">
+                      <span className="mr-1.5 font-mono text-[10px] font-bold text-amber-400">
+                        HINT {i + 1}
+                      </span>
+                      {h}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {/* hint paywall — free hints exhausted */}
+              {hintPaywall && !isPro && (
+                <div className="border-b border-line bg-surface/80 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3">
+                    <div>
+                      <p className="text-sm font-bold text-ink">Hints are a Pro perk</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        You&apos;ve used your {FREE_HINTS} free hints this shift. Pro analysts get
+                        unlimited hints, every case file and the full debrief keys.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Link
+                        href="/pricing"
+                        className="rounded-lg bg-emerald-400 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-300"
+                      >
+                        Go Pro →
+                      </Link>
+                      <button
+                        onClick={() => setHintPaywall(false)}
+                        className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:text-ink"
+                      >
+                        Keep working
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="max-h-[560px] overflow-y-auto p-4">
                 {activeState.tab === "statement" && (
