@@ -59,6 +59,11 @@ const MAP: Record<string, PracticeLink[]> = {
     { href: "/tm-console", label: "US TM Console", blurb: "ACH, RTP and wire alert queue" },
     { href: "/sandbox", label: "Alert Sandbox", blurb: "Cross-rail layering scenarios" },
   ],
+  "mis-excel-reporting": [
+    { href: "/excel-lab", label: "Excel Practice Lab", blurb: "Build MIS packs on a real in-browser spreadsheet" },
+    { href: "/challenge", label: "Daily Challenge", blurb: "One reporting/QA drill a day" },
+    { href: "/review", label: "Daily Review", blurb: "Spaced repetition across the course banks" },
+  ],
 };
 
 export function practiceLinksFor(courseSlug: string): PracticeLink[] {

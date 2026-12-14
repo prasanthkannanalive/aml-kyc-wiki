@@ -250,6 +250,13 @@ items.push(
     text: "Six-section SQL track for AML analysts — joins, window functions, structuring detection, Dune/Flipside/BigQuery blockchain SQL practice — with section checks and a capstone.",
   },
   {
+    title: "Excel Practice Lab — MIS reporting",
+    subtitle: "Practice · hands-on spreadsheet",
+    href: "/excel-lab",
+    kind: "Tool",
+    text: "In-browser Excel lab for operational MIS reporting — SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX-MATCH, IF/IFS, dashboards and QA drills with auto-checked tasks and XP ranks.",
+  },
+  {
     title: "Daily Review — spaced repetition",
     subtitle: "Assessment · daily quiz",
     href: "/review",

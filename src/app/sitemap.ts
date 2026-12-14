@@ -80,6 +80,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/tech",
     "/sql",
     "/sql/ide",
+    "/excel-lab",
     "/about",
     "/privacy",
     "/terms",

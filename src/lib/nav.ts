@@ -30,6 +30,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
       { href: "/disciplines", label: "Disciplines", i18nKey: "nav.disciplines" },
       { href: "/tech", label: "Tech", i18nKey: "tech" },
       { href: "/sql", label: "SQL Track" },
+      { href: "/excel-lab", label: "Excel Lab" },
       { href: "/library", label: "Library", i18nKey: "nav.library" },
       { href: "/doc-studio", label: "Doc Studio" },
     ],

@@ -68,6 +68,10 @@ export async function POST(req: NextRequest) {
           await recordProgress(user.id, `sqlpass:${id}`);
         }
       }
+      // Excel lab: emitted only after every task check in an exercise passes.
+      if (type === "quiz" && /^excel-lab\//.test(id)) {
+        await recordProgress(user.id, `excelpass:${id}`);
+      }
     }
 
     return NextResponse.json({ ok: true, count });

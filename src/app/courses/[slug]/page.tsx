@@ -23,6 +23,7 @@ import { practiceLinksFor } from "@/lib/practice-links";
 import { sessionForHref, stageForDomain } from "@/lib/lifecycle";
 import { CASE_SIMS } from "@/lib/case-sims";
 import CoursePath from "@/components/CoursePath";
+import ExcelLabIndex from "@/components/ExcelLabIndex";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import { getLang } from "@/lib/i18n";
@@ -280,6 +281,19 @@ export default async function CoursePage({
           <CoursePath modules={pathModules} />
         </div>
       </section>
+
+      {/* Hands-on Excel lab quest map — this course has a real in-browser sheet */}
+      {course.slug === "mis-excel-reporting" && (
+        <ExcelLabIndex
+          doneIds={
+            progress
+              ? Object.keys(progress)
+                  .filter((k) => k.startsWith("excelpass:excel-lab/"))
+                  .map((k) => k.slice("excelpass:excel-lab/".length))
+              : []
+          }
+        />
+      )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-3">
         {/* Main column */}
