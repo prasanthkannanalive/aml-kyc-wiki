@@ -1443,6 +1443,19 @@ export async function findPaymentByPaymentId(
   return list.find((p) => p.paymentId === paymentId);
 }
 
+/** Test/QA payment records — excluded from admin revenue. Matches disposable
+ *  domains (example.*), the internal aml-kyc-wiki mailbox and test local-parts. */
+export function isTestPayment(p: Pick<PaymentRecord, "email">): boolean {
+  const email = p.email.toLowerCase();
+  const [local, domain] = email.split("@");
+  return (
+    /(^|\.)example\.(com|org|net|edu)$/.test(domain ?? "") ||
+    domain === "aml-kyc-wiki" ||
+    /^(test|devin\.test|qa)[._+-]/.test(local ?? "") ||
+    local === "test"
+  );
+}
+
 /** Insert or update a payment by orderId (pending → paid, webhook dedupe). */
 export async function upsertPayment(rec: PaymentRecord): Promise<void> {
   const list = await getAllPayments();

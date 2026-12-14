@@ -20,6 +20,7 @@ import {
   getTeams,
   getTrafficStats,
   getUsers,
+  isTestPayment,
 } from "@/lib/db";
 import FoundingPromoEditor from "@/components/FoundingPromoEditor";
 import ReferralPromoEditor from "@/components/ReferralPromoEditor";
@@ -91,8 +92,10 @@ export default async function AdminPage() {
   const challengeBoard = await getChallengeBoard(today());
 
   const proUsers = users.filter((u) => u.plan);
-  const paidPayments = payments.filter((p) => p.status === "paid");
-  const failedPayments = payments.filter((p) => p.status === "failed");
+  const realPayments = payments.filter((p) => !isTestPayment(p));
+  const testPayments = payments.length - realPayments.length;
+  const paidPayments = realPayments.filter((p) => p.status === "paid");
+  const failedPayments = realPayments.filter((p) => p.status === "failed");
   const collectedInr = paidPayments.reduce((s, p) => s + p.amountInr, 0);
   const subscriptionPayments = paidPayments.filter((p) => p.kind === "subscription");
 
@@ -292,12 +295,13 @@ export default async function AdminPage() {
       <section className="mt-10 rounded-2xl border border-line bg-surface/50 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-bold text-ink">
-            Revenue — Razorpay ({payments.length})
+            Revenue — Razorpay ({realPayments.length})
           </h2>
           <span className="text-xs text-muted">
             ₹{collectedInr.toLocaleString("en-IN")} collected ·{" "}
             {subscriptionPayments.length} subscription payments ·{" "}
             {failedPayments.length} failed
+            {testPayments > 0 && ` · ${testPayments} test hidden`}
           </span>
         </div>
         <div className="mt-3 overflow-x-auto">
@@ -315,14 +319,14 @@ export default async function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line/50">
-              {payments.length === 0 && (
+              {realPayments.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-4 text-faint">
                     No payment records yet.
                   </td>
                 </tr>
               )}
-              {payments.map((p) => (
+              {realPayments.map((p) => (
                 <tr key={p.orderId + (p.paymentId ?? "")}>
                   <td className={`${td} font-mono text-muted`}>
                     {new Date(p.paidAt ?? p.ts).toLocaleString("en-IN", {

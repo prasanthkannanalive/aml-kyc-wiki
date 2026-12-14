@@ -5,6 +5,7 @@ import {
   getAllPaymentRecords,
   getSubscribers,
   getUsers,
+  isTestPayment,
 } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
     );
     filename = "users.csv";
   } else if (type === "payments") {
-    const payments = await getAllPaymentRecords();
+    const payments = (await getAllPaymentRecords()).filter((p) => !isTestPayment(p));
     csv = toCsv(
       [
         "paid_at", "date", "email", "plan", "amount_inr", "kind", "status",
