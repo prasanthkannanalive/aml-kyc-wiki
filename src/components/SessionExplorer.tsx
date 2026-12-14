@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { LIFECYCLE_SESSIONS, sessionBySlug, type LifecycleSession } from "@/lib/sessions";
 import { stageById } from "@/lib/lifecycle";
@@ -405,6 +406,21 @@ function SessionPlayer({
           ))}
         </div>
       </div>
+
+      {/* finished watching → point at the drill */}
+      {done && mode === "watch" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-400/20 bg-emerald-400/5 px-5 py-2.5">
+          <p className="text-[11px] text-emerald-200/90">
+            Full lifecycle watched — now test your judgement on this session.
+          </p>
+          <button
+            onClick={() => pickMode("exam")}
+            className="rounded-lg bg-emerald-400 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            2 · Practice exam →
+          </button>
+        </div>
+      )}
 
       {/* event strip — horizontal packet list, always visible */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line/60 px-4 py-2">
@@ -943,6 +959,17 @@ function ExamResult({
             </div>
           );
         })}
+      </div>
+      <div className="mt-4 rounded-lg border border-line bg-surface/60 p-3">
+        <p className="font-mono text-[9px] font-semibold uppercase tracking-widest text-faint">
+          Up next
+        </p>
+        <Link
+          href="/practice?tab=shift"
+          className="mt-1.5 block text-xs font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
+        >
+          3 · Work a shift — run the analyst desk: statements, KYC matching and dispositions on the clock →
+        </Link>
       </div>
       <button onClick={onRestart} className="mt-4 rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted hover:text-ink">
         Retake exam
