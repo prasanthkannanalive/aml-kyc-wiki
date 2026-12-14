@@ -1558,6 +1558,19 @@ const CAMPAIGN_CODES: Record<
     expiresAt: "2026-12-23T23:59:59.000Z",
     note: "Product Hunt launch offer",
   },
+  // Launch push-broadcast codes — first cycle only, launch window.
+  LAUNCH30: {
+    pct: 30,
+    firstCycleOnly: true,
+    expiresAt: "2026-12-23T23:59:59.000Z",
+    note: "Launch broadcast — 30% off first cycle",
+  },
+  YEAR20: {
+    pct: 20,
+    firstCycleOnly: true,
+    expiresAt: "2026-12-23T23:59:59.000Z",
+    note: "Yearly Pro push — 20% off first year",
+  },
 };
 
 function campaignDiscount(code: string): DiscountCode | null {
