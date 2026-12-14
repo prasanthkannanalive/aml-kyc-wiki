@@ -1139,6 +1139,103 @@ export const courses: Course[] = [
       },
     ],
   },
+  {
+    slug: "mis-excel-reporting",
+    code: "MIS-Excel",
+    title: "MIS Reporting with MS Excel — Operational Level",
+    tagline: "PivotTables · Lookups · Conditional Formatting — the Excel skillset every ops reporting job actually tests",
+    provider: "Independent certification prep",
+    description:
+      "The operational Excel course for people who have to *produce* the numbers, not just read them. Built around the real MIS workflow — daily ops packs, weekly variance reports, monthly MIS decks — it covers the formula craft that runs reporting (SUMIFS, COUNTIFS, IF/IFS, date functions, defensive IFERROR), the lookup arsenal (VLOOKUP and why it breaks, XLOOKUP, INDEX-MATCH, two-way and approximate matching, reconciling two data sources), PivotTables from fundamentals to slicers and dashboards, conditional formatting and data validation as reporting controls, and the QA discipline that keeps a distributed workbook defensible. Every chapter ends with a field challenge drawn from real ops scenarios — SLA breaches, headcount variance, campaign ROI — so the skill is practised, not just read. Written for operations executives, analysts, team leads and career movers whose JD says 'advanced Excel: pivot tables, lookups, conditional formatting' and means it.",
+    audience: [
+      "Operations executives and team leads who own MIS packs",
+      "Analysts and coordinators producing daily/weekly/monthly reports",
+      "Career movers whose JDs demand advanced Excel",
+      "Anyone who has been asked for 'a pivot and a lookup' and froze",
+    ],
+    level: "Practitioner",
+    pages: 96,
+    lastReviewed: "December 2026",
+    jurisdictions: ["Global"],
+    reads: 0,
+    completions: 0,
+    outcomes: [
+      "Structure an MIS workbook that survives handover: clean data tabs, one formula layer, documented assumptions",
+      "Write production-grade formulas: SUMIFS, COUNTIFS, IF/IFS, date functions and IFERROR defensively",
+      "Choose and defend the right lookup: VLOOKUP vs XLOOKUP vs INDEX-MATCH for each scenario",
+      "Reconcile two data sources and explain every variance in a report",
+      "Build PivotTables, slicers and dashboards that refresh cleanly",
+      "Use conditional formatting and data validation as reporting controls, not decoration",
+      "Run a pre-distribution QA pass that catches the errors recipients would have found",
+    ],
+    sources: [
+      {
+        module: "Core references",
+        items: [
+          { title: "Microsoft Excel documentation — lookup, reference and dynamic-array functions", url: "https://support.microsoft.com/excel" },
+          { title: "Microsoft — PivotTable and Power Pivot guidance", url: "https://support.microsoft.com/excel/pivottable" },
+          { title: "Practical MIS reporting standards — data lineage and reconciliation practice", url: "https://www.isaca.org" },
+        ],
+      },
+    ],
+    modules: [
+      {
+        num: 1,
+        title: "MIS reporting fundamentals and clean data",
+        chapters: [
+          { num: "1.1", title: "What MIS reporting is at the operational level" },
+          { num: "1.2", title: "Anatomy of an MIS workbook: tabs, layers and conventions" },
+          { num: "1.3", title: "Data capture and the clean-data rules" },
+          { num: "1.4", title: "The reporting rhythm: daily, weekly and monthly packs" },
+          { num: "1.5", title: "Distribution, versioning and the audit trail" },
+        ],
+      },
+      {
+        num: 2,
+        title: "Core formulas for MIS reporting",
+        chapters: [
+          { num: "2.1", title: "SUMIFS, COUNTIFS and SUMPRODUCT: conditional aggregation" },
+          { num: "2.2", title: "IF, IFS, TEXT and CONCATENATE: building report narratives" },
+          { num: "2.3", title: "Date functions for period reporting" },
+          { num: "2.4", title: "IFERROR and defensive formulas: reports that never break" },
+          { num: "2.5", title: "Tables, named ranges and structured references" },
+        ],
+      },
+      {
+        num: 3,
+        title: "Lookups: VLOOKUP, XLOOKUP and INDEX-MATCH",
+        chapters: [
+          { num: "3.1", title: "VLOOKUP: what it does and where it breaks" },
+          { num: "3.2", title: "XLOOKUP: the modern default" },
+          { num: "3.3", title: "INDEX + MATCH: the lookup that never breaks" },
+          { num: "3.4", title: "Two-way lookups, approximate matching and wildcards" },
+          { num: "3.5", title: "Reconciling two data sources without losing your mind" },
+        ],
+      },
+      {
+        num: 4,
+        title: "PivotTables and MIS dashboards",
+        chapters: [
+          { num: "4.1", title: "PivotTable fundamentals: rows, columns, values, filters" },
+          { num: "4.2", title: "Grouping, calculated fields and slicers" },
+          { num: "4.3", title: "PivotCharts and the scorecard layer" },
+          { num: "4.4", title: "Building the MIS dashboard leadership actually reads" },
+          { num: "4.5", title: "Refresh discipline and version control" },
+        ],
+      },
+      {
+        num: 5,
+        title: "Conditional formatting, QA and the analyst workflow",
+        chapters: [
+          { num: "5.1", title: "Conditional formatting as a reporting control" },
+          { num: "5.2", title: "Data validation and protecting the inputs" },
+          { num: "5.3", title: "The pre-distribution QA checklist" },
+          { num: "5.4", title: "Power Query and automation: knowing when to stop hand-building" },
+          { num: "5.5", title: "Interview scenarios and hall-of-fame drills" },
+        ],
+      },
+    ],
+  },
 ];
 
 export function getCourse(slug: string) {
