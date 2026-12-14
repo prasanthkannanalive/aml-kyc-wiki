@@ -133,9 +133,9 @@ export async function bumpStat(key: string): Promise<number> {
 
 export async function getAllStats(): Promise<StatsStore> {
   if (kvEnabled()) {
-    const all = await kvGet<Record<string, string>>("HGETALL", K.stats);
+    const all = await kvGet<unknown>("HGETALL", K.stats);
     const out: StatsStore = {};
-    for (const [k, v] of Object.entries(all ?? {})) out[k] = parseInt(v, 10) || 0;
+    for (const [k, v] of Object.entries(hgetallToRecord(all))) out[k] = parseInt(v, 10) || 0;
     return out;
   }
   return readJson<StatsStore>("stats.json", {});
@@ -464,6 +464,19 @@ function pvKey(date: string) {
   return `aml:pv:${date}`;
 }
 
+/** Upstash REST HGETALL returns a flat [field, value, field, value…] array —
+ *  normalise it (and plain objects, for safety) into a string record. */
+function hgetallToRecord(raw: unknown): Record<string, string> {
+  if (Array.isArray(raw)) {
+    const out: Record<string, string> = {};
+    for (let i = 0; i + 1 < raw.length; i += 2) {
+      out[String(raw[i])] = String(raw[i + 1]);
+    }
+    return out;
+  }
+  return (raw ?? {}) as Record<string, string>;
+}
+
 /** Record one page view. Fields: page|path, ref|host, utm|src|med|cmp,
  *  geo|CC, dev|mobile|desktop|bot-ish. */
 export async function recordPageView(fields: string[]): Promise<void> {
@@ -500,8 +513,9 @@ export async function getTrafficStats(days = 30): Promise<TrafficStats> {
 
   const merge = (fields: Record<string, number>) => {
     for (const [f, c] of Object.entries(fields)) {
-      total += c;
       const [dim, ...rest] = f.split("|");
+      // one view writes several fields (page/ref/dev/…) — count views once
+      if (dim === "page") total += c;
       const key = rest.join("|");
       const m =
         dim === "page" ? acc.page :
@@ -518,8 +532,14 @@ export async function getTrafficStats(days = 30): Promise<TrafficStats> {
     d.setDate(d.getDate() - i);
     const date = d.toISOString().slice(0, 10);
     if (kvEnabled()) {
-      const h = await kvGet<Record<string, number>>("HGETALL", pvKey(date));
-      if (h) merge(h);
+      const h = await kvGet<unknown>("HGETALL", pvKey(date));
+      if (h) {
+        const rec: Record<string, number> = {};
+        for (const [k, v] of Object.entries(hgetallToRecord(h))) {
+          rec[k] = parseInt(v, 10) || 0;
+        }
+        merge(rec);
+      }
     } else {
       const h = readJson<Record<string, number>>(`pv-${date}.json`, {});
       merge(h);
