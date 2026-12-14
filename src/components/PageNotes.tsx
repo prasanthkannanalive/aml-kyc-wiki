@@ -25,15 +25,19 @@ export default function PageNotes() {
   const lsKey = `page-notes:${pathname}`;
 
   useEffect(() => {
-    try {
-      const p = localStorage.getItem(LS_POS);
-      if (p) {
-        const s = JSON.parse(p) as { right?: number; bottom?: number };
-        setPos({ right: s.right ?? 16, bottom: Math.max(s.bottom ?? 78, 12) });
-      }
-      if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
-    } catch {}
-    setReady(true);
+    // localStorage isn't available during SSR — hydrate async after mount
+    const t = setTimeout(() => {
+      try {
+        const p = localStorage.getItem(LS_POS);
+        if (p) {
+          const s = JSON.parse(p) as { right?: number; bottom?: number };
+          setPos({ right: s.right ?? 16, bottom: Math.max(s.bottom ?? 78, 12) });
+        }
+        if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
+      } catch {}
+      setReady(true);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // figure out auth once, then load the note for this page
@@ -65,7 +69,7 @@ export default function PageNotes() {
 
   function clamp(next: { right: number; bottom: number }, el?: HTMLElement | null) {
     const w = el?.offsetWidth ?? (open ? 340 : 130);
-    const h = el?.offsetHeight ?? (open ? 300 : 44);
+    void el?.offsetHeight;
     return {
       right: Math.min(Math.max(next.right, -w + 60), window.innerWidth - 60),
       bottom: Math.min(Math.max(next.bottom, 12), window.innerHeight - 60),

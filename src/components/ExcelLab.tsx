@@ -57,25 +57,28 @@ export default function ExcelLab({
   // merge guest localStorage completions + sheet drafts after mount
   // (avoids hydration mismatch — first client render matches the server)
   useEffect(() => {
-    setDone((p) => {
-      const next = new Set(p);
-      exercises.forEach((e) => {
-        try {
-          if (localStorage.getItem(LS_DONE + e.id)) next.add(e.id);
-        } catch {}
+    const t = setTimeout(() => {
+      setDone((p) => {
+        const next = new Set(p);
+        exercises.forEach((e) => {
+          try {
+            if (localStorage.getItem(LS_DONE + e.id)) next.add(e.id);
+          } catch {}
+        });
+        return next;
       });
-      return next;
-    });
-    setSheets(() => {
-      const drafts: Record<string, RawSheet> = {};
-      exercises.forEach((e) => {
-        try {
-          const raw = localStorage.getItem(LS_DRAFT + e.id);
-          if (raw) drafts[e.id] = JSON.parse(raw) as RawSheet;
-        } catch {}
+      setSheets(() => {
+        const drafts: Record<string, RawSheet> = {};
+        exercises.forEach((e) => {
+          try {
+            const raw = localStorage.getItem(LS_DRAFT + e.id);
+            if (raw) drafts[e.id] = JSON.parse(raw) as RawSheet;
+          } catch {}
+        });
+        return drafts;
       });
-      return drafts;
-    });
+    }, 0);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -98,9 +101,9 @@ export default function ExcelLab({
 
   const computed = useMemo(
     () => (ex ? computeSheet(sheetFor(ex.id)) : new Map()),
-    [ex, sheets, sheetFor]
+    [ex, sheetFor]
   );
-  const raw = ex ? sheetFor(ex.id) : {};
+  const raw = useMemo(() => (ex ? sheetFor(ex.id) : {}), [ex, sheetFor]);
 
   const taskStates = useMemo(
     () =>

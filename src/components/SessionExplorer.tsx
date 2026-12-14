@@ -34,7 +34,9 @@ export default function SessionExplorer({ initialSlug }: { initialSlug?: string 
   const [progress, setProgress] = useState<Record<string, { watched?: boolean; best?: number | null; orderBest?: number | null }>>({});
 
   useEffect(() => {
-    setProgress(loadProgress());
+    // localStorage isn't available during SSR — load async after mount
+    const t = setTimeout(() => setProgress(loadProgress()), 0);
+    return () => clearTimeout(t);
   }, []);
 
   const refresh = useCallback(() => setProgress(loadProgress()), []);
@@ -209,7 +211,7 @@ function SessionPlayer({
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
-  }, [playing, speed, session]);
+  }, [playing, speed, session, onProgress]);
 
   const goto = (i: number) => {
     const ni = Math.max(0, Math.min(session.steps.length - 1, i));
@@ -811,10 +813,17 @@ function OrderExercise({
 }) {
   const items = useMemo(() => {
     const correct = session.order.map((i) => session.steps[i].event);
-    // deterministic-ish shuffle that never equals the answer
+    // deterministic shuffle seeded by the session slug — keeps render pure
+    // (no Math.random) and gives each session a stable question order
+    let seed = 0;
+    for (const ch of session.slug) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const shuffled = [...correct];
     for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     if (shuffled.every((v, i) => v === correct[i])) [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];

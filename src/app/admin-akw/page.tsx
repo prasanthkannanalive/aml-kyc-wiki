@@ -142,6 +142,7 @@ export default async function AdminPage() {
   }, new Map<string, { count: number; inr: number }>()).entries()].sort(
     (a, b) => b[1].inr - a[1].inr
   );
+  // eslint-disable-next-line react-hooks/purity -- server component, per-request render
   const nowMs = Date.now();
   const activeSubs = users
     .filter((u) => u.plan && u.proUntil && new Date(u.proUntil).getTime() > nowMs)

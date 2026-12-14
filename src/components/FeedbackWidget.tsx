@@ -28,16 +28,19 @@ export default function FeedbackWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const p = localStorage.getItem(LS_POS);
-      if (p) {
-        const saved = JSON.parse(p) as { right?: number; bottom?: number };
-        setPos({
-          right: saved.right ?? 16,
-          bottom: Math.max(saved.bottom ?? 72, 64),
-        });
-      }
-    } catch {}
+    const t = setTimeout(() => {
+      try {
+        const p = localStorage.getItem(LS_POS);
+        if (p) {
+          const saved = JSON.parse(p) as { right?: number; bottom?: number };
+          setPos({
+            right: saved.right ?? 16,
+            bottom: Math.max(saved.bottom ?? 72, 64),
+          });
+        }
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export default function FeedbackWidget() {
   function clamp(next: { right: number; bottom: number }) {
     const el = panelRef.current;
     const w = el?.offsetWidth ?? 380;
-    const h = el?.offsetHeight ?? 320;
+    void el?.offsetHeight;
     return {
       right: Math.min(Math.max(next.right, -w + 60), window.innerWidth - 60),
       bottom: Math.min(Math.max(next.bottom, 16), window.innerHeight - 60),

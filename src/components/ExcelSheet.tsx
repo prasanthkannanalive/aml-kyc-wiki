@@ -89,7 +89,6 @@ export default function ExcelSheet({ data, onChange, marks }: Props) {
     }
   };
 
-  const cellValue = display(sel);
   const cellRaw = data[normAddr(sel)] ?? "";
 
   return (

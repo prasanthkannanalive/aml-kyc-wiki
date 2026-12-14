@@ -546,10 +546,18 @@ export async function getTrafficStats(days = 30): Promise<TrafficStats> {
     }
   }
 
+  // drop dev/preview noise recorded before ingest filtering existed
+  const isNoiseRef = (k: string) =>
+    k === "localhost" ||
+    k.endsWith(".localhost") ||
+    k.endsWith(".netlify.app") ||
+    /^\d+\.\d+\.\d+\.\d+$/.test(k);
+  const referrers = topFields(acc.ref, "").filter(([k]) => !isNoiseRef(k));
+
   return {
     total,
     pages: topFields(acc.page, ""),
-    referrers: topFields(acc.ref, ""),
+    referrers,
     campaigns: topFields(acc.utm, ""),
     countries: topFields(acc.geo, ""),
     devices: topFields(acc.dev, ""),
@@ -1346,12 +1354,6 @@ export async function setSiteFlags(flags: SiteFlags): Promise<void> {
 /* ---------------------------- pro codes ---------------------------- */
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-function genProCode(): string {
-  const seg = () =>
-    Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
-  return `PRO-${seg()}-${seg()}`;
-}
 
 export async function getProCodes(): Promise<string[]> {
   if (kvEnabled()) {

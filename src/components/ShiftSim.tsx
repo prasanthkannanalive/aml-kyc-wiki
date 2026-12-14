@@ -26,7 +26,7 @@ interface CaseState {
   open: boolean;
   done: boolean;
   tab: "statement" | "kyc" | "parties" | "disposition";
-  txnFlags: Record<string, boolean>;
+  txnFlags: Record<string, TxnMark>;
   partyMarks: Record<string, PartyMark>;
   notes: string[];
   actionId: string | null;
@@ -190,7 +190,7 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
     advance(3, { t: fmt(clockMin + 3), text: `Evidence note: ${txt.slice(0, 80)}`, kind: "note" });
   };
 
-  const useHint = (c: ShiftCase) => {
+  const revealHint = (c: ShiftCase) => {
     const st = cases[c.id];
     if (st.hintsShown >= c.hints.length) return;
     if (!isPro && hintsUsed >= FREE_HINTS) {
@@ -469,7 +469,7 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
                     ))}
                   </div>
                   <button
-                    onClick={() => useHint(active)}
+                    onClick={() => revealHint(active)}
                     disabled={activeState.done || activeState.hintsShown >= active.hints.length}
                     className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -767,11 +767,11 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
               Desk reminders
             </p>
             <ul className="mt-2 space-y-1.5 text-[11px] leading-4 text-muted">
-              <li>• Suspicion ≠ proof — the standard is "knowing or suspecting".</li>
+              <li>• Suspicion ≠ proof — the standard is &quot;knowing or suspecting&quot;.</li>
               <li>• Tag the pattern, not just the amounts.</li>
               <li>• Link parties — attribution is what makes the SAR readable.</li>
               <li>• Related ≠ suspicious; documented income is not a flag.</li>
-              <li>• SLA is real — the layer doesn't wait for perfect files.</li>
+              <li>• SLA is real — the layer doesn&apos;t wait for perfect files.</li>
             </ul>
           </div>
         </div>
