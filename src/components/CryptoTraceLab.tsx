@@ -335,29 +335,55 @@ export default function CryptoTraceLab() {
         {step === 5 && (
           <div>
             <h2 className="text-lg font-bold text-ink">Step 6 — What professionals use</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-line bg-ink/40 p-4">
+            <p className="mt-1 text-xs text-muted">
+              These are real product interfaces — click a tool to see what an analyst actually sees.
+            </p>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              {/* Paid tools with interface previews */}
+              <div className="space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-rose-300">Paid (real world)</p>
-                <ul className="mt-2 space-y-1 text-sm text-body">
-                  <li><strong>Chainalysis Reactor</strong> — auto-cluster + exchange tagging</li>
-                  <li><strong>TRM Labs</strong> — entity attribution, alerts</li>
-                  <li><strong>Elliptic / CipherTrace</strong> — risk scoring per address</li>
-                </ul>
+                {[
+                  {
+                    name: "Chainalysis Reactor",
+                    desc: "Auto-cluster + exchange tagging",
+                    mock: "reactor" as const,
+                  },
+                  {
+                    name: "TRM Labs",
+                    desc: "Entity attribution, alerts",
+                    mock: "trm" as const,
+                  },
+                  {
+                    name: "Elliptic / CipherTrace",
+                    desc: "Risk scoring per address",
+                    mock: "elliptic" as const,
+                  },
+                ].map((t) => (
+                  <ToolCard key={t.name} name={t.name} desc={t.desc} mock={t.mock} />
+                ))}
               </div>
+              {/* Open source */}
               <div className="rounded-xl border border-line bg-ink/40 p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">Free / open-source</p>
-                <ul className="mt-2 space-y-1 text-sm text-body">
-                  <li><strong>mempool.space</strong> — live TXID, UTXO, fees</li>
-                  <li><strong>OXT (oxt.me)</strong> — free clustering &amp; graph explorer</li>
-                  <li><strong>GraphSense</strong> — entity clusters &amp; attribution tags</li>
-                  <li><strong>BlockSci</strong> — academic-grade chain parsing</li>
+                <ul className="mt-2 space-y-2 text-sm text-body">
+                  {[
+                    ["mempool.space", "Live TXID, UTXO, fees, mempool"],
+                    ["OXT (oxt.me)", "Free clustering & graph explorer"],
+                    ["GraphSense", "Entity clusters & attribution tags"],
+                    ["BlockSci", "Academic-grade chain parsing"],
+                  ].map(([n, d]) => (
+                    <li key={n} className="flex items-baseline gap-2">
+                      <strong className="text-emerald-300">{n}</strong>
+                      <span className="text-xs text-muted">— {d}</span>
+                    </li>
+                  ))}
                 </ul>
+                <p className="mt-3 text-xs text-muted">
+                  Everything in this lab runs on the same primitives those tools use —
+                  you just drive them by hand.
+                </p>
               </div>
             </div>
-            <p className="mt-3 text-xs text-muted">
-              Everything in this lab runs on the same primitives those tools use —
-              you just drive them by hand.
-            </p>
           </div>
         )}
 
@@ -750,6 +776,157 @@ function EvasionGraph({ scen, mixerOn }: { scen: TraceScenario; mixerOn: boolean
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tool cards — stylised mockups of the real paid interfaces.         */
+/* ------------------------------------------------------------------ */
+
+function ToolCard({
+  name,
+  desc,
+  mock,
+}: {
+  name: string;
+  desc: string;
+  mock: "reactor" | "trm" | "elliptic";
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-xl border border-line bg-ink/40">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-4 py-3 text-left"
+      >
+        <div>
+          <p className="text-sm font-bold text-ink">{name}</p>
+          <p className="text-xs text-muted">{desc}</p>
+        </div>
+        <span className="text-xs text-sky-300">{open ? "Hide interface ▴" : "View interface ▾"}</span>
+      </button>
+      {open && (
+        <div className="border-t border-line p-3">
+          <div className="overflow-hidden rounded-lg border border-slate-700/60 bg-[#0d1420]">
+            {/* mock window chrome */}
+            <div className="flex items-center gap-1.5 border-b border-slate-700/60 bg-slate-800/60 px-3 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-rose-400/70" />
+              <span className="h-2 w-2 rounded-full bg-amber-400/70" />
+              <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
+              <span className="ml-2 font-mono text-[9px] text-slate-500">
+                {mock === "reactor" ? "reactor.chainalysis.com" : mock === "trm" ? "app.trmlabs.com" : "platform.elliptic.co"}
+              </span>
+            </div>
+            {mock === "reactor" && <ReactorMock />}
+            {mock === "trm" && <TrmMock />}
+            {mock === "elliptic" && <EllipticMock />}
+          </div>
+          <p className="mt-2 text-[10px] text-faint">
+            Stylised preview — the real product shows live cluster graphs, entity tags and alert queues like this.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Chainalysis Reactor — cluster graph with tagged entities */
+function ReactorMock() {
+  const nodes = [
+    { x: 30, y: 70, c: "#fb7185", t: "V1", tag: "Victim" },
+    { x: 110, y: 70, c: "#34d399", t: "T1", tag: "Cluster A" },
+    { x: 190, y: 40, c: "#34d399", t: "T2a", tag: "Cluster A" },
+    { x: 190, y: 100, c: "#fbbf24", t: "T3b", tag: "Cluster B" },
+    { x: 270, y: 40, c: "#60a5fa", t: "EX", tag: "Binance" },
+    { x: 270, y: 100, c: "#c084fc", t: "XMR", tag: "Chain-hop" },
+  ];
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-sky-300">Reactor — Investigation #4471</span>
+        <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">ALERT: SANCTIONS</span>
+      </div>
+      <svg viewBox="0 0 310 140" className="w-full">
+        {[[0, 1], [1, 2], [1, 3], [2, 4], [3, 5]].map(([a, b], i) => (
+          <line key={i} x1={nodes[a].x + 14} y1={nodes[a].y} x2={nodes[b].x - 14} y2={nodes[b].y}
+            stroke="#475569" strokeWidth="1.5" />
+        ))}
+        {nodes.map((n) => (
+          <g key={n.t}>
+            <circle cx={n.x} cy={n.y} r="13" fill={n.c + "33"} stroke={n.c} strokeWidth="1.5" />
+            <text x={n.x} y={n.y + 3} textAnchor="middle" fontSize="8" fill={n.c} fontFamily="monospace" fontWeight="bold">{n.t}</text>
+            <text x={n.x} y={n.y + 26} textAnchor="middle" fontSize="7" fill="#94a3b8">{n.tag}</text>
+          </g>
+        ))}
+      </svg>
+      <div className="mt-1 grid grid-cols-3 gap-1 font-mono text-[8px] text-slate-500">
+        <span>Auto-cluster: ON</span><span>Entity tags: 14</span><span>Exposure: $2.1M</span>
+      </div>
+    </div>
+  );
+}
+
+/* TRM Labs — alert feed + entity exposure card */
+function TrmMock() {
+  const rows = [
+    ["Tornado Cash deposit", "Critical", "12.4 BTC", "#f87171"],
+    ["Garantex cluster touch", "High", "3.1 BTC", "#fb923c"],
+    ["Fresh wallet fan-in", "Medium", "0.8 BTC", "#fbbf24"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-violet-300">TRM — Alert queue</span>
+        <span className="font-mono text-[9px] text-slate-500">entity: Suspect Cluster #1</span>
+      </div>
+      <div className="space-y-1">
+        {rows.map(([what, sev, amt, c]) => (
+          <div key={what} className="flex items-center gap-2 rounded border border-slate-700/50 bg-slate-800/40 px-2 py-1.5">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
+            <span className="flex-1 truncate text-[10px] text-slate-200">{what}</span>
+            <span className="font-mono text-[9px]" style={{ color: c }}>{sev}</span>
+            <span className="font-mono text-[9px] text-slate-400">{amt}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-3 rounded border border-slate-700/50 bg-slate-800/40 px-2 py-1.5 font-mono text-[9px] text-slate-400">
+        <span>12 addresses clustered</span><span>·</span><span>first seen 6d ago</span><span>·</span><span className="text-emerald-400">Exchange: Binance KYC req sent</span>
+      </div>
+    </div>
+  );
+}
+
+/* Elliptic — risk score gauge + exposure breakdown */
+function EllipticMock() {
+  const bars = [
+    ["Exchange (reg.)", 22, "#34d399"],
+    ["Mixer / pool", 31, "#f87171"],
+    ["Sanctioned entity", 18, "#fb7185"],
+    ["Unknown cluster", 29, "#94a3b8"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-emerald-300">Elliptic — Wallet screening</span>
+        <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-300">RISK 78/100</span>
+      </div>
+      {/* gauge */}
+      <div className="relative mx-auto h-3 w-40 overflow-hidden rounded-full bg-slate-700">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500" style={{ width: "78%" }} />
+      </div>
+      <div className="mt-2 space-y-1">
+        {bars.map(([label, pct, c]) => (
+          <div key={label} className="flex items-center gap-2">
+            <span className="w-28 truncate text-[9px] text-slate-400">{label}</span>
+            <div className="h-1.5 flex-1 rounded bg-slate-700/70">
+              <div className="h-1.5 rounded" style={{ width: `${pct}%`, background: c }} />
+            </div>
+            <span className="w-7 text-right font-mono text-[9px] text-slate-400">{pct}%</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 font-mono text-[8px] text-slate-500">Exposure window: 30d · hops analysed: 4 · fiat off-ramps: 2</p>
     </div>
   );
 }
