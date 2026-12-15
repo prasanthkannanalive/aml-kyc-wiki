@@ -157,4 +157,21 @@ export const research: Article[] = [
       "Whatever you choose, mock exams matter more than the certificate itself. Every credential above has a specific question style, time pressure and distractor pattern — practicing full-length mocks under timed conditions is where pass rates are actually won. Our certification mocks replicate the real formats: the IIBF mock runs 120 questions in 2 hours against a 60% pass mark, the NISM mock mirrors the 50-question one-hour paper, and the CAMS and CGSS mocks follow the ACAMS section structure with per-option explanations on review.",
     ],
   },
+  {
+    slug: "analyzing-100-generated-laundering-trails",
+    title: "We generated 100 crypto-laundering scenarios. Here's what the numbers say about where tracing breaks.",
+    dek: "Every trail we built contains an evasion hop — but the evasion modes are not equally hard. A data breakdown of our Crypto Trace Lab scenario bank.",
+    date: "2026-12-15",
+    tag: "Original data",
+    mins: 7,
+    body: [
+      "To train analysts we built a deterministic generator that produces 100 blockchain investigation scenarios — stolen funds moving across Bitcoin, Ethereum, Litecoin, Bitcoin Cash and USDT-TRC20, each with a documented trail of hops, mixers, chain-hops or off-ramps. Because the generator is seeded and inspectable, we can count exactly what is in the bank rather than guess. Here is what the data shows.",
+      "First, the headline: 100% of the 100 scenarios contain at least one evasion hop. That is by design — a clean trail teaches nothing — but it underlines a real finding from chain-analytics practice: once professional laundering is involved, the question is never whether obfuscation exists, only which kind. The distribution: mixers lead at 30%, followed by peel chains, chain-hops and P2P/OTC exits at 20% each, with structuring at just 10%.",
+      "Second, chain choice matters more than most training admits. 63% of scenarios sit on UTXO chains (Bitcoin, Litecoin, Bitcoin Cash) versus 37% on account-based chains (Ethereum, USDT-TRC20). UTXO tracing forces analysts to think in unspent transaction outputs — a change output is not 'the rest of the money', it is a new entity to score — while account chains collapse that complexity into address balances. Analysts trained only on Ethereum-style explorers consistently misread Bitcoin peel chains.",
+      "Third, trail length is shorter than intuition suggests: an average of 3.2 hops, maximum 5. The difficulty is not depth — it is branching. A single mixer hop can fan out to dozens of withdrawal addresses, so hop count understates the real combinatorial load. This is why automated clustering, not manual tracing, is the industry answer to mixers.",
+      "The most interesting finding is that evasion frequency does not predict evasion difficulty. Structuring — splitting value just below reporting thresholds — appears in only 10% of scenarios yet produces the slowest investigations, because the signal is behavioural and lives off-chain: it cannot be seen in the transaction graph at all. P2P/OTC exits (20%) are similarly invisible on-ledger. Mixers, by contrast, are loud — the graph itself flags them.",
+      "The honest caveats: this is synthetic teaching data, not a representative sample of real laundering. Crime types are evenly distributed by design (10 scenarios each), and evasion modes are partly bound to crime archetypes — ransomware defaults to mixers, romance scams to P2P exits — rather than drawn from observed frequencies. Treat the distributions as a curriculum design choice, not a market survey.",
+      "The practical implication for anyone building or consuming AML training: weight your scenario bank by investigative difficulty, not by typology coverage. A curriculum that is 30% mixers and 10% structuring inverts real-world effort — structuring and off-ramps consume far more analyst hours per case. Our scenario bank now labels every trail with its evasion mode and hop count so learners can deliberately practice the invisible techniques first.",
+    ],
+  },
 ];
