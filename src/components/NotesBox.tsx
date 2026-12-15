@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import NoteEditor from "@/components/NoteEditor";
 
 const LS_POS = "notes-widget-pos";
 const LS_OPEN = "notes-widget-open";
@@ -27,23 +28,26 @@ export default function NotesBox({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const p = localStorage.getItem(LS_POS);
-      if (p) {
-        const saved = JSON.parse(p) as { right?: number; bottom?: number };
-        setPos({
-          right: saved.right ?? 16,
-          bottom: Math.max(saved.bottom ?? 72, 64),
-        });
-      }
-      if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
-    } catch {}
+    const t = setTimeout(() => {
+      try {
+        const p = localStorage.getItem(LS_POS);
+        if (p) {
+          const saved = JSON.parse(p) as { right?: number; bottom?: number };
+          setPos({
+            right: saved.right ?? 16,
+            bottom: Math.max(saved.bottom ?? 72, 64),
+          });
+        }
+        if (localStorage.getItem(LS_OPEN) === "1") setOpen(true);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   function clamp(next: { right: number; bottom: number }) {
     const el = panelRef.current;
     const w = el?.offsetWidth ?? 340;
-    const h = el?.offsetHeight ?? 280;
+    void el?.offsetHeight;
     return {
       right: Math.min(Math.max(next.right, -w + 80), window.innerWidth - 80),
       bottom: Math.min(Math.max(next.bottom, 64), window.innerHeight - 60),
@@ -150,16 +154,14 @@ export default function NotesBox({
           <div className="p-3">
             {signedIn ? (
               <>
-                <textarea
+                <NoteEditor
                   value={text}
-                  onChange={(e) => {
-                    setText(e.target.value);
+                  onChange={(h) => {
+                    setText(h);
                     setState("idle");
                   }}
-                  rows={7}
-                  maxLength={8000}
+                  minRows={7}
                   placeholder="Jot down key points, mnemonics, or questions to revisit…"
-                  className="w-full resize-y rounded-lg border border-line bg-background/60 p-2.5 text-sm leading-6 text-body placeholder:text-faint focus:border-emerald-400/50 focus:outline-none"
                 />
                 <div className="mt-2 flex items-center gap-2">
                   <button

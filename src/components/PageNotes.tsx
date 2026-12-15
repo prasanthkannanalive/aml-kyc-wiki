@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import NoteEditor from "@/components/NoteEditor";
 
 const LS_POS = "page-notes-pos-v2";
 const LS_OPEN = "page-notes-open";
@@ -169,13 +170,11 @@ export default function PageNotes() {
               <p className="py-2 text-xs text-faint">Loading…</p>
             ) : signedIn ? (
               <>
-                <textarea
+                <NoteEditor
                   value={text}
-                  onChange={(e) => { setText(e.target.value); setState("idle"); }}
-                  rows={7}
-                  maxLength={8000}
+                  onChange={(h) => { setText(h); setState("idle"); }}
+                  minRows={7}
                   placeholder="Jot down key points, mnemonics, or questions to revisit on this page…"
-                  className="w-full resize-y rounded-lg border border-line bg-background/60 p-2.5 text-sm leading-6 text-body placeholder:text-faint focus:border-sky-400/50 focus:outline-none"
                 />
                 <div className="mt-2 flex items-center gap-2">
                   <button type="button" onClick={save} disabled={state === "saving"}
@@ -189,13 +188,11 @@ export default function PageNotes() {
               </>
             ) : (
               <>
-                <textarea
+                <NoteEditor
                   value={text}
-                  onChange={(e) => { setText(e.target.value); setState("idle"); }}
-                  rows={6}
-                  maxLength={8000}
+                  onChange={(h) => { setText(h); setState("idle"); }}
+                  minRows={6}
                   placeholder="Quick notes stay in this browser — sign in to sync them across devices."
-                  className="w-full resize-y rounded-lg border border-line bg-background/60 p-2.5 text-sm leading-6 text-body placeholder:text-faint focus:border-sky-400/50 focus:outline-none"
                 />
                 <div className="mt-2 flex items-center gap-2">
                   <button type="button" onClick={save}
