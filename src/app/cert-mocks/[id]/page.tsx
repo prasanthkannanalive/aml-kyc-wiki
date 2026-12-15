@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CERT_MOCKS, getCertMock } from "@/lib/cert-mocks";
 import { getSessionUser } from "@/lib/auth";
+import { AUDIT_OPEN_ACCESS } from "@/components/ProGate";
 import CertMockRunner from "@/components/CertMockRunner";
 import ProCheckout from "@/components/ProCheckout";
 import MockPassCheckout from "@/components/MockPassCheckout";
@@ -42,6 +43,7 @@ export default async function CertMockPage({
 
   const user = await getSessionUser();
   const mockAccess =
+    AUDIT_OPEN_ACCESS ||
     user?.plan === "pro" ||
     user?.plan === "team" ||
     (user?.mockUntil != null && Date.parse(user.mockUntil) > Date.now());

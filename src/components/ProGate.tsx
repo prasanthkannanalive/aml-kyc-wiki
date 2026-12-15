@@ -6,7 +6,12 @@ import ProToolMenu, {
 } from "@/components/ProToolMenu";
 import type { ReactNode } from "react";
 
+/** AUDIT MODE: paywall disabled for third-party review — all Pro tools
+ *  open to everyone. Set back to false to restore gating. */
+export const AUDIT_OPEN_ACCESS = true;
+
 export function isProPlan(plan?: string): boolean {
+  if (AUDIT_OPEN_ACCESS) return true;
   return plan === "pro" || plan === "team";
 }
 
