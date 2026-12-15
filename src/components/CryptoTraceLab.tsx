@@ -359,26 +359,21 @@ export default function CryptoTraceLab() {
                     mock: "elliptic" as const,
                   },
                 ].map((t) => (
-                  <ToolCard key={t.name} name={t.name} desc={t.desc} mock={t.mock} />
+                  <ToolCard key={t.name} name={t.name} desc={t.desc} mock={t.mock} accent="rose" />
                 ))}
               </div>
-              {/* Open source */}
-              <div className="rounded-xl border border-line bg-ink/40 p-4">
+              {/* Open source — same interface previews */}
+              <div className="space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">Free / open-source</p>
-                <ul className="mt-2 space-y-2 text-sm text-body">
-                  {[
-                    ["mempool.space", "Live TXID, UTXO, fees, mempool"],
-                    ["OXT (oxt.me)", "Free clustering & graph explorer"],
-                    ["GraphSense", "Entity clusters & attribution tags"],
-                    ["BlockSci", "Academic-grade chain parsing"],
-                  ].map(([n, d]) => (
-                    <li key={n} className="flex items-baseline gap-2">
-                      <strong className="text-emerald-300">{n}</strong>
-                      <span className="text-xs text-muted">— {d}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-xs text-muted">
+                {[
+                  { name: "mempool.space", desc: "Live TXID, UTXO, fees, mempool", mock: "mempool" as const },
+                  { name: "OXT (oxt.me)", desc: "Free clustering & graph explorer", mock: "oxt" as const },
+                  { name: "GraphSense", desc: "Entity clusters & attribution tags", mock: "graphsense" as const },
+                  { name: "BlockSci", desc: "Academic-grade chain parsing", mock: "blocksci" as const },
+                ].map((t) => (
+                  <ToolCard key={t.name} name={t.name} desc={t.desc} mock={t.mock} accent="emerald" />
+                ))}
+                <p className="px-1 text-xs text-muted">
                   Everything in this lab runs on the same primitives those tools use —
                   you just drive them by hand.
                 </p>
@@ -784,16 +779,31 @@ function EvasionGraph({ scen, mixerOn }: { scen: TraceScenario; mixerOn: boolean
 /*  Tool cards — stylised mockups of the real paid interfaces.         */
 /* ------------------------------------------------------------------ */
 
+type ToolMockKind = "reactor" | "trm" | "elliptic" | "mempool" | "oxt" | "graphsense" | "blocksci";
+
+const MOCK_DOMAIN: Record<ToolMockKind, string> = {
+  reactor: "reactor.chainalysis.com",
+  trm: "app.trmlabs.com",
+  elliptic: "platform.elliptic.co",
+  mempool: "mempool.space/tx/3f8a…",
+  oxt: "oxt.me/transaction/3f8a…",
+  graphsense: "graphsense.github.io",
+  blocksci: "blocksci.com / notebooks",
+};
+
 function ToolCard({
   name,
   desc,
   mock,
+  accent = "rose",
 }: {
   name: string;
   desc: string;
-  mock: "reactor" | "trm" | "elliptic";
+  mock: ToolMockKind;
+  accent?: "rose" | "emerald";
 }) {
   const [open, setOpen] = useState(false);
+  const accentText = accent === "rose" ? "text-sky-300" : "text-emerald-300";
   return (
     <div className="rounded-xl border border-line bg-ink/40">
       <button
@@ -804,7 +814,7 @@ function ToolCard({
           <p className="text-sm font-bold text-ink">{name}</p>
           <p className="text-xs text-muted">{desc}</p>
         </div>
-        <span className="text-xs text-sky-300">{open ? "Hide interface ▴" : "View interface ▾"}</span>
+        <span className={`text-xs ${accentText}`}>{open ? "Hide interface ▴" : "View interface ▾"}</span>
       </button>
       {open && (
         <div className="border-t border-line p-3">
@@ -814,16 +824,18 @@ function ToolCard({
               <span className="h-2 w-2 rounded-full bg-rose-400/70" />
               <span className="h-2 w-2 rounded-full bg-amber-400/70" />
               <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
-              <span className="ml-2 font-mono text-[9px] text-slate-500">
-                {mock === "reactor" ? "reactor.chainalysis.com" : mock === "trm" ? "app.trmlabs.com" : "platform.elliptic.co"}
-              </span>
+              <span className="ml-2 font-mono text-[9px] text-slate-500">{MOCK_DOMAIN[mock]}</span>
             </div>
             {mock === "reactor" && <ReactorMock />}
             {mock === "trm" && <TrmMock />}
             {mock === "elliptic" && <EllipticMock />}
+            {mock === "mempool" && <MempoolMock />}
+            {mock === "oxt" && <OxtMock />}
+            {mock === "graphsense" && <GraphSenseMock />}
+            {mock === "blocksci" && <BlockSciMock />}
           </div>
           <p className="mt-2 text-[10px] text-faint">
-            Stylised preview — the real product shows live cluster graphs, entity tags and alert queues like this.
+            Stylised preview — the real product shows live data like this.
           </p>
         </div>
       )}
@@ -927,6 +939,128 @@ function EllipticMock() {
         ))}
       </div>
       <p className="mt-2 font-mono text-[8px] text-slate-500">Exposure window: 30d · hops analysed: 4 · fiat off-ramps: 2</p>
+    </div>
+  );
+}
+
+/* mempool.space — raw transaction explorer */
+function MempoolMock() {
+  const ios = [
+    ["bc1q…x7f2", "-10.00000000", "P2WPKH", "6 conf"],
+    ["bc1q…k9d1", "+6.00000000", "P2WPKH", "6 conf"],
+    ["bc1q…m3ab", "+3.99000000", "P2SH-P2WPKH", "6 conf"],
+    ["coinbase", "+0.01000000", "Miner fee", "6 conf"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-emerald-300">Transaction 3f8a…c41d</span>
+        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">Confirmed · 6 blocks</span>
+      </div>
+      <div className="mb-2 grid grid-cols-4 gap-1 font-mono text-[8px] text-slate-500">
+        <span>Fee: 0.00050000</span><span>vSize: 248</span><span>Rate: 2.0 sat/vB</span><span>Weight: 992</span>
+      </div>
+      <div className="space-y-1">
+        {ios.map(([addr, amt, typ, conf]) => (
+          <div key={addr} className="flex items-center gap-2 rounded border border-slate-700/50 bg-slate-800/40 px-2 py-1 font-mono text-[9px]">
+            <span className="w-20 truncate text-slate-400">{addr}</span>
+            <span className={`flex-1 text-right ${amt.startsWith("-") ? "text-rose-300" : "text-emerald-300"}`}>{amt}</span>
+            <span className="w-20 text-right text-slate-500">{typ}</span>
+            <span className="w-12 text-right text-slate-500">{conf}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 font-mono text-[8px] text-slate-500">Raw hex · witnesses · spent-by links — everything an analyst needs, no account required.</p>
+    </div>
+  );
+}
+
+/* OXT — graph explorer with address list */
+function OxtMock() {
+  const addrs = [
+    ["1A2B…9xQ", "6.0000 BTC", "T2a", "#34d399"],
+    ["3CdE…7mK", "3.9900 BTC", "T1-change", "#fbbf24"],
+    ["9ZxY…2pL", "6.0000 BTC", "next hop", "#60a5fa"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-sky-300">OXT — Transaction graph</span>
+        <span className="font-mono text-[9px] text-slate-500">outputs: 3 · inputs: 1</span>
+      </div>
+      <svg viewBox="0 0 300 110" className="w-full">
+        <circle cx="40" cy="55" r="14" fill="#fb718522" stroke="#fb7185" strokeWidth="1.5" />
+        <text x="40" y="58" textAnchor="middle" fontSize="8" fill="#fb7185" fontFamily="monospace">IN</text>
+        {addrs.map((a, i) => {
+          const y = 25 + i * 30;
+          return (
+            <g key={a[0]}>
+              <path d={`M 56 55 C 120 55, 120 ${y}, 190 ${y}`} fill="none" stroke="#475569" strokeWidth="1.2" />
+              <circle cx="205" cy={y} r="14" fill={a[3] + "22"} stroke={a[3]} strokeWidth="1.5" />
+              <text x="205" y={y + 3} textAnchor="middle" fontSize="8" fill={a[3]} fontFamily="monospace">OUT{i + 1}</text>
+              <text x="232" y={y - 3} fontSize="8" fill="#94a3b8" fontFamily="monospace">{a[1]}</text>
+              <text x="232" y={y + 7} fontSize="7" fill="#64748b" fontFamily="monospace">{a[2]}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="mt-1 font-mono text-[8px] text-slate-500">Free clustering heuristics — same co-spend / change-detection logic Reactor automates.</p>
+    </div>
+  );
+}
+
+/* GraphSense — entity cluster cards */
+function GraphSenseMock() {
+  const clusters = [
+    ["Cluster #4821", "12 addresses", "Exchange: Binance", "#60a5fa"],
+    ["Cluster #9034", "7 addresses", "Mixer: Wasabi", "#f87171"],
+    ["Cluster #1177", "19 addresses", "Unknown — under review", "#94a3b8"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-violet-300">GraphSense — Entity clusters</span>
+        <span className="font-mono text-[9px] text-slate-500">BTC · block 840,221</span>
+      </div>
+      <div className="space-y-1">
+        {clusters.map(([name, size, tag, c]) => (
+          <div key={name} className="flex items-center gap-2 rounded border border-slate-700/50 bg-slate-800/40 px-2 py-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: c }} />
+            <span className="w-20 font-mono text-[9px] font-bold text-slate-200">{name}</span>
+            <span className="flex-1 text-[9px] text-slate-400">{size}</span>
+            <span className="rounded px-1.5 py-0.5 font-mono text-[8px]" style={{ background: c + "22", color: c }}>{tag}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 font-mono text-[8px] text-slate-500">Open attribution dataset — exchange/mixer/service tags contributed by the research community.</p>
+    </div>
+  );
+}
+
+/* BlockSci — notebook-style chain analysis */
+function BlockSciMock() {
+  const lines = [
+    ["$", "python analyst.py", "# prompt", "#94a3b8"],
+    ["→", 'cluster = cluster_tx(tx, "common_input")', "# code", "#7dd3fc"],
+    ["→", 'print(cluster.entities())', "# code", "#7dd3fc"],
+    ["", "[Exchange:Binance, Mixer:Wasabi]", "# output", "#34d399"],
+    ["", "cluster.size = 14 addresses · vol = 41.2 BTC", "# output", "#34d399"],
+  ] as const;
+  return (
+    <div className="p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-bold text-amber-300">BlockSci — Python notebook</span>
+        <span className="font-mono text-[9px] text-slate-500">Jupyter · bitcoin blk .dat</span>
+      </div>
+      <div className="rounded bg-black/50 p-2 font-mono text-[9px] leading-4">
+        {lines.map(([pre, code, , c], i) => (
+          <p key={i} className="truncate">
+            {pre && <span className="mr-1 text-slate-600">{pre}</span>}
+            <span style={{ color: c }}>{code}</span>
+          </p>
+        ))}
+      </div>
+      <p className="mt-2 font-mono text-[8px] text-slate-500">The academic engine under many commercial tools — parse a full chain locally, run your own heuristics.</p>
     </div>
   );
 }
