@@ -36,6 +36,7 @@ const MAP: Record<string, PracticeLink[]> = {
   ],
   "virtual-asset-compliance": [
     { href: "/crypto-risk", label: "Crypto Risk Categories", blurb: "Travel-rule and VASP risk reference" },
+    { href: "/crypto-trace", label: "Crypto Trace Lab", blurb: "Follow stolen funds across 100 on-chain scenarios" },
     { href: "/osint-lab", label: "OSINT & Adverse Media Lab", blurb: "Investigate wallet and entity exposure" },
     { href: "/sandbox", label: "Alert Sandbox", blurb: "On-chain monitoring alert practice" },
   ],

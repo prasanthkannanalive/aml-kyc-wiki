@@ -109,6 +109,10 @@ export default function LabsPage() {
           OSINT Lab
         </a>{" "}
         triages adverse-media hits, the{" "}
+        <a href="/crypto-trace" className="text-emerald-400 hover:underline">
+          Crypto Trace Lab
+        </a>{" "}
+        follows stolen funds across 100 blockchain scenarios and five chains, the{" "}
         <a href="/sanctions-lab" className="text-emerald-400 hover:underline">
           Sanctions Lab
         </a>{" "}

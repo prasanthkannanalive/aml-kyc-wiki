@@ -180,6 +180,13 @@ items.push(
     text: "Triage adverse-media screening hits like an investigator — classify each as material risk, namesake noise, or needs-verification. Covers OSINT techniques, namesake disambiguation and adverse-media signal evaluation.",
   },
   {
+    title: "Crypto Trace Lab — follow the money",
+    subtitle: "Interactive · blockchain investigation",
+    href: "/crypto-trace",
+    kind: "Tool",
+    text: "Investigate 100 stolen-crypto scenarios across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — TXID anchoring, UTXO splits, clustering heuristics, mixers, chain-hopping, peel chains and exchange KYC choke points, with a verdict quiz per case.",
+  },
+  {
     title: "RFI & Production-Order Lab — investigation writing",
     subtitle: "Interactive · RFIs, subpoenas, FIU requests",
     href: "/rfi-lab",

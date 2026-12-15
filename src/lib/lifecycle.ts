@@ -77,6 +77,7 @@ const HREF_STAGE: Record<string, string> = {
   "/sanctions-lab": "screening",
   "/screening-lab": "screening",
   "/osint-lab": "screening",
+  "/crypto-trace": "investigation",
   "/labs": "monitoring",
   "/pipeline-lab": "monitoring",
   "/rail-lab": "monitoring",

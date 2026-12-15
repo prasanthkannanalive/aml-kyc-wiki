@@ -62,6 +62,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/rail-lab",
     "/community",
     "/osint-lab",
+    "/crypto-trace",
     "/sanctions-lab",
     "/fraud-lab",
     "/chargeback-lab",

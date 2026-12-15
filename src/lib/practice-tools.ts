@@ -136,6 +136,12 @@ export const PRACTICE_TOOLS: PracticeTool[] = [
     desc: "Triage screening hits — material risk vs namesake noise vs needs-verification.",
   },
   {
+    href: "/crypto-trace",
+    title: "Crypto Trace Lab",
+    tag: "Blockchain investigation",
+    desc: "Follow stolen funds across 100 scenarios and five chains — TXID anchors, clustering, mixers and exchange choke points.",
+  },
+  {
     href: "/rfi-lab",
     title: "RFI & Production-Order Lab",
     tag: "Investigation writing",
