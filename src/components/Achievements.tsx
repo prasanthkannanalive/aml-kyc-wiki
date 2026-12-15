@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { badges, TIER_STYLE, type BadgeDef } from "@/lib/badges";
+import { badges, earnedBadgeIds, TIER_STYLE, type BadgeDef, type CourseProg } from "@/lib/badges";
 import { EMPTY_STATS, mergeStats, type SyncStats } from "@/lib/sync-stats";
 import Confetti from "@/components/Confetti";
-
-interface CourseProg { slug: string; read: number; done: number; total: number }
 type LocalStats = SyncStats;
 
 const SEEN_KEY = "aml-badges-seen-v1";
@@ -33,24 +31,7 @@ function loadLocal(): SyncStats {
 }
 
 function earnedSet(perCourse: CourseProg[], local: LocalStats): Set<string> {
-  const s = new Set<string>();
-  const totalRead = perCourse.reduce((a, c) => a + c.read, 0);
-  const coursesWithProgress = perCourse.filter((c) => c.read > 0).length;
-  const kyc = perCourse.find((c) => c.slug === "kyc-cdd-tm-analyst");
-  const kycPct = kyc?.total ? kyc.done / kyc.total : 0;
-  const anyCourseDone = perCourse.some((c) => c.total > 0 && c.done >= c.total);
-
-  if (totalRead >= 1) s.add("first-steps");
-  if (totalRead >= 10) s.add("bookworm");
-  if (totalRead >= 25) s.add("scholar");
-  if (anyCourseDone) s.add("course-finisher");
-  if (kycPct >= 0.5) s.add("kyc-master");
-  if (local.exam) s.add("exam-pass");
-  if (local.simBest >= 70) s.add("simulator");
-  if (local.arcadeToday >= 5) s.add("arcade-daily");
-  if (local.arcadeStreak >= 3) s.add("arcade-streak");
-  if (coursesWithProgress >= 3) s.add("polymath");
-  return s;
+  return earnedBadgeIds(perCourse, local);
 }
 
 export default function Achievements({

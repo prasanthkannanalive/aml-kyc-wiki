@@ -208,6 +208,13 @@ items.push(
     text: "Free AML program self-assessment: 15 questions across governance, risk assessment, CDD/EDD, transaction monitoring, sanctions, SAR reporting, training and recordkeeping — instant maturity score and gap remediation plan.",
   },
   {
+    title: "Skills Passport — verified AML/KYC competencies",
+    subtitle: "Credentials · courses, badges, exam passes",
+    href: "/passport",
+    kind: "Tool",
+    text: "Verifiable skills passport: course completion bars, assessment passes, achievement badges and practice scores — all computed server-side from recorded activity. Shareable public link.",
+  },
+  {
     title: "Playground — 100 challenging AML scenarios + all interactive tools",
     subtitle: "Interactive · scenario judgment",
     href: "/playground",

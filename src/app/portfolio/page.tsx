@@ -185,6 +185,7 @@ function PortfolioView({
       {own && (
         <div className="mt-6 flex flex-wrap gap-3 text-[12px]">
           <Link href="/profile" className="font-medium text-muted hover:text-ink">← Full profile & history</Link>
+          <Link href="/passport" className="font-medium text-emerald-400 hover:underline">Skills passport →</Link>
           <Link href="/careers" className="font-medium text-emerald-400 hover:underline">Target roles →</Link>
           <Link href="/sql" className="font-medium text-emerald-400 hover:underline">Keep climbing the SQL ranks →</Link>
         </div>

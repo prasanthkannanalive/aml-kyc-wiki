@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/tm-scenarios",
     "/compare",
     "/audit",
+    "/passport",
     "/quick-start",
     "/paths",
     "/training",

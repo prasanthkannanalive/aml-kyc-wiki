@@ -1,5 +1,7 @@
 // Achievement badge definitions — evaluated client-side from progress signals.
 
+import type { SyncStats } from "@/lib/sync-stats";
+
 export interface BadgeDef {
   id: string;
   title: string;
@@ -26,3 +28,27 @@ export const TIER_STYLE: Record<BadgeDef["tier"], string> = {
   silver: "border-slate-400/40 bg-slate-400/10 text-slate-300",
   gold: "border-yellow-400/50 bg-yellow-400/10 text-yellow-300",
 };
+
+export interface CourseProg { slug: string; read: number; done: number; total: number }
+
+/** Which badge ids a user has earned — pure, safe on server and client. */
+export function earnedBadgeIds(perCourse: CourseProg[], local: SyncStats): Set<string> {
+  const s = new Set<string>();
+  const totalRead = perCourse.reduce((a, c) => a + c.read, 0);
+  const coursesWithProgress = perCourse.filter((c) => c.read > 0).length;
+  const kyc = perCourse.find((c) => c.slug === "kyc-cdd-tm-analyst");
+  const kycPct = kyc?.total ? kyc.done / kyc.total : 0;
+  const anyCourseDone = perCourse.some((c) => c.total > 0 && c.done >= c.total);
+
+  if (totalRead >= 1) s.add("first-steps");
+  if (totalRead >= 10) s.add("bookworm");
+  if (totalRead >= 25) s.add("scholar");
+  if (anyCourseDone) s.add("course-finisher");
+  if (kycPct >= 0.5) s.add("kyc-master");
+  if (local.exam) s.add("exam-pass");
+  if (local.simBest >= 70) s.add("simulator");
+  if (local.arcadeToday >= 5) s.add("arcade-daily");
+  if (local.arcadeStreak >= 3) s.add("arcade-streak");
+  if (coursesWithProgress >= 3) s.add("polymath");
+  return s;
+}
