@@ -20,6 +20,8 @@ export interface TraceQuizQ {
 
 export interface TraceScenario {
   id: string;
+  /** case-file reference shown to learners, e.g. IC-2025-0417 */
+  ref: string;
   title: string;
   crime: string;
   victim: string;
@@ -240,6 +242,7 @@ function buildScenario(i: number): TraceScenario {
 
   return {
     id: `trace-${String(i + 1).padStart(3, "0")}`,
+    ref: `IC-${2024 + (i % 2)}-${String(4100 + i * 7 + (i % 3) * 131).padStart(4, "0")}`,
     utxo: chain.name === "Bitcoin" || chain.name === "Litecoin" || chain.name === "Bitcoin Cash",
     title: `${crime.crime} — ${chain.name} trail`,
     crime: crime.crime,

@@ -112,7 +112,7 @@ export default function LabsPage() {
         <a href="/crypto-trace" className="text-emerald-400 hover:underline">
           Crypto Trace Lab
         </a>{" "}
-        follows stolen funds across 100 blockchain scenarios and five chains, the{" "}
+        follows stolen funds across blockchain case files and five chains, the{" "}
         <a href="/sanctions-lab" className="text-emerald-400 hover:underline">
           Sanctions Lab
         </a>{" "}

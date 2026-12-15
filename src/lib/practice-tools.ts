@@ -139,7 +139,7 @@ export const PRACTICE_TOOLS: PracticeTool[] = [
     href: "/crypto-trace",
     title: "Crypto Trace Lab",
     tag: "Blockchain investigation",
-    desc: "Follow stolen funds across 100 scenarios and five chains — TXID anchors, clustering, mixers and exchange choke points.",
+    desc: "Follow stolen funds across case files and five chains — TXID anchors, clustering, mixers and exchange choke points.",
   },
   {
     href: "/rfi-lab",

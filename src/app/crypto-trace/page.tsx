@@ -7,7 +7,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Crypto Trace Lab — Follow The Money | AML/KYC Wiki",
   description:
-    "Investigate 100 stolen-crypto scenarios across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — UTXO splits, TXID anchoring, clustering heuristics, mixers, chain-hopping and exchange choke points.",
+    "Investigate stolen-crypto cases across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — UTXO splits, TXID anchoring, clustering heuristics, mixers, chain-hopping and exchange choke points.",
 };
 
 export default function CryptoTracePage() {
@@ -28,7 +28,7 @@ export default function CryptoTracePage() {
       <div className="mx-auto w-full max-w-6xl flex-1">
         <ProGate
           tool="Crypto Trace Lab"
-          blurb="Stolen crypto is traceable — until it isn't. Work 100 theft scenarios across five chains: anchor on the TXID, follow every output including change, cluster the thief's addresses, and decide where the trail breaks. Mixers, chain-hops, peel chains, P2P desks and exchange KYC choke points included."
+          blurb="Stolen crypto is traceable — until it isn't. Work theft cases across five chains: anchor on the TXID, follow every output including change, cluster the thief's addresses, and decide where the trail breaks. Mixers, chain-hops, peel chains, P2P desks and exchange KYC choke points included."
         >
           <CryptoTraceLab />
         </ProGate>

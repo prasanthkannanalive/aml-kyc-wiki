@@ -58,6 +58,8 @@ export default function CryptoTraceLab() {
   const [txidOk, setTxidOk] = useState<boolean | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState("");
+  const [revealed, setRevealed] = useState(2);
+  const [flags, setFlags] = useState<string[]>([]);
   const [filterCrime, setFilterCrime] = useState("all");
   const [filterEvasion, setFilterEvasion] = useState("all");
   const [query, setQuery] = useState("");
@@ -94,6 +96,8 @@ export default function CryptoTraceLab() {
     setQuizDone(false);
     setTxidInput("");
     setTxidOk(null);
+    setRevealed(2);
+    setFlags([]);
     setNotes(localStorage.getItem(`trace-notes-${id}`) ?? "");
     setNotesOpen(false);
   };
@@ -114,12 +118,12 @@ export default function CryptoTraceLab() {
           Interactive lab · Blockchain investigation
         </p>
         <h1 className="mt-1 text-2xl font-bold text-ink">
-          Follow The Money — {TRACE_SCENARIOS.length} crypto-trace scenarios
+          Follow The Money — crypto investigation desk
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Police don&apos;t break the cryptography — they follow the public money
-          trail until it touches the real world. Pick a scenario, tap through the
-          10 investigation steps, then answer the verdict quiz.
+          trail until it touches the real world. Open a case file, trace the hops,
+          cluster the wallets, and decide the compliance action.
         </p>
       </div>
 
@@ -153,7 +157,7 @@ export default function CryptoTraceLab() {
             ))}
           </select>
           <span className="text-[11px] text-faint">
-            {filtered.length}/{TRACE_SCENARIOS.length}
+            {filtered.length} case{filtered.length === 1 ? "" : "s"} on file
           </span>
         </div>
         <div className="mt-2 flex items-center gap-2">
@@ -164,7 +168,7 @@ export default function CryptoTraceLab() {
           >
             {filtered.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.id} · {s.title}
+                {s.ref} · {s.title}
               </option>
             ))}
           </select>
@@ -193,6 +197,7 @@ export default function CryptoTraceLab() {
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3 sm:col-span-4">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">Case file — initial intel</p>
           <p className="mt-0.5 text-sm font-semibold text-amber-300">
+            <span className="mr-2 rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200">{scen.ref}</span>
             {step >= 8 && scen.evasion
               ? `Evasion identified: ${EVASION_LABEL[scen.evasion] ?? scen.evasion}`
               : "Evasion technique: undetermined — keep tracing"}
@@ -376,15 +381,61 @@ export default function CryptoTraceLab() {
         {step === 3 && (
           <div>
             <h2 className="text-lg font-bold text-ink">Step 4 — The trail graph</h2>
-            <p className="mt-1 text-xs text-muted">Tap any node to inspect it.</p>
-            <TrailGraph scen={scen} picked={picked} onPick={setPicked} />
+            <p className="mt-1 text-xs text-muted">
+              Trace forward one hop at a time — like a real investigation. Tap a node to inspect it, ⚑ flag anything suspicious.
+            </p>
+            <TrailGraph
+              scen={scen}
+              picked={picked}
+              onPick={setPicked}
+              revealed={revealed}
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {revealed < scen.hops.length + 1 ? (
+                <button
+                  onClick={() => setRevealed((v) => Math.min(v + 1, scen.hops.length + 1))}
+                  className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-400"
+                >
+                  Trace next hop →
+                </button>
+              ) : (
+                <span className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+                  ✓ Trail fully traced — {scen.hops.length} hops to cash-out
+                </span>
+              )}
+              {flags.length > 0 && (
+                <span className="text-xs text-amber-300">
+                  ⚑ {flags.length} hop{flags.length > 1 ? "s" : ""} flagged
+                </span>
+              )}
+            </div>
             {picked && (
               <div className="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm">
-                <p className="font-semibold text-sky-300">{picked.label}</p>
-                <p className="mt-1 text-xs text-muted">{picked.detail}</p>
-                <p className="mt-1 text-[10px] uppercase tracking-wide text-faint">
-                  {KIND_STYLE[picked.kind].label}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-sky-300">{picked.label}</p>
+                    <p className="mt-1 text-xs text-muted">{picked.detail}</p>
+                    <p className="mt-1 text-[10px] uppercase tracking-wide text-faint">
+                      {KIND_STYLE[picked.kind].label}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() =>
+                      setFlags((prev) =>
+                        prev.includes(picked.id)
+                          ? prev.filter((f) => f !== picked.id)
+                          : [...prev, picked.id]
+                      )
+                    }
+                    className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                      flags.includes(picked.id)
+                        ? "border-amber-400 bg-amber-400/15 text-amber-300"
+                        : "border-line text-body hover:border-amber-400/50"
+                    }`}
+                  >
+                    {flags.includes(picked.id) ? "⚑ Flagged" : "⚑ Flag"}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -682,6 +733,19 @@ export default function CryptoTraceLab() {
                   </div>
                 ))}
               </div>
+              {flags.length > 0 && (
+                <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-amber-300">⚑ Flagged hops</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {flags.map((fid) => {
+                      const h = scen.hops.find((x) => x.id === fid);
+                      return h ? (
+                        <li key={fid} className="font-mono text-[10px] text-amber-200">{h.label}</li>
+                      ) : null;
+                    })}
+                  </ul>
+                </div>
+              )}
               <textarea
                 value={notes}
                 onChange={(e) => saveNotes(e.target.value)}
@@ -724,16 +788,20 @@ function TrailGraph({
   scen,
   picked,
   onPick,
+  revealed,
 }: {
   scen: TraceScenario;
   picked: TraceHop | null;
   onPick: (h: TraceHop | null) => void;
+  revealed: number;
 }) {
-  const nodes: { label: string; kind: TraceHop["kind"] | "victim"; x: number }[] = [
+  const allNodes: { label: string; kind: TraceHop["kind"] | "victim"; x: number }[] = [
     { label: "Victim", kind: "wallet", x: 0 },
     ...scen.hops.map((h, i) => ({ label: h.label, kind: h.kind, x: i + 1 })),
   ];
-  const W = Math.max(560, nodes.length * 150 + 60);
+  const nodes = allNodes.slice(0, Math.max(2, revealed));
+  const nextHidden = allNodes[revealed];
+  const W = Math.max(560, allNodes.length * 150 + 60);
   const H = 190;
 
   return (
@@ -788,6 +856,17 @@ function TrailGraph({
             </g>
           );
         })}
+        {nextHidden && (
+          <g transform={`translate(${50 + revealed * 140}, ${H / 2})`} opacity=".55">
+            <line
+              x1={-58} y1={0} x2={-24} y2={0}
+              stroke="#475569" strokeWidth="1.5" strokeDasharray="4 4"
+            />
+            <circle r={22} fill="none" stroke="#475569" strokeWidth="1.5" strokeDasharray="4 4" />
+            <text textAnchor="middle" dy={4} fontSize={10} fill="#64748b" fontFamily="monospace">?</text>
+            <text textAnchor="middle" y={38} fontSize={8} fill="#475569" fontFamily="monospace">untraced</text>
+          </g>
+        )}
       </svg>
       <div className="mt-1 flex flex-wrap gap-3 px-2 text-[10px] text-faint">
         {Object.entries(KIND_STYLE).map(([k, v]) => (

@@ -184,7 +184,7 @@ items.push(
     subtitle: "Interactive · blockchain investigation",
     href: "/crypto-trace",
     kind: "Tool",
-    text: "Investigate 100 stolen-crypto scenarios across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — TXID anchoring, UTXO splits, clustering heuristics, mixers, chain-hopping, peel chains and exchange KYC choke points, with a verdict quiz per case.",
+    text: "Investigate stolen-crypto cases across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — TXID anchoring, UTXO splits, clustering heuristics, mixers, chain-hopping, peel chains and exchange KYC choke points, with a verdict quiz per case.",
   },
   {
     title: "RFI & Production-Order Lab — investigation writing",
