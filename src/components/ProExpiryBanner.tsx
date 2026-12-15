@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 
 const WARN_DAYS = 7;
 
@@ -12,6 +13,7 @@ const WARN_DAYS = 7;
 export default async function ProExpiryBanner() {
   const user = await getSessionUser();
   if (!user?.plan || !user.proUntil) return null;
+  if (isAdminEmail(user.email)) return null;
   const until = Date.parse(user.proUntil);
   // eslint-disable-next-line react-hooks/purity -- server component: evaluated once per request
   const msLeft = until - Date.now();
@@ -27,7 +29,7 @@ export default async function ProExpiryBanner() {
     <div className="border-b border-amber-400/30 bg-amber-400/10 px-4 py-2 text-center text-xs text-amber-200">
       Your {user.plan === "team" ? "Team" : "Pro"} access ends on {date} —{" "}
       <Link href="/pricing" className="font-semibold underline underline-offset-2">
-        renew to keep Pro tools
+        {user.plan === "pro" ? "subscribe to keep Pro tools" : "renew to keep Team tools"}
       </Link>
       {days <= 3 && <span className="ml-2 font-semibold">({days} day{days > 1 ? "s" : ""} left)</span>}
     </div>
