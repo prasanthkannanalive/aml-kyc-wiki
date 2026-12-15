@@ -201,6 +201,13 @@ items.push(
     text: "Honest comparison of AML/KYC Wiki vs ACAMS, IIBF/NISM prep, Sumsub Academy and free PDFs — who each is best for and where practical simulation wins.",
   },
   {
+    title: "AML Program Health Check — free self-audit",
+    subtitle: "Assessment · 15 questions, 8 control areas",
+    href: "/audit",
+    kind: "Tool",
+    text: "Free AML program self-assessment: 15 questions across governance, risk assessment, CDD/EDD, transaction monitoring, sanctions, SAR reporting, training and recordkeeping — instant maturity score and gap remediation plan.",
+  },
+  {
     title: "Playground — 100 challenging AML scenarios + all interactive tools",
     subtitle: "Interactive · scenario judgment",
     href: "/playground",

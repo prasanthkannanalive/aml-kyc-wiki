@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/aml-certification-mock-tests",
     "/tm-scenarios",
     "/compare",
+    "/audit",
     "/quick-start",
     "/paths",
     "/training",
