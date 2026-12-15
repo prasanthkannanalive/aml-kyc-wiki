@@ -11,7 +11,7 @@ import { TRACE_SCENARIOS, type TraceScenario, type TraceHop } from "@/lib/trace-
 
 const STEPS = [
   "Theft",
-  "UTXO split",
+  "Value split",
   "TXID anchor",
   "Trail graph",
   "Clustering",
@@ -20,6 +20,12 @@ const STEPS = [
   "Attribution",
   "Evasion",
   "Verdict",
+];
+
+const PHASES = [
+  { label: "Triage", from: 0, to: 2 },
+  { label: "Tracing", from: 3, to: 6 },
+  { label: "Attribution & SAR", from: 7, to: 9 },
 ];
 
 const KIND_STYLE: Record<TraceHop["kind"], { c: string; label: string }> = {
@@ -46,8 +52,12 @@ export default function CryptoTraceLab() {
   const [frozen, setFrozen] = useState(false);
   const [freezeT, setFreezeT] = useState(24 * 60 * 60);
   const [mixerOn, setMixerOn] = useState(false);
-  const [quizAnswers, setQuizAnswers] = useState<(number | null)[]>([null, null, null]);
+  const [quizAnswers, setQuizAnswers] = useState<(number | null)[]>([null, null, null, null]);
   const [quizDone, setQuizDone] = useState(false);
+  const [txidInput, setTxidInput] = useState("");
+  const [txidOk, setTxidOk] = useState<boolean | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState("");
   const [filterCrime, setFilterCrime] = useState("all");
   const [filterEvasion, setFilterEvasion] = useState("all");
   const [query, setQuery] = useState("");
@@ -80,10 +90,20 @@ export default function CryptoTraceLab() {
     setFrozen(false);
     setFreezeT(24 * 60 * 60);
     setMixerOn(false);
-    setQuizAnswers([null, null, null]);
+    setQuizAnswers([null, null, null, null]);
     setQuizDone(false);
+    setTxidInput("");
+    setTxidOk(null);
+    setNotes(localStorage.getItem(`trace-notes-${id}`) ?? "");
+    setNotesOpen(false);
   };
 
+  const saveNotes = (v: string) => {
+    setNotes(v);
+    localStorage.setItem(`trace-notes-${scenId}`, v);
+  };
+
+  const quizTotal = scen.quiz.length;
   const quizScore = quizAnswers.filter((a, i) => a === scen.quiz[i].answer).length;
 
   return (
@@ -106,25 +126,6 @@ export default function CryptoTraceLab() {
       {/* ---------- scenario picker ---------- */}
       <div className="mb-5 rounded-2xl border border-line bg-surface/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={scenId}
-            onChange={(e) => reset(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-line bg-ink/40 px-3 py-2 text-sm text-ink"
-          >
-            {filtered.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.id} · {s.title}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => reset(TRACE_SCENARIOS[Math.floor(Math.random() * TRACE_SCENARIOS.length)].id)}
-            className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-body hover:bg-surface"
-          >
-            🎲 Random
-          </button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -152,8 +153,27 @@ export default function CryptoTraceLab() {
             ))}
           </select>
           <span className="text-[11px] text-faint">
-            {filtered.length}/{TRACE_SCENARIOS.length} scenarios
+            {filtered.length}/{TRACE_SCENARIOS.length}
           </span>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <select
+            value={scenId}
+            onChange={(e) => reset(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-line bg-ink/40 px-3 py-2 text-sm text-ink"
+          >
+            {filtered.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.id} · {s.title}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => reset(TRACE_SCENARIOS[Math.floor(Math.random() * TRACE_SCENARIOS.length)].id)}
+            className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-body hover:bg-surface"
+          >
+            🎲 Random
+          </button>
         </div>
       </div>
 
@@ -167,37 +187,51 @@ export default function CryptoTraceLab() {
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-line bg-surface/60 px-4 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">{k}</p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-ink" title={v}>{v}</p>
+            <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-ink" title={v}>{v}</p>
           </div>
         ))}
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3 sm:col-span-4">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">Evasion used</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">Case file — initial intel</p>
           <p className="mt-0.5 text-sm font-semibold text-amber-300">
-            {scen.evasion ? EVASION_LABEL[scen.evasion] ?? scen.evasion : "None — clean trail"}
+            {step >= 8 && scen.evasion
+              ? `Evasion identified: ${EVASION_LABEL[scen.evasion] ?? scen.evasion}`
+              : "Evasion technique: undetermined — keep tracing"}
             {" · "}
             <span className="font-normal text-muted">
-              {scen.hops.length} hops · cluster of ~{scen.clusterSize} addresses
+              {scen.hops.length} hops downstream · cluster size TBD
             </span>
           </p>
         </div>
       </div>
 
-      {/* ---------- step tabs ---------- */}
-      <div className="mb-5 flex gap-1 overflow-x-auto pb-1">
-        {STEPS.map((s, i) => (
-          <button
-            key={s}
-            onClick={() => setStep(i)}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-              i === step
-                ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40"
-                : i < step
-                  ? "bg-emerald-500/10 text-emerald-300"
-                  : "bg-surface/60 text-muted hover:text-body"
-            }`}
-          >
-            {i + 1}. {s}
-          </button>
+      {/* ---------- phase-grouped progress stepper ---------- */}
+      <div className="mb-5 space-y-2">
+        {PHASES.map((ph) => (
+          <div key={ph.label} className="flex items-center gap-2">
+            <span className="w-32 shrink-0 text-[10px] font-bold uppercase tracking-widest text-faint">
+              {ph.label}
+            </span>
+            <div className="flex flex-1 items-center gap-1 overflow-x-auto">
+              {STEPS.map((s, i) =>
+                i >= ph.from && i <= ph.to ? (
+                  <button
+                    key={s}
+                    onClick={() => setStep(i)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                      i === step
+                        ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40"
+                        : i < step
+                          ? "bg-emerald-500/10 text-emerald-300"
+                          : "bg-surface/60 text-muted hover:text-body"
+                    }`}
+                  >
+                    {i < step ? "✓" : `${i + 1}.`}
+                    {s}
+                  </button>
+                ) : null
+              )}
+            </div>
+          </div>
         ))}
       </div>
 
@@ -215,21 +249,31 @@ export default function CryptoTraceLab() {
               <span className="text-rose-300">{scen.victim}</span>
               <span className="text-faint">→</span>
               <span className="text-emerald-300">Thief wallet T1</span>
-              <span className="ml-auto rounded bg-sky-500/10 px-2 py-1 text-sky-300">
-                TXID: {scen.theftTxid}
+              <span className="ml-auto flex items-center gap-2 rounded bg-sky-500/10 px-2 py-1 text-sky-300">
+                TXID: {scen.theftTxid.slice(0, 14)}…{scen.theftTxid.slice(-6)}
+                <button
+                  onClick={() => navigator.clipboard?.writeText(scen.theftTxid)}
+                  className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-500/30"
+                  title="Copy full TXID"
+                >
+                  ⧉ copy
+                </button>
               </span>
             </div>
+            <MiniGraph scen={scen} />
             <p className="mt-3 text-xs text-muted">
-              <strong className="text-body">Your anchor:</strong> copy the TXID from
-              the theft report — that single hash is where every investigation starts.
+              <strong className="text-body">Your anchor:</strong> the TXID is copied —
+              paste it into the verification field at Step 3 to anchor the investigation.
             </p>
           </div>
         )}
 
         {step === 1 && (
           <div>
-            <h2 className="text-lg font-bold text-ink">Step 2 — How the coins split</h2>
-            {scen.split ? (
+            <h2 className="text-lg font-bold text-ink">
+              Step 2 — {scen.utxo ? "UTXO split" : "Token / contract hop"} on {scen.chain}
+            </h2>
+            {scen.utxo && scen.split ? (
               <div className="mt-4 space-y-2 rounded-xl border border-line bg-ink/40 p-4 font-mono text-sm">
                 <p className="text-faint">INPUT — {scen.amount} BTC (victim wallet)</p>
                 <div className="ml-4 space-y-1 border-l-2 border-emerald-500/40 pl-3">
@@ -242,16 +286,33 @@ export default function CryptoTraceLab() {
                   <strong className="text-amber-300"> Change is the thief&apos;s</strong> — miss it and you lose the trail.
                 </p>
               </div>
-            ) : (
+            ) : scen.utxo ? (
               <p className="mt-3 text-sm text-muted">
-                On {scen.chain}, value moves as whole-token transfers rather than
-                UTXO splits — but the principle is identical: every hop has a
-                destination, a change remainder, and a fee. Watch the amounts
-                shrink as fees are skimmed at each hop.
+                {scen.chain} uses the UTXO model — coins are consumed and recreated
+                as outputs. Watch the amounts shrink as fees are skimmed at each hop.
               </p>
+            ) : (
+              <div className="mt-4 space-y-2 rounded-xl border border-line bg-ink/40 p-4 font-mono text-sm">
+                <p className="text-faint">TX — {scen.amount} {scen.unit} ({scen.chain})</p>
+                <div className="ml-4 space-y-1 border-l-2 border-emerald-500/40 pl-3">
+                  <p><span className="text-emerald-300">→ Thief wallet T1</span> — {+(scen.amount * 0.97).toFixed(4)} {scen.unit}</p>
+                  <p><span className="text-faint">gas: {+(scen.amount * 0.005 + 0.0004).toFixed(5)} {scen.unit} → validator</span></p>
+                  {scen.unit === "USDT" && (
+                    <p><span className="text-violet-300">contract hop</span> — TRC20 transfer, memo field empty</p>
+                  )}
+                </div>
+                <p className="pt-1 text-xs text-muted">
+                  Account-based chains have no change output — the full amount lands
+                  in T1 minus gas. The trail is <em>flatter but still public</em>:
+                  every transfer emits an event log anyone can read.
+                </p>
+              </div>
             )}
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              {["Inputs = outputs + fee", "Change returns to sender", "Every hop leaves a fee"].map((t) => (
+              {(scen.utxo
+                ? ["Inputs = outputs + fee", "Change returns to sender", "Every hop leaves a fee"]
+                : ["Account model — no change output", "Every transfer emits a public event log", "Gas fee skimmed per hop"]
+              ).map((t) => (
                 <div key={t} className="rounded-lg border border-line bg-ink/30 px-3 py-2 text-xs text-body">{t}</div>
               ))}
             </div>
@@ -274,6 +335,34 @@ export default function CryptoTraceLab() {
                 <p>Timestamp: {scen.crime.includes("hack") ? "02:14 UTC" : "09:47 UTC"}</p>
                 <p>Confirmations: {140 + (scen.id.charCodeAt(6) % 40)} (final)</p>
               </div>
+            </div>
+            <div className="mt-4 rounded-xl border border-line bg-ink/40 p-4">
+              <p className="text-xs font-semibold text-body">Verify your anchor — paste the TXID from the theft report:</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  value={txidInput}
+                  onChange={(e) => { setTxidInput(e.target.value); setTxidOk(null); }}
+                  placeholder="paste TXID here…"
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 font-mono text-xs text-ink placeholder:text-faint"
+                  spellCheck={false}
+                />
+                <button
+                  onClick={() => setTxidOk(txidInput.trim().toLowerCase() === scen.theftTxid.toLowerCase())}
+                  className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-400"
+                >
+                  Verify
+                </button>
+              </div>
+              {txidOk === true && (
+                <p className="mt-2 text-xs font-semibold text-emerald-300">
+                  ✓ Anchor confirmed — this TXID resolves to {scen.hops.length} downstream outputs. Forward-tracing unlocked.
+                </p>
+              )}
+              {txidOk === false && (
+                <p className="mt-2 text-xs font-semibold text-rose-300">
+                  ✗ No match — check for a truncated or wrong-chain TXID. The theft report hash is the only valid anchor.
+                </p>
+              )}
             </div>
             <button
               onClick={() => setStep(3)}
@@ -542,19 +631,19 @@ export default function CryptoTraceLab() {
                     onClick={() => setQuizDone(true)}
                     className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-400"
                   >
-                    Submit verdict — score {quizScore}/3
+                    Submit verdict — score {quizScore}/{quizTotal}
                   </button>
                 )}
               </div>
             ) : (
               <div className="mt-5 rounded-xl border border-line bg-ink/40 p-5 text-center">
-                <p className="text-3xl font-bold text-ink">{quizScore}/3</p>
+                <p className="text-3xl font-bold text-ink">{quizScore}/{quizTotal}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {quizScore === 3
-                    ? "Clean trace — you'd make a decent blockchain analyst."
-                    : quizScore === 2
-                      ? "Solid. Re-read the evasion step."
-                      : "Watch the trail graph again — follow every output including change."}
+                  {quizScore === quizTotal
+                    ? "Clean trace — case-ready analyst work. File it."
+                    : quizScore >= quizTotal - 1
+                      ? "Solid. Re-check the decision question — SAR + freeze is usually the move."
+                      : "Re-trace: follow every output including change, and decide the compliance action, not just the graph."}
                 </p>
                 <button
                   onClick={() => reset(scenId)}
@@ -566,6 +655,43 @@ export default function CryptoTraceLab() {
             )}
           </div>
         )}
+
+        {/* ---------- analyst notebook ---------- */}
+        <div className="mt-6 rounded-xl border border-violet-500/30 bg-violet-500/5">
+          <button
+            onClick={() => setNotesOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-4 py-2.5 text-left"
+          >
+            <span className="text-xs font-bold uppercase tracking-wide text-violet-300">
+              📓 Analyst notebook — SAR fields auto-fill as you investigate
+            </span>
+            <span className="text-xs text-violet-300">{notesOpen ? "▴" : "▾"}</span>
+          </button>
+          {notesOpen && (
+            <div className="border-t border-violet-500/20 p-4">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  ["Anchor TXID", step >= 1 ? scen.theftTxid : "— trace the theft first"],
+                  ["Suspect cluster", step >= 4 ? `~${scen.clusterSize} addresses (heuristics applied)` : "— cluster after tracing"],
+                  ["Off-ramp / choke point", step >= 6 ? scen.exchange!.name : "— identify the cash-out hop"],
+                  ["Typology / evasion", step >= 8 ? (scen.evasion ? EVASION_LABEL[scen.evasion] : "Clean trail — no evasion") : "— determine at the evasion step"],
+                ].map(([k, v]) => (
+                  <div key={k} className="rounded-lg border border-line bg-ink/40 px-3 py-2">
+                    <p className="text-[9px] font-semibold uppercase tracking-wide text-faint">{k}</p>
+                    <p className={`mt-0.5 font-mono text-[11px] ${v.startsWith("—") ? "text-faint" : "text-violet-200"}`}>{v}</p>
+                  </div>
+                ))}
+              </div>
+              <textarea
+                value={notes}
+                onChange={(e) => saveNotes(e.target.value)}
+                placeholder="Log findings — suspicious hops, party links, timestamps, SAR narrative fragments… (saved per scenario)"
+                rows={3}
+                className="mt-3 w-full rounded-lg border border-line bg-ink/60 px-3 py-2 text-xs text-ink placeholder:text-faint"
+              />
+            </div>
+          )}
+        </div>
 
         {/* ---------- step nav ---------- */}
         <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
@@ -1061,6 +1187,70 @@ function BlockSciMock() {
         ))}
       </div>
       <p className="mt-2 font-mono text-[8px] text-slate-500">The academic engine under many commercial tools — parse a full chain locally, run your own heuristics.</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  MiniGraph — compact interactive trail preview for Step 1.          */
+/* ------------------------------------------------------------------ */
+
+function MiniGraph({ scen }: { scen: TraceScenario }) {
+  const [sel, setSel] = useState<number | null>(null);
+  const nodes = [
+    { label: scen.victim, sub: "victim wallet", kind: "victim" as const, amt: `${scen.amount} ${scen.unit}`, time: "T-0" },
+    { label: "Thief wallet T1", sub: "first hop", kind: "wallet" as const, amt: `${scen.amount} ${scen.unit}`, time: "T+2m" },
+    ...scen.hops.slice(0, 4).map((h, i) => ({
+      label: h.label.split("—")[0].split("→")[0].trim().slice(0, 26),
+      sub: KIND_STYLE[h.kind].label,
+      kind: h.kind,
+      amt: i === scen.hops.length - 1 ? "→ cash-out" : "…",
+      time: `T+${(i + 3) * 4}m`,
+    })),
+  ];
+  const W = Math.max(520, nodes.length * 130);
+  const selNode = sel !== null ? nodes[sel] : null;
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-ink/30 p-3">
+      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-faint">
+        Trail preview — tap a node
+      </p>
+      <svg width="100%" viewBox={`0 0 ${W} 120`} className="min-w-full">
+        {nodes.slice(0, -1).map((n, i) => {
+          const nx = nodes[i + 1];
+          const x1 = 30 + i * 130 + 24;
+          const x2 = 30 + (i + 1) * 130 - 24;
+          return (
+            <line key={i} x1={x1} y1={52} x2={x2} y2={52}
+              stroke={nx.kind === "exchange" ? "#60a5fa" : nx.kind === "mixer" || nx.kind === "chain" ? "#f87171" : "#475569"}
+              strokeWidth="1.5" strokeDasharray={nx.kind === "mixer" || nx.kind === "chain" ? "5 4" : undefined} />
+          );
+        })}
+        {nodes.map((n, i) => {
+          const color = n.kind === "victim" ? "#fb7185" : KIND_STYLE[n.kind as TraceHop["kind"]]?.c ?? "#94a3b8";
+          const x = 30 + i * 130;
+          return (
+            <g key={i} transform={`translate(${x},52)`} className="cursor-pointer" onClick={() => setSel(sel === i ? null : i)}>
+              <circle r="17" fill={color + "22"} stroke={sel === i ? "#fff" : color} strokeWidth={sel === i ? 2.5 : 1.5} />
+              <text textAnchor="middle" dy={3.5} fontSize="9" fill={color} fontFamily="monospace" fontWeight="bold">
+                {n.kind === "victim" ? "V" : `T${i}`}
+              </text>
+              <text textAnchor="middle" y={32} fontSize="8" fill="#94a3b8" fontFamily="monospace">
+                {n.label.length > 16 ? n.label.slice(0, 15) + "…" : n.label}
+              </text>
+              <text textAnchor="middle" y={43} fontSize="7" fill="#64748b" fontFamily="monospace">{n.time}</text>
+            </g>
+          );
+        })}
+      </svg>
+      {selNode && (
+        <div className="mt-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2 text-xs">
+          <p className="font-semibold text-sky-300">{selNode.label}</p>
+          <p className="mt-0.5 font-mono text-[10px] text-muted">
+            {selNode.sub} · {selNode.amt} · {selNode.time}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

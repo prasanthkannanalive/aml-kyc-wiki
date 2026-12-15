@@ -26,6 +26,8 @@ export interface TraceScenario {
   amount: number;
   unit: string;
   chain: string;
+  /** true for UTXO chains (BTC/LTC/BCH), false for account-based (ETH/USDT) */
+  utxo: boolean;
   theftTxid: string;
   /** ordered hops after the theft — last hop is usually cash-out */
   hops: TraceHop[];
@@ -183,7 +185,21 @@ function buildScenario(i: number): TraceScenario {
   );
   hopOptions.push("None — the trail stays traceable");
 
+  const decisionQ: TraceQuizQ = {
+    q: `Case closed. ${amount} ${chain.unit} moved through ${hops.length} hops${brkIdx >= 0 ? " with an evasion hop" : " on a clean trail"}. What is the correct compliance action?`,
+    options: [
+      `File SAR + send freeze request to ${exName}`,
+      "Close as internal exchange rebalancing — no customer harm",
+      "Escalate to OFAC screening only, no SAR needed",
+      "Wait for more hops before deciding — trail may still run",
+    ],
+    answer: 0,
+    explain:
+      "Stolen funds reaching a regulated VASP is textbook SAR territory — file within the regulatory window AND request the freeze in parallel. Waiting risks the withdrawal window closing; dismissing ignores the victim's report.",
+  };
+
   const quiz: TraceQuizQ[] = [
+    decisionQ,
     {
       q: split
         ? `The theft tx moves ${amount} BTC. If the spend output is ${split.payment} BTC and change is ${split.change} BTC, what is the fee?`
@@ -224,6 +240,7 @@ function buildScenario(i: number): TraceScenario {
 
   return {
     id: `trace-${String(i + 1).padStart(3, "0")}`,
+    utxo: chain.name === "Bitcoin" || chain.name === "Litecoin" || chain.name === "Bitcoin Cash",
     title: `${crime.crime} — ${chain.name} trail`,
     crime: crime.crime,
     victim: crime.victim,
