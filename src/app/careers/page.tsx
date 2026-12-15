@@ -7,6 +7,7 @@ import { courses } from "@/lib/content";
 import { listChapters } from "@/lib/chapters";
 import { careerRoles, certifications, decisionChain } from "@/lib/careers";
 import { JOB_FEED } from "@/lib/job-feed";
+import { getRegFeed } from "@/lib/reg-feed";
 import { jsonLdScript } from "@/lib/jsonld";
 import CareerReadiness from "@/components/CareerReadiness";
 import CareerLadderTabs from "@/components/CareerLadderTabs";
@@ -29,6 +30,16 @@ const JUMP_LINKS = [
   { href: "#certifications", label: "Certifications" },
   { href: "#tips", label: "Job tips" },
 ];
+
+function relDate(iso: string): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  const days = Math.floor((Date.now() - t) / 864e5);
+  if (days <= 0) return "today";
+  if (days === 1) return "1d ago";
+  if (days < 30) return `${days}d ago`;
+  return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 const QUICK_PATH = [
   {
@@ -61,6 +72,7 @@ export default async function CareersPage({
 }) {
   const sp = await searchParams;
   const user = await getSessionUser();
+  const feed = await getRegFeed();
   const progress = user ? await getProgress(user.id) : {};
   const syncMeta = user ? await getSyncMeta(user.id) : null;
   const readKeys = Object.keys(progress);
@@ -218,6 +230,43 @@ export default async function CareersPage({
           </Link>
           .
         </p>
+      </section>
+
+      {/* industry pulse — live regulatory headlines that drive hiring */}
+      <section className="mt-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Industry pulse</h2>
+            <p className="mt-1 text-sm text-muted">
+              Regulatory moves are what create compliance headcount — these are
+              the headlines employers are reacting to right now. Refreshed hourly.
+            </p>
+          </div>
+          <Link href="/regulators" className="text-xs font-semibold text-emerald-400 hover:underline">
+            Full regulatory watch →
+          </Link>
+        </div>
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {feed.slice(0, 6).map((item, i) => (
+            <a
+              key={i}
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-xl border border-line bg-surface/50 px-4 py-3 transition-colors hover:border-emerald-400/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full border border-line bg-background/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  {item.source}
+                </span>
+                <span className="font-mono text-[10px] text-faint">{relDate(item.date)}</span>
+              </div>
+              <p className="mt-2 line-clamp-2 text-[13px] font-medium leading-5 text-ink group-hover:text-emerald-300">
+                {item.title}
+              </p>
+            </a>
+          ))}
+        </div>
       </section>
 
       {/* career ladder — tabbed by level */}
