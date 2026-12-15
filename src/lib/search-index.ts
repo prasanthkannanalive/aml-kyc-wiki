@@ -124,6 +124,27 @@ items.push(
     text: "Animated step-by-step sessions that follow a transaction through the AML lifecycle — onboarding, sanctions screening, transaction monitoring, alert investigation, SAR filing and oversight. Packet-style event animation, per-step inspector fields, sequence-diagram view, and a practice exam with judgement questions and a rebuild-the-sequence exercise. Progress saved on device.",
   },
   {
+    title: "AML Training — courses & analyst practice",
+    subtitle: "Learning path · fundamentals to filings",
+    href: "/aml-training",
+    kind: "Course",
+    text: "Free AML training: money-laundering fundamentals, FATF frameworks, typologies, SAR writing and hands-on analyst labs — learn AML then practice on real scenarios.",
+  },
+  {
+    title: "KYC Training — CDD, EDD & onboarding",
+    subtitle: "Learning path · customer due diligence",
+    href: "/kyc-training",
+    kind: "Course",
+    text: "Free KYC training: customer due diligence, beneficial ownership, PEP screening, EDD and UBO unwrapping — plus scored onboarding and risk-rating labs.",
+  },
+  {
+    title: "Transaction Monitoring Training — alert triage",
+    subtitle: "Learning path · TM analyst practice",
+    href: "/transaction-monitoring-training",
+    kind: "Course",
+    text: "Free transaction-monitoring training: alert queues, typologies, case investigation, SAR escalation and TM rule tuning — with scored analyst simulations.",
+  },
+  {
     title: "Playground — 100 challenging AML scenarios + all interactive tools",
     subtitle: "Interactive · scenario judgment",
     href: "/playground",

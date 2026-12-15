@@ -42,6 +42,34 @@ export default function AboutPage() {
         </p>
       </div>
 
+      <section className="mt-14">
+        <h2 className="text-2xl font-bold tracking-tight">The people behind it</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="text-lg font-bold text-ink">Prasanth Kannan</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
+              Founder &amp; Editor-in-Chief
+            </p>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              Builds the platform and edits every course for accuracy against
+              FATF, FIU-IND, FinCEN and OFAC source material. Background in
+              fraud analytics and financial-crime operations.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="text-lg font-bold text-ink">Contributing analysts</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
+              Scenario &amp; lab review
+            </p>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              Working AML/KYC professionals review alert scenarios, lab cases
+              and exam questions for realism — dispositions, red flags and
+              language are checked against what a real queue looks like.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section id="editorial-standards" className="mt-14 scroll-mt-20">
         <h2 className="text-2xl font-bold tracking-tight">
           Editorial standards
@@ -49,9 +77,9 @@ export default function AboutPage() {
         <div className="mt-5 space-y-5 leading-8 text-muted">
           <p>
             <strong className="text-ink">Who writes this.</strong> Content is
-            produced by the AML/KYC Wiki editorial desk — practitioners and
-            researchers who work in AML, KYC, transaction monitoring and
-            financial-crime compliance, writing for analysts, compliance
+            produced by the AML/KYC Wiki editorial desk, led by founder
+            Prasanth Kannan, with scenario and lab review by working
+            AML/KYC professionals — writing for analysts, compliance
             officers and students entering the field.
           </p>
           <p>

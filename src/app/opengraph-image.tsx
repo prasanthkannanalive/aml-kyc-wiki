@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { courses, totalChapters } from "@/lib/content";
 
 export const alt = "AML/KYC Wiki — Financial Crime Operations Knowledge Base";
 export const size = { width: 1200, height: 630 };
@@ -65,7 +66,7 @@ export default function OpengraphImage() {
             lineHeight: 1.4,
           }}
         >
-          7 certification courses · 200 chapters · interactive simulations,
+          {courses.length} certification courses · {courses.reduce((s, c) => s + totalChapters(c), 0)} chapters · interactive simulations,
           field-craft labs and verifiable certificates
         </div>
         <div

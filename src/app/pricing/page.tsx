@@ -7,6 +7,7 @@ import LaunchBanner from "@/components/LaunchBanner";
 import { getSessionUser } from "@/lib/auth";
 import { getCoveragePct } from "@/lib/coverage";
 import { getSiteFlags, getUserOrdinal, getUsers } from "@/lib/db";
+import { courses, totalChapters } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Pricing — AML/KYC Wiki",
@@ -23,7 +24,7 @@ const TIERS = [
     tagline: "Everything you need to explore the knowledge base",
     cta: { label: "Start free", href: "/signup" },
     features: [
-      "All 7 certification courses & 200+ chapters",
+      `All ${courses.length} certification courses & ${courses.reduce((s, c) => s + totalChapters(c), 0)} chapters`,
       "Animated scenario cards on every chapter",
       "Module quizzes & knowledge checks",
       "Leaderboard, glossary, news & research",
