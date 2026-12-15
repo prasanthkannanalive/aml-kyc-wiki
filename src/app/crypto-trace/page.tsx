@@ -35,7 +35,7 @@ export default function CryptoTracePage() {
       </div>
       <p className="mx-auto mt-3 max-w-6xl text-[11px] leading-5 text-slate-600">
         Extends the crypto typologies in{" "}
-        <Link href="/courses/crypto-risk" className="text-emerald-400 hover:underline">
+        <Link href="/courses/virtual-asset-compliance" className="text-emerald-400 hover:underline">
           Crypto Risk &amp; VASPs
         </Link>{" "}
         and the{" "}
