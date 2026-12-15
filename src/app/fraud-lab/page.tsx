@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function FraudLabPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
+    <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="fraud-lab" />
       <div className="mx-auto mb-3 flex max-w-4xl items-center justify-between gap-3">
         <Link

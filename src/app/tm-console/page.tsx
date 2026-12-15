@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function TmConsolePage() {
   return (
-    <div className="flex h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
+    <div className="dark flex h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="tm-console" />
       {/* slim top bar */}
       <div className="mx-auto mb-3 flex max-w-[1700px] items-center justify-between gap-3">
