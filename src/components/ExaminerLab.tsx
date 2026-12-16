@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import { EXAM_SCENARIOS as EXAM_SCENARIOS_SRC } from "@/lib/examiner-data";
 
 /* ------------------------------------------------------------------ */
@@ -112,12 +112,13 @@ export default function ExaminerLab({ preview = false }: { preview?: boolean }) 
           Sit another exam
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {EXAM_SCENARIOS_SRC.length} scenarios with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={EXAM_SCENARIOS_SRC.length}
+              unit="scenarios"
+              names={EXAM_SCENARIOS_SRC.slice(1, 4).map((s) => s.title)}
+            />
+          </div>
         )}
       </div>
     );

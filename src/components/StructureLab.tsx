@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   STRUCTURE_EXERCISES as STRUCTURE_EXERCISES_SRC,
   allPersons,
@@ -160,12 +160,13 @@ export default function StructureLab({ preview = false }: { preview?: boolean })
           Run the structures again
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {STRUCTURE_EXERCISES_SRC.length} structures with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={STRUCTURE_EXERCISES_SRC.length}
+              unit="structures"
+              names={STRUCTURE_EXERCISES_SRC.slice(1, 4).map((e) => e.title)}
+            />
+          </div>
         )}
       </div>
     );

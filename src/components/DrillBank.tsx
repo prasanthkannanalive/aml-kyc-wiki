@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   DRILL_CASES as DRILL_CASES_SRC,
   DRILL_DOMAINS,
@@ -499,12 +500,13 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
         )}
 
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {DRILL_CASES_SRC.length} drills with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={DRILL_CASES_SRC.length}
+              unit="drills"
+              names={DRILL_CASES_SRC.slice(1, 4).map((d) => d.title)}
+            />
+          </div>
         )}
       </div>
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   LOOKBACK_CASES as LOOKBACK_CASES_SRC,
   LOOKBACK_OPTIONS,
@@ -112,12 +112,13 @@ export default function LookbackLab({ preview = false }: { preview?: boolean }) 
           Run the lookback again
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {LOOKBACK_CASES_SRC.length} reviews with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={LOOKBACK_CASES_SRC.length}
+              unit="reviews"
+              names={LOOKBACK_CASES_SRC.slice(1, 4).map((c) => c.customer)}
+            />
+          </div>
         )}
       </div>
     );

@@ -1376,7 +1376,10 @@ Recommended action: escalate to MLRO for STR filing within regulatory timelines.
             title={
               pro
                 ? "Hands-on items completed"
-                : "Free preview — Pro unlocks all lessons & scenarios"
+                : `Free preview — Pro unlocks all ${totalItems} lessons & scenarios — up next: ${[
+                    ...SQL_LESSONS.slice(1, 3).map((l) => l.title),
+                    ...SQL_CHALLENGES.slice(0, 2).map((c) => c.title),
+                  ].join(" · ")}`
             }
           >
             {Array.from({ length: accessibleItems }).map((_, i) => (

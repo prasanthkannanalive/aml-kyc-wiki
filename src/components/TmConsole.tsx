@@ -305,7 +305,11 @@ export default function TmConsole({ preview = false }: { preview?: boolean }) {
       {preview && (
         <div className="flex items-center justify-center gap-3 border-b border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-center text-[11px] text-emerald-200">
           <span>
-            First alert free — the full {TM_ALERTS_SRC.length}-alert queue, SAR clock and timed shifts are Pro.
+            First alert free — up next:{" "}
+            <span className="font-medium text-emerald-100">
+              {TM_ALERTS_SRC.slice(1, 4).map((a) => a.customer).join(" · ")}
+            </span>
+            . The full {TM_ALERTS_SRC.length}-alert queue, SAR clock and timed shifts are Pro.
           </span>
           <Link href="/pricing#get-pro" className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
             Unlock the queue →

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import { RFI_EXERCISES as RFI_EXERCISES_SRC, type RfiExercise } from "@/lib/rfi-lab-data";
 
 /* ------------------------------------------------------------------ */
@@ -119,12 +119,13 @@ export default function RfiLab({ preview = false }: { preview?: boolean }) {
           Draft again
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {RFI_EXERCISES_SRC.length} exercises with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={RFI_EXERCISES_SRC.length}
+              unit="exercises"
+              names={RFI_EXERCISES_SRC.slice(1, 4).map((e) => e.title)}
+            />
+          </div>
         )}
       </div>
     );

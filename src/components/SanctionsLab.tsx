@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   SANCTION_CASES as SANCTION_CASES_SRC,
   SCREEN_OPTIONS,
@@ -94,12 +94,13 @@ export default function SanctionsLab({ preview = false }: { preview?: boolean })
           Screen another queue
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {SANCTION_CASES_SRC.length} hits with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={SANCTION_CASES_SRC.length}
+              unit="hits"
+              names={SANCTION_CASES_SRC.slice(1, 4).map((c) => c.customer)}
+            />
+          </div>
         )}
       </div>
     );

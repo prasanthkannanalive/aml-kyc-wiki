@@ -111,8 +111,20 @@ export default function ScreeningLab({ preview = false }: { preview?: boolean })
     <div className="space-y-5">
       {preview && (
         <div className="flex items-center justify-center gap-3 rounded-xl border border-emerald-400/25 bg-emerald-400/5 px-4 py-2.5 text-center text-[11px] text-emerald-200">
-          <span>First item per module free — the full queues are Pro.</span>
-          <Link href="/pricing#get-pro" className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
+          <span>
+            First item per module free — up next:{" "}
+            <span className="font-medium text-emerald-100">
+              {[
+                SCREEN_MATCHES_SRC[1] && `Screen: ${SCREEN_MATCHES_SRC[1].customer}`,
+                MEDIA_ITEMS_SRC[1] && `Media: “${MEDIA_ITEMS_SRC[1].headline}”`,
+                PEP_PROFILES_SRC[1] && `PEP: ${PEP_PROFILES_SRC[1].name}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            . The full queues are Pro.
+          </span>
+          <Link href="/pricing#get-pro" className="shrink-0 font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
             Unlock the lab →
           </Link>
         </div>

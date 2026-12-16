@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import { TM_ALERTS, CORRELATION_CASES as CORRELATION_CASES_SRC } from "@/lib/tm-console";
 
 /* ------------------------------------------------------------------ */
@@ -78,12 +78,13 @@ export default function CorrelationLab({ preview = false }: { preview?: boolean 
           Run the case files again
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {CORRELATION_CASES_SRC.length} case files with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={CORRELATION_CASES_SRC.length}
+              unit="case files"
+              names={CORRELATION_CASES_SRC.slice(1, 4).map((c) => c.title)}
+            />
+          </div>
         )}
       </div>
     );

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TRACE_SCENARIOS as TRACE_SCENARIOS_SRC, type TraceScenario, type TraceHop } from "@/lib/trace-sim";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 
 /* ------------------------------------------------------------------ */
 /*  Crypto trace lab — "Follow the money" tap-through investigator.    */
@@ -199,6 +200,16 @@ export default function CryptoTraceLab({ preview = false }: { preview?: boolean 
           </button>
         </div>
       </div>
+
+      {preview && (
+        <div className="mb-5">
+          <PreviewTeaser
+            total={TRACE_SCENARIOS_SRC.length}
+            unit="cases"
+            names={TRACE_SCENARIOS_SRC.slice(1, 4).map((s) => s.title)}
+          />
+        </div>
+      )}
 
       {/* ---------- scenario summary strip ---------- */}
       <div className="mb-5 grid gap-3 sm:grid-cols-4">

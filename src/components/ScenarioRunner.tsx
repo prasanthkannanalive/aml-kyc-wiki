@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import { AnimatePresence, motion } from "motion/react";
 import { PLAYGROUND_SCENARIOS, SCENARIO_CATS, DIFF_LABEL, type PlaygroundScenario } from "@/lib/playground";
 
@@ -209,6 +210,15 @@ export default function ScenarioRunner({ initialCat = "All", preview = false }: 
                 </button>
               )}
             </div>
+            {preview && (
+              <div className="mt-4">
+                <PreviewTeaser
+                  total={PLAYGROUND_SCENARIOS.length}
+                  unit="scenarios"
+                  names={filtered.slice(1, 4).map((s) => s.title)}
+                />
+              </div>
+            )}
           </div>
 
           {/* category accuracy breakdown */}

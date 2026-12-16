@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   FRAUD_CASES as FRAUD_CASES_SRC,
   FRAUD_OPTIONS,
@@ -94,12 +94,13 @@ export default function FraudLab({ preview = false }: { preview?: boolean }) {
           Work another queue
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {FRAUD_CASES_SRC.length} alerts with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={FRAUD_CASES_SRC.length}
+              unit="alerts"
+              names={FRAUD_CASES_SRC.slice(1, 4).map((c) => c.customer)}
+            />
+          </div>
         )}
       </div>
     );

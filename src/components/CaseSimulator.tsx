@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import { AnimatePresence, motion } from "motion/react";
 import { CASE_SIMS as CASE_SIMS_SRC, type CaseSim } from "@/lib/case-sims";
 import { courses } from "@/lib/content";
@@ -188,16 +188,13 @@ export default function CaseSimulator({ initialCourse = "all", preview = false }
           </p>
         )}
         {preview && (
-          <div className="mt-5 rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-4 text-center">
-            <p className="text-sm font-semibold text-ink">
-              First case file free — {CASE_SIMS_SRC.length - 1} more inside Pro
-            </p>
-            <Link
-              href="/pricing#get-pro"
-              className="mt-3 inline-block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-            >
-              Unlock every case file with Pro →
-            </Link>
+          <div className="mt-5">
+            <PreviewTeaser
+              total={CASE_SIMS_SRC.length}
+              unit="case files"
+              names={CASE_SIMS_SRC.slice(1, 4).map((s) => s.title)}
+              cta="Unlock every case file"
+            />
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   RISK_BANDS,
   RISK_PROFILES as RISK_PROFILES_SRC,
@@ -93,12 +93,13 @@ export default function RiskRatingLab({ preview = false }: { preview?: boolean }
           Rate the book again
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {RISK_PROFILES_SRC.length} profiles with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={RISK_PROFILES_SRC.length}
+              unit="profiles"
+              names={RISK_PROFILES_SRC.slice(1, 4).map((p) => p.name)}
+            />
+          </div>
         )}
       </div>
     );

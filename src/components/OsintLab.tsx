@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   OSINT_CASES as OSINT_CASES_SRC,
   OSINT_OPTIONS,
@@ -93,12 +93,13 @@ export default function OsintLab({ preview = false }: { preview?: boolean }) {
           Triage another queue
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {OSINT_CASES_SRC.length} hits with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={OSINT_CASES_SRC.length}
+              unit="hits"
+              names={OSINT_CASES_SRC.slice(1, 4).map((c) => c.customer)}
+            />
+          </div>
         )}
       </div>
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   DISPUTE_CASES as DISPUTE_CASES_SRC,
   DISPUTE_OPTIONS,
@@ -95,12 +95,13 @@ export default function ChargebackLab({ preview = false }: { preview?: boolean }
           Work another queue
         </button>
         {preview && (
-          <Link
-            href="/pricing#get-pro"
-            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-          >
-            Unlock all {DISPUTE_CASES_SRC.length} disputes with Pro →
-          </Link>
+          <div className="mt-3">
+            <PreviewTeaser
+              total={DISPUTE_CASES_SRC.length}
+              unit="disputes"
+              names={DISPUTE_CASES_SRC.slice(1, 4).map((c) => c.merchant)}
+            />
+          </div>
         )}
       </div>
     );

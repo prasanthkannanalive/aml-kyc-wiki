@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { PreviewTeaser } from "@/components/PreviewTeaser";
 import {
   SCREENING_CASES as SCREENING_CASES_SRC,
   VERDICT_LABELS,
@@ -164,12 +164,13 @@ export default function ScreeningWorkspace({ preview = false }: { preview?: bool
                 Work another shift
               </button>
               {preview && (
-                <Link
-                  href="/pricing#get-pro"
-                  className="mt-3 block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-                >
-                  Unlock all {SCREENING_CASES_SRC.length} cases with Pro →
-                </Link>
+                <div className="mt-3">
+                  <PreviewTeaser
+                    total={SCREENING_CASES_SRC.length}
+                    unit="cases"
+                    names={SCREENING_CASES_SRC.slice(1, 4).map((c) => c.entity)}
+                  />
+                </div>
               )}
             </div>
           ) : (
