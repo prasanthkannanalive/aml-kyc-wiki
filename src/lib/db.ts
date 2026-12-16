@@ -2103,3 +2103,125 @@ export async function addChatMessage(
   await writeChat(room, list);
   return msg;
 }
+
+/* ---------------------------- forum posts --------------------------- */
+
+export interface ForumPost {
+  id: string;
+  room: string;
+  userId: string;
+  author: string;
+  title: string;
+  body: string;
+  at: string;
+}
+
+const FORUM_POST_CAP = 500;
+
+function forumPostsKey(): string {
+  return "aml:forum-posts";
+}
+
+async function readForumPosts(): Promise<ForumPost[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", forumPostsKey());
+    try {
+      return raw ? (JSON.parse(raw) as ForumPost[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<ForumPost[]>("forum-posts.json", []);
+}
+
+async function writeForumPosts(list: ForumPost[]): Promise<void> {
+  const trimmed = list.slice(-FORUM_POST_CAP);
+  if (kvEnabled()) {
+    await kvPost(["SET", forumPostsKey()], JSON.stringify(trimmed));
+  } else {
+    writeJson("forum-posts.json", trimmed);
+  }
+}
+
+export async function getForumPosts(): Promise<ForumPost[]> {
+  return (await readForumPosts()).slice(-100).reverse();
+}
+
+export async function addForumPost(
+  room: string,
+  userId: string,
+  author: string,
+  title: string,
+  body: string
+): Promise<ForumPost | null> {
+  const post: ForumPost = {
+    id: crypto.randomUUID(),
+    room,
+    userId,
+    author: author.slice(0, 60) || "Analyst",
+    title: title.slice(0, 140),
+    body: body.slice(0, 4000),
+    at: new Date().toISOString(),
+  };
+  const list = await readForumPosts();
+  list.push(post);
+  await writeForumPosts(list);
+  return post;
+}
+
+/* ------------------------- drill-bank progress ---------------------- */
+
+export interface DrillProgress {
+  bestPct: number;
+  bestStreak: number;
+  misses: Record<string, number>;
+  updatedAt: string;
+}
+
+async function readDrillProgress(userId: string): Promise<DrillProgress | null> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", `aml:drillprog:${userId}`);
+    try {
+      return raw ? (JSON.parse(raw) as DrillProgress) : null;
+    } catch {
+      return null;
+    }
+  }
+  return readJson<DrillProgress | null>(`drillprog-${userId}.json`, null);
+}
+
+async function writeDrillProgress(userId: string, p: DrillProgress): Promise<void> {
+  if (kvEnabled()) {
+    await kvPost(["SET", `aml:drillprog:${userId}`], JSON.stringify(p));
+  } else {
+    writeJson(`drillprog-${userId}.json`, p);
+  }
+}
+
+export async function getDrillProgress(userId: string): Promise<DrillProgress | null> {
+  return readDrillProgress(userId);
+}
+
+export async function saveDrillProgress(
+  userId: string,
+  patch: { bestPct?: number; bestStreak?: number; misses?: Record<string, number> }
+): Promise<DrillProgress> {
+  const cur = (await readDrillProgress(userId)) ?? {
+    bestPct: 0,
+    bestStreak: 0,
+    misses: {},
+    updatedAt: new Date().toISOString(),
+  };
+  const misses = { ...cur.misses };
+  for (const [id, n] of Object.entries(patch.misses ?? {})) {
+    misses[id] = Math.max(misses[id] ?? 0, n);
+  }
+  const next: DrillProgress = {
+    bestPct: Math.max(cur.bestPct, patch.bestPct ?? 0),
+    bestStreak: Math.max(cur.bestStreak, patch.bestStreak ?? 0),
+    misses,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeDrillProgress(userId, next);
+  return next;
+}

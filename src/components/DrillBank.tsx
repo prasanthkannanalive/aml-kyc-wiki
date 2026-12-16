@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   DRILL_CASES as DRILL_CASES_SRC,
@@ -35,6 +35,8 @@ const PREVIEW_COUNT = 12;
 const STORE_KEY = "drillbank-best-v1";
 const EMAIL_KEY = "drillbank-email-v1";
 const MISSES_KEY = "drillbank-misses-v1";
+const PREVIEW_KEY = "drillbank-preview-v1";
+const PREVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 7-day free preview
 
 function loadMisses(): Record<string, number> {
   try {
@@ -107,6 +109,62 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
     typeof window === "undefined" ? {} : loadMisses()
   );
   const [reviewOnly, setReviewOnly] = useState(false);
+  const [previewExpired, setPreviewExpired] = useState(false);
+  const [isMember, setIsMember] = useState(false);
+
+  // Timed preview: free drills expire 7 days after first visit.
+  useEffect(() => {
+    if (!preview) return;
+    try {
+      const raw = localStorage.getItem(PREVIEW_KEY);
+      const start = raw ? Number(raw) : Date.now();
+      if (!raw) localStorage.setItem(PREVIEW_KEY, String(start));
+      if (Number.isFinite(start) && Date.now() - start > PREVIEW_WINDOW_MS) {
+        setPreviewExpired(true);
+      }
+    } catch { /* storage unavailable — don't expire */ }
+  }, [preview]);
+
+  // Cross-device progress: hydrate server-side best/misses for members,
+  // and push updates whenever a set completes.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await fetch("/api/auth/me");
+        const meData = await me.json();
+        if (!meData.user || cancelled) return;
+        setIsMember(true);
+        const res = await fetch("/api/drill-progress");
+        const data = await res.json();
+        const p = data.progress;
+        if (!p || cancelled) return;
+        setBest((b) => ({
+          score: Math.max(b.score, p.bestPct ?? 0),
+          streak: Math.max(b.streak, p.bestStreak ?? 0),
+        }));
+        if (p.misses && typeof p.misses === "object") {
+          setMisses((m) => {
+            const merged = { ...m };
+            for (const [id, n] of Object.entries(p.misses as Record<string, number>)) {
+              merged[id] = Math.max(merged[id] ?? 0, n);
+            }
+            return merged;
+          });
+        }
+      } catch { /* offline / not signed in — local progress still works */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const syncProgress = (pct: number, streakN: number, missMap: Record<string, number>) => {
+    if (!isMember) return;
+    fetch("/api/drill-progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bestPct: pct, bestStreak: streakN, misses: missMap }),
+    }).catch(() => {});
+  };
 
   const drills = useMemo(
     () =>
@@ -167,6 +225,7 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
   const next = () => {
     if (safeIdx === drills.length - 1) {
       const pct = drills.length ? Math.round((score / drills.length) * 100) : 0;
+      syncProgress(pct, bestStreak, misses);
       setBest((b) => {
         const nextBest =
           pct > (b.score ?? -1) || bestStreak > (b.streak ?? 0)
@@ -286,6 +345,30 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
     setStreak(0);
     setDone(false);
   };
+
+  if (previewExpired) {
+    return (
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-6 text-center">
+        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-amber-300">
+          Free preview ended
+        </p>
+        <h3 className="mt-2 text-xl font-bold text-ink">
+          Your 7-day drill preview has expired
+        </h3>
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+          Pro unlocks all {DRILL_CASES_SRC.length} drills across ten typology
+          domains — plus every lab, course module and mock exam on the platform.
+          Your local best score is saved on this device.
+        </p>
+        <Link
+          href="/pricing#get-pro"
+          className="mt-4 inline-block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+        >
+          Go Pro →
+        </Link>
+      </div>
+    );
+  }
 
   if (!drills.length) {
     return (

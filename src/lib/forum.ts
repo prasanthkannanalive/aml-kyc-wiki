@@ -29,6 +29,19 @@ export type ForumFeedItem =
       room: string;
       roomName: string;
       msg: ChatMessage;
+    }
+  | {
+      kind: "post";
+      id: string;
+      at: string;
+      room: string;
+      roomName: string;
+      post: {
+        id: string;
+        author: string;
+        title: string;
+        body: string;
+      };
     };
 
 export interface ForumMemberLite {

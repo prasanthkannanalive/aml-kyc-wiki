@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getChatMessages, getUsers } from "@/lib/db";
+import { getChatMessages, getForumPosts, getUsers } from "@/lib/db";
 import { JOB_FEED } from "@/lib/job-feed";
 import {
   FORUM_ROOMS,
@@ -22,9 +22,10 @@ const MAX_CHAT_PER_ROOM = 10;
 const MAX_MEMBERS = 6;
 
 export default async function ForumPage() {
-  const [roomMsgs, users] = await Promise.all([
+  const [roomMsgs, users, posts] = await Promise.all([
     Promise.all(FORUM_ROOMS.map((r) => getChatMessages(r.id))),
     getUsers(),
+    getForumPosts(),
   ]);
 
   const items: ForumFeedItem[] = [];
@@ -58,6 +59,18 @@ export default async function ForumPage() {
       });
     }
   });
+
+  // Persistent forum threads
+  for (const post of posts) {
+    items.push({
+      kind: "post",
+      id: `post-${post.id}`,
+      at: post.at,
+      room: post.room,
+      roomName: forumRoomName(post.room),
+      post: { id: post.id, author: post.author, title: post.title, body: post.body },
+    });
+  }
 
   const members = [...users]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
