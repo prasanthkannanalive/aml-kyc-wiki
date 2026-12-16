@@ -34,48 +34,6 @@ const PATH = [
   { step: "4", label: "Get hired", body: "Live openings matched to the skills you just built.", href: "/careers" },
 ];
 
-const PRICING = [
-  {
-    name: "Free",
-    price: "₹0",
-    period: "forever",
-    points: [
-      "First module of every course · first case of every lab, free",
-      "Chapter checks & daily challenge",
-      "1 Alert Sandbox scenario to try",
-      "Progress tracking & leaderboard",
-    ],
-    cta: { label: "Start free", href: "/signup" },
-    highlight: false,
-  },
-  {
-    name: "Pro Analyst",
-    price: "₹999",
-    period: "/month · ₹7,999/year",
-    points: [
-      "Job Simulation & SAR Writer",
-      "All 8 Alert Sandbox scenarios",
-      "Cert Mocks & verifiable badges",
-      "SQL playground & on-chain TM lab",
-    ],
-    cta: { label: "Get Pro", href: "/pricing" },
-    highlight: true,
-  },
-  {
-    name: "Team / Fintech",
-    price: "₹4,999",
-    period: "/seat /year · min 5 seats",
-    points: [
-      "Everything in Pro, per seat",
-      "Cohort progress dashboard",
-      "Custom SOP alert scenarios",
-      "Seat management & priority support",
-    ],
-    cta: { label: "Pay for seats", href: "/pricing" },
-    highlight: false,
-  },
-];
-
 export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
@@ -426,48 +384,36 @@ export default async function Home() {
             Step 3 · Go Pro
           </p>
           <div className="mt-1 max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight">Simple pricing</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Unlock the full toolkit</h2>
             <p className="mt-2 text-sm text-muted">
-              The first module of every course is free. Pay only when you want
-              the full programmes and the scored tools that mirror real analyst
-              work.
+              The first module of every course and the first case of every lab
+              are free. Pro unlocks the scored tools that mirror real analyst
+              work — plans and pricing live on their own page.
             </p>
           </div>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {PRICING.map((tier) => (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Job simulations", "Scored analyst shifts with senior-analyst debriefs"],
+              ["SAR writer & filing labs", "Draft narratives the way examiners read them"],
+              ["Cert mocks & badges", "Timed mocks with verifiable credentials"],
+              ["Drill Bank", "200 disposition drills, Novice → Hero"],
+            ].map(([title, body]) => (
               <div
-                key={tier.name}
-                className={`flex flex-col rounded-2xl border p-6 ${
-                  tier.highlight
-                    ? "border-emerald-400/50 bg-emerald-400/5"
-                    : "border-line bg-surface/50"
-                }`}
+                key={title}
+                className="rounded-2xl border border-line bg-surface/50 p-5 transition-colors hover:border-emerald-400/40"
               >
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-ink">{tier.name}</h3>
-                <p className="mt-2 text-2xl font-bold text-ink">
-                  {tier.price}
-                  <span className="ml-1 text-xs font-normal text-muted">{tier.period}</span>
-                </p>
-                <ul className="mt-4 flex-1 space-y-2 text-sm text-muted">
-                  {tier.points.map((pt) => (
-                    <li key={pt} className="flex gap-2">
-                      <span className="text-emerald-400">✓</span>
-                      {pt}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href={tier.cta.href}
-                  className={`mt-6 block rounded-xl py-2.5 text-center text-sm font-semibold transition-colors ${
-                    tier.highlight
-                      ? "bg-emerald-400 text-zinc-950 hover:bg-emerald-300"
-                      : "border border-line text-ink hover:border-emerald-400/40"
-                  }`}
-                >
-                  {tier.cta.label}
-                </Link>
+                <h3 className="text-sm font-semibold text-ink">{title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-muted">{body}</p>
               </div>
             ))}
+          </div>
+          <div className="mt-6">
+            <Link
+              href="/pricing"
+              className="inline-block rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+            >
+              See plans &amp; pricing →
+            </Link>
           </div>
         </div>
       </section>

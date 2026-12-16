@@ -8,10 +8,12 @@ import ModeToggle from "@/components/ModeToggle";
 
 export default function MobileNav({
   groups,
+  topLinks = [],
   searchLabel,
   menuLabel,
 }: {
   groups: NavGroup[];
+  topLinks?: { href: string; label: string }[];
   searchLabel: string;
   menuLabel: string;
 }) {
@@ -53,6 +55,22 @@ export default function MobileNav({
             <ModeToggle inline />
           </div>
           <nav className="flex flex-col gap-4">
+            {topLinks.length > 0 && (
+              <div>
+                <div className="flex flex-col gap-0.5">
+                  {topLinks.map((l) => (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2"
+                    >
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             {groups.map((g) => (
               <div key={g.label}>
                 <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-faint">

@@ -72,10 +72,18 @@ export default async function Header() {
 
         <div className="flex items-center gap-1.5 sm:gap-3">
           <ModeToggle initial={mode} />
-          <NavMenu groups={navGroups} />
+          <NavMenu
+            groups={navGroups}
+            topLinks={hidden.has("/pricing") ? [] : [{ href: "/pricing", label: "Pricing" }]}
+          />
           <LanguageSwitcher lang={lang} />
           <ThemeToggle />
-          <MobileNav groups={navGroups} searchLabel={L("nav.search")} menuLabel={L("nav.menu")} />
+          <MobileNav
+            groups={navGroups}
+            topLinks={hidden.has("/pricing") ? [] : [{ href: "/pricing", label: "Pricing" }]}
+            searchLabel={L("nav.search")}
+            menuLabel={L("nav.menu")}
+          />
           <AuthNav />
           <Link
             href="/courses"

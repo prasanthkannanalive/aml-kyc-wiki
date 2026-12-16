@@ -72,7 +72,6 @@ export const NAV_GROUPS: NavGroupDef[] = [
       { href: "/research", label: "Research", i18nKey: "nav.research" },
       { href: "/glossary", label: "Glossary", i18nKey: "nav.glossary" },
       { href: "/about", label: "About", i18nKey: "nav.about" },
-      { href: "/pricing", label: "Pricing" },
       { href: "/contact", label: "Contact" },
     ],
   },

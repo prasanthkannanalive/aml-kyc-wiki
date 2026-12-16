@@ -8,11 +8,26 @@ export interface NavGroup {
   items: { href: string; label: string }[];
 }
 
-export default function NavMenu({ groups }: { groups: NavGroup[] }) {
+export default function NavMenu({
+  groups,
+  topLinks = [],
+}: {
+  groups: NavGroup[];
+  topLinks?: { href: string; label: string }[];
+}) {
   const [open, setOpen] = useState<number | null>(null);
 
   return (
     <nav className="hidden items-center gap-1 text-sm text-muted xl:flex">
+      {topLinks.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          className="rounded-lg px-3 py-1.5 transition-colors hover:text-ink"
+        >
+          {l.label}
+        </Link>
+      ))}
       {groups.map((g, gi) => (
         <div
           key={g.label}
