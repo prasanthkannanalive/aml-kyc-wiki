@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { TRACE_SCENARIOS, type TraceScenario, type TraceHop } from "@/lib/trace-sim";
+import Link from "next/link";
+import { TRACE_SCENARIOS as TRACE_SCENARIOS_SRC, type TraceScenario, type TraceHop } from "@/lib/trace-sim";
 
 /* ------------------------------------------------------------------ */
 /*  Crypto trace lab — "Follow the money" tap-through investigator.    */
@@ -45,7 +46,9 @@ const EVASION_LABEL: Record<string, string> = {
   structuring: "Structuring",
 };
 
-export default function CryptoTraceLab() {
+export default function CryptoTraceLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users can open the first case file only.
+  const TRACE_SCENARIOS = preview ? TRACE_SCENARIOS_SRC.slice(0, 1) : TRACE_SCENARIOS_SRC;
   const [scenId, setScenId] = useState(TRACE_SCENARIOS[0].id);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<TraceHop | null>(null);
@@ -158,6 +161,14 @@ export default function CryptoTraceLab() {
           </select>
           <span className="text-[11px] text-faint">
             {filtered.length} case{filtered.length === 1 ? "" : "s"} on file
+            {preview && (
+              <>
+                {" · "}
+                <Link href="/pricing#get-pro" className="text-emerald-400 hover:underline">
+                  first case free — {TRACE_SCENARIOS_SRC.length - 1} more in Pro →
+                </Link>
+              </>
+            )}
           </span>
         </div>
         <div className="mt-2 flex items-center gap-2">

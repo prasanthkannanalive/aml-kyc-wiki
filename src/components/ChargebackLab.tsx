@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  DISPUTE_CASES,
+  DISPUTE_CASES as DISPUTE_CASES_SRC,
   DISPUTE_OPTIONS,
   type DisputeVerdict,
 } from "@/lib/chargeback-lab-data";
@@ -19,7 +20,9 @@ const VERDICT_STYLE: Record<DisputeVerdict, string> = {
   evidence: "border-amber-400/50 bg-amber-400/10 text-amber-300",
 };
 
-export default function ChargebackLab() {
+export default function ChargebackLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first dispute only.
+  const DISPUTE_CASES = preview ? DISPUTE_CASES_SRC.slice(0, 1) : DISPUTE_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<DisputeVerdict | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -91,6 +94,14 @@ export default function ChargebackLab() {
         >
           Work another queue
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {DISPUTE_CASES_SRC.length} disputes with Pro →
+          </Link>
+        )}
       </div>
     );
   }

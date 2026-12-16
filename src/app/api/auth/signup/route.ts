@@ -1,13 +1,13 @@
 import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { attributeReferral, createUser, getUserByEmail, hitRateLimit, normalizeReferralCode, setPendingSignup, setProUntil, touchLogin } from "@/lib/db";
+import { attributeReferral, createUser, getUserByEmail, hitRateLimit, normalizeReferralCode, setPendingSignup, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { botCheckError, verifyTurnstile } from "@/lib/botcheck";
 
 export async function POST(req: NextRequest) {
   try {
-    // Every signup grants a 7-day Pro trial — cap account farming per IP.
+    // Cap account farming per IP — signups still unlock paid-tier rewards.
     const ip =
       req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
     const rl = await hitRateLimit(`signup:${ip}`, 5, 3600);
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
           subject: "Confirm your AML/KYC Wiki account",
           html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
             <h2 style="margin:0 0 12px">Confirm your email</h2>
-            <p>Enter this code on the signup page to activate your account and start your 7-day Pro trial — no card needed.</p>
+            <p>Enter this code on the signup page to activate your account — the first module of every course stays free, no card needed.</p>
             <p style="margin:24px 0;font-size:32px;font-weight:700;letter-spacing:8px;color:#059669">${code}</p>
             <p style="font-size:12px;color:#888">Or click to confirm instantly: <a href="${SITE}/api/auth/verify?token=${token}">${SITE}/api/auth/verify?token=${token}</a><br/>The code and link expire in 24 hours. If you didn't sign up, ignore this email — no account will be created.</p>
           </div>`,
@@ -107,17 +107,15 @@ export async function POST(req: NextRequest) {
       passwordSet: true,
     });
     await attributeReferral(user.id, ref);
-    // 7-day reverse trial — full Pro, no card; lapses to free automatically
-    await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
     await setSessionCookie(user.id);
     await touchLogin(user.id);
     // Day-1 welcome email — fire and forget; no-op until RESEND_API_KEY is set
     sendEmail({
       to: user.email,
-      subject: "Welcome to AML/KYC Wiki — your 7-day Pro trial is live",
+      subject: "Welcome to AML/KYC Wiki — your account is ready",
       html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
         <h2 style="margin:0 0 12px">Welcome${user.name ? `, ${user.name}` : ""} 👋</h2>
-        <p>Your account is ready and <strong>7 days of full Pro access</strong> just started — SAR writer, job simulation, SQL IDE and cert mocks are all unlocked, no card needed.</p>
+        <p>Your account is ready — the <strong>first module of every course is free</strong>, and progress syncs across devices. Pro tools (SAR writer, job simulation, SQL IDE, cert mocks) unlock with a subscription or the ₹599 Sprint Pass.</p>
         <p style="margin:24px 0"><a href="https://amlkyc.wiki/sandbox" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Start your first alert scenario →</a></p>
         <p style="font-size:12px;color:#888">You'll get a daily digest with one real AML case study each morning. Unsubscribe anytime via the link in any email.</p>
       </div>`,

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GoAmlLab from "@/components/GoAmlLab";
-import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -28,12 +27,7 @@ export default function GoAmlLabPage() {
       </p>
 
       <div className="mt-8">
-        <ProGate
-          tool="goAML STR Filing Lab"
-          blurb="File a mock suspicious transaction report in the goAML format — complete the STR fields, write the narrative and get scored against an FIU analyst's rubric with a model answer."
-        >
-          <GoAmlLab />
-        </ProGate>
+        <GoAmlLab />
       </div>
 
       <p className="mt-6 text-xs leading-5 text-faint">

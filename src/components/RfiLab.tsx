@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RFI_EXERCISES, type RfiExercise } from "@/lib/rfi-lab-data";
+import Link from "next/link";
+import { RFI_EXERCISES as RFI_EXERCISES_SRC, type RfiExercise } from "@/lib/rfi-lab-data";
 
 /* ------------------------------------------------------------------ */
 /* RFI / Production-Order Lab — draft information requests and LE     */
@@ -27,7 +28,9 @@ function scoreDraft(ex: RfiExercise, text: string) {
   return { covered, coverage, words, score };
 }
 
-export default function RfiLab() {
+export default function RfiLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users draft the first request only.
+  const RFI_EXERCISES = preview ? RFI_EXERCISES_SRC.slice(0, 1) : RFI_EXERCISES_SRC;
   const [idx, setIdx] = useState(0);
   const [drafts, setDrafts] = useState<string[]>(
     RFI_EXERCISES.map(() => "")
@@ -118,6 +121,14 @@ export default function RfiLab() {
         >
           Draft again
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {RFI_EXERCISES_SRC.length} exercises with Pro →
+          </Link>
+        )}
       </div>
     );
   }

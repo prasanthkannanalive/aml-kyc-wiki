@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import TmConsole from "@/components/TmConsole";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Work a multi-regime transaction-monitoring queue like a real analyst — US FinCEN BSA, UK POCA/NCA and EU goAML alerts with guided investigation playbooks, queryable ledgers, AI-graded notes and SAR drafting under the SAR clock.",
 };
 
-export default function TmConsolePage() {
+export default async function TmConsolePage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="tm-console" />
@@ -33,12 +36,17 @@ export default function TmConsolePage() {
       </div>
 
       <div className="mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col">
-        <ProGate
-          tool="US TM Console"
-          blurb="Work a realistic FinCEN BSA-regime alert queue — guided investigation playbooks, queryable ledgers and KYC profiles — then disposition structuring, velocity, sanctions, PEP and TBML alerts under the SAR clock."
-        >
-          <TmConsole />
-        </ProGate>
+        <TmConsole preview={!pro} />
+        {!pro && (
+          <div className="mt-4">
+            <ProGate
+              tool="US TM Console"
+              blurb="Work a realistic FinCEN BSA-regime alert queue — guided investigation playbooks, queryable ledgers and KYC profiles — then disposition structuring, velocity, sanctions, PEP and TBML alerts under the SAR clock."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
 
       <p className="mx-auto mt-3 max-w-[1700px] text-[11px] leading-5 text-slate-600">

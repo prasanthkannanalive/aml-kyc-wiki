@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import RfiLab from "@/components/RfiLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Draft information requests and law-enforcement responses that actually get answered — scored on coverage of the legal and operational elements that make a request sufficient.",
 };
 
-export default function RfiLabPage() {
+export default async function RfiLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="rfi-lab" />
@@ -26,12 +29,17 @@ export default function RfiLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="RFI & Production-Order Lab"
-          blurb="The investigation-writing skill nobody teaches — draft RFIs to correspondents, respond to grand-jury subpoenas, send EDD requests and answer FIU inquiries. Graded on element coverage: legal basis, specific asks, deadlines, SAR confidentiality and preservation."
-        >
-          <RfiLab />
-        </ProGate>
+        <RfiLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="RFI & Production-Order Lab"
+              blurb="The investigation-writing skill nobody teaches — draft RFIs to correspondents, respond to grand-jury subpoenas, send EDD requests and answer FIU inquiries. Graded on element coverage: legal basis, specific asks, deadlines, SAR confidentiality and preservation."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the investigation-workflow and law-enforcement modules of the{" "}

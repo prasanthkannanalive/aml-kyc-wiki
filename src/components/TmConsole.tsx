@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TM_ALERTS, SAR_CLOCK_DAYS, ALERT_FINDINGS, type TmAlert, type TmTxn } from "@/lib/tm-console";
+import Link from "next/link";
+import { TM_ALERTS as TM_ALERTS_SRC, SAR_CLOCK_DAYS, ALERT_FINDINGS, type TmAlert, type TmTxn } from "@/lib/tm-console";
 
 const LS_KEY = "tmconsole:v2";
 
@@ -90,7 +91,9 @@ const LEDGER_QUERIES: LedgerQuery[] = [
   { id: "large", label: "≥ $10k", sql: "WHERE amount >= 10000", test: (t) => t.amount >= 10000 },
 ];
 
-export default function TmConsole() {
+export default function TmConsole({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first alert in the queue only.
+  const TM_ALERTS = preview ? TM_ALERTS_SRC.slice(0, 1) : TM_ALERTS_SRC;
   const [selectedId, setSelectedId] = useState(TM_ALERTS[0].id);
   const [pane, setPane] = useState<Pane>("playbook");
   const [stepIdx, setStepIdx] = useState<Record<string, number>>({});
@@ -291,6 +294,17 @@ export default function TmConsole() {
           </button>
         </div>
       </div>
+
+      {preview && (
+        <div className="flex items-center justify-center gap-3 border-b border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-center text-[11px] text-emerald-200">
+          <span>
+            First alert free — the full {TM_ALERTS_SRC.length}-alert queue, SAR clock and timed shifts are Pro.
+          </span>
+          <Link href="/pricing#get-pro" className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
+            Unlock the queue →
+          </Link>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1">
         {/* ── left rail: alert queue ────────────── */}

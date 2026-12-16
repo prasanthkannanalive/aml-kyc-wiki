@@ -26,7 +26,7 @@ export function ProWall({
           Unlock with Pro — ₹999/mo
         </Link>
         <span className="text-xs text-faint">
-          All course reading, chapter checks and the daily challenge stay free
+          The first module of every course and the daily challenge stay free
         </span>
       </div>
     </div>
@@ -49,9 +49,8 @@ export function StarterWall({ tool }: { tool: string }) {
       </p>
       <h3 className="mt-1 text-lg font-bold text-ink">{tool} is a Pro tool</h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-        Course reading, chapter checks and the daily challenge are free — start
-        there and the Pro tools unlock their upgrade option once you have
-        passed your first module check.
+        The first module of every course and the daily challenge are free —
+        start there and Pro unlocks the full programmes and every scored tool.
       </p>
       <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link

@@ -17,7 +17,7 @@ import {
   isModuleGateLocked,
   moduleQuizPassed,
 } from "@/lib/chapter-quizzes";
-import ProGate from "@/components/ProGate";
+import ProGate, { chapterNeedsPro, isProPlan } from "@/components/ProGate";
 import PracticeExplorer from "@/components/PracticeExplorer";
 import { practiceLinksFor } from "@/lib/practice-links";
 import { sessionForHref, stageForDomain } from "@/lib/lifecycle";
@@ -70,6 +70,7 @@ export default async function CoursePage({
   const practiceLinks = practiceLinksFor(course.slug);
   const readable = new Set(chList.map((c) => c.num));
   const user = await getSessionUser();
+  const isPro = isProPlan(user?.plan);
   const progress = user ? await getProgress(user.id) : null;
   const myStats = progress ? courseReadStats(progress, course.slug) : null;
   // Chapters gated behind an unpassed chapter quiz (signed-in readers only)
@@ -116,9 +117,10 @@ export default async function CoursePage({
       hasQuiz: !!quiz && quiz.length > 0,
       quizPassed: moduleQuizPassed(progress, course.slug, m.num),
       locked:
-        !!progress &&
-        nums.length > 0 &&
-        isModuleGateLocked(progress, course.slug, m.num, nums[0]),
+        (!isPro && chapterNeedsPro(m.num)) ||
+        (!!progress &&
+          nums.length > 0 &&
+          isModuleGateLocked(progress, course.slug, m.num, nums[0])),
     };
   });
 
@@ -390,6 +392,8 @@ export default async function CoursePage({
                   title: ch.title,
                   href: `/courses/${course.slug}/chapters/${ch.num}`,
                 }));
+                // Modules past the free preview (module 1) are Pro-only
+                const modulePaid = !isPro && chapterNeedsPro(m.num);
                 return (
                 <div
                   key={m.num}
@@ -407,7 +411,20 @@ export default async function CoursePage({
                   <ul className="mt-4 divide-y divide-line/60 rounded-lg border border-line/60">
                     {m.chapters.map((ch) => (
                       <li key={ch.num}>
-                        {readable.has(ch.num) && lockedChapters.has(ch.num) ? (
+                        {modulePaid ? (
+                          <div
+                            className="flex items-center gap-4 px-5 py-3"
+                            title="Part of the paid programme — unlock with Pro"
+                          >
+                            <span className="w-10 shrink-0 font-mono text-sm text-faint">
+                              {ch.num}
+                            </span>
+                            <span className="text-sm text-muted">{ch.title}</span>
+                            <span className="ml-auto rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                              🔒 Pro
+                            </span>
+                          </div>
+                        ) : readable.has(ch.num) && lockedChapters.has(ch.num) ? (
                           <div
                             className="flex items-center gap-4 px-5 py-3"
                             title="Clear the previous chapter's knowledge check to unlock"
@@ -442,7 +459,18 @@ export default async function CoursePage({
                     ))}
                   </ul>
                   {quizQuestions && quizQuestions.length > 0 &&
-                    (moduleDone ? (
+                    (modulePaid ? (
+                    <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-emerald-400/25 bg-emerald-400/5 px-4 py-3 text-xs text-muted">
+                      <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                        🔒 Pro
+                      </span>
+                      Module {m.num} check unlocks with Pro — along with every
+                      chapter in this module.{" "}
+                      <Link href="/pricing#get-pro" className="font-medium text-emerald-400 hover:underline">
+                        See plans →
+                      </Link>
+                    </div>
+                    ) : moduleDone ? (
                     <details className="mt-4 rounded-lg border border-emerald-400/30">
                       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200 [&::-webkit-details-marker]:hidden">
                         <span>{mPassed ? "✅" : "📝"}</span>

@@ -432,8 +432,9 @@ export default function AuthForm({
           <p className="font-semibold">Check your email 📬</p>
           <p className="mt-1 text-xs leading-5 opacity-90">
             We sent a 6-digit confirmation code to <span className="font-mono">{email}</span>.
-            Enter it below to activate your account and start your 7-day Pro
-            trial. Can&apos;t find it? Check spam — the code expires in 24 hours.
+            Enter it below to activate your account. The first module of every
+            course and the first case of every lab are free — no card needed.
+            Can&apos;t find it? Check spam — the code expires in 24 hours.
           </p>
           <div className="mt-3 flex gap-2">
             <input

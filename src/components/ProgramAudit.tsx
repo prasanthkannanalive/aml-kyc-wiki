@@ -45,7 +45,7 @@ const REMEDIATION: Record<string, { label: string; href: string; note: string }[
   ],
   "Training & Culture": [
     { label: "Certification mocks", href: "/cert-mocks", note: "IIBF/NISM/CAMS exam-format practice" },
-    { label: "Free courses", href: "/courses", note: "Every chapter free — build the team baseline" },
+    { label: "Free courses", href: "/courses", note: "First module of every course free — build the team baseline" },
   ],
   "Recordkeeping": [
     { label: "Lookback lab", href: "/lookback", note: "Documentation gaps are what examiners cite" },

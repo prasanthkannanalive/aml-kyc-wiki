@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PIPELINE_EXERCISES } from "@/lib/pipeline-lab-data";
+import Link from "next/link";
+import { PIPELINE_EXERCISES as PIPELINE_EXERCISES_SRC } from "@/lib/pipeline-lab-data";
 
 /* ------------------------------------------------------------------ */
 /* Pipeline Spot-the-Bug Lab — fincrime-tech review exercise: read    */
@@ -11,7 +12,9 @@ import { PIPELINE_EXERCISES } from "@/lib/pipeline-lab-data";
 /* production bug.                                                    */
 /* ------------------------------------------------------------------ */
 
-export default function PipelineLab() {
+export default function PipelineLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users review the first artifact only.
+  const PIPELINE_EXERCISES = preview ? PIPELINE_EXERCISES_SRC.slice(0, 1) : PIPELINE_EXERCISES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -114,6 +117,14 @@ export default function PipelineLab() {
         >
           Review another artifact
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {PIPELINE_EXERCISES_SRC.length} exercises with Pro →
+          </Link>
+        )}
       </div>
     );
   }

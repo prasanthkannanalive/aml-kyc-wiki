@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  SCREENING_CASES,
+  SCREENING_CASES as SCREENING_CASES_SRC,
   VERDICT_LABELS,
   type ScreeningCase,
   type Verdict,
@@ -21,7 +22,9 @@ const VERDICT_ORDER: Verdict[] = ["true-match", "false-positive", "needs-verific
 
 type Status = "pending" | Verdict;
 
-export default function ScreeningWorkspace() {
+export default function ScreeningWorkspace({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first case only.
+  const SCREENING_CASES = preview ? SCREENING_CASES_SRC.slice(0, 1) : SCREENING_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [decisions, setDecisions] = useState<Record<string, Verdict>>({});
   const [done, setDone] = useState(false);
@@ -158,6 +161,14 @@ export default function ScreeningWorkspace() {
               >
                 Work another shift
               </button>
+              {preview && (
+                <Link
+                  href="/pricing#get-pro"
+                  className="mt-3 block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+                >
+                  Unlock all {SCREENING_CASES_SRC.length} cases with Pro →
+                </Link>
+              )}
             </div>
           ) : (
             <>

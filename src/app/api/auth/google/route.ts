@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { attributeReferral, createUser, getUserByEmail, setProUntil, touchLogin } from "@/lib/db";
+import { attributeReferral, createUser, getUserByEmail, touchLogin } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 
 // Google Identity Services ID-token sign-in.
@@ -54,8 +54,6 @@ export async function POST(req: NextRequest) {
         salt,
         hash,
       });
-      // 7-day reverse trial — full Pro, no card; lapses to free automatically
-      await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
       await attributeReferral(user.id, req.cookies.get("aml_ref")?.value);
     }
     await setSessionCookie(user.id);

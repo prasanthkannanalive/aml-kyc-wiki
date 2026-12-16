@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import RiskRatingLab from "@/components/RiskRatingLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Practice the risk-based approach: read customer profiles — PEPs, high-risk jurisdictions, cash-intensive businesses, VASPs, vulnerable customers — and assign the correct inherent-risk band and control tier.",
 };
 
-export default function RiskLabPage() {
+export default async function RiskLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="risk-rating-lab" />
@@ -26,12 +29,17 @@ export default function RiskLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Customer Risk Rating Lab"
-          blurb="The calibration drill examiners use on your risk methodology — band customer profiles Low/Medium/High and learn which driver set the rating and which control (SDD/CDD/EDD) is proportionate. Over-rating burns EDD capacity; under-rating is a finding."
-        >
-          <RiskRatingLab />
-        </ProGate>
+        <RiskRatingLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Customer Risk Rating Lab"
+              blurb="The calibration drill examiners use on your risk methodology — band customer profiles Low/Medium/High and learn which driver set the rating and which control (SDD/CDD/EDD) is proportionate. Over-rating burns EDD capacity; under-rating is a finding."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the risk-based-approach modules in the{" "}

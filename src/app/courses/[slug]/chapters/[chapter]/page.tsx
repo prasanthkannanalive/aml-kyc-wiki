@@ -24,6 +24,8 @@ import {
   moduleQuizPassed,
   quizPassed,
 } from "@/lib/chapter-quizzes";
+import { chapterNeedsPro, isProPlan } from "@/components/ProGate";
+import { ProWall } from "@/components/ProWall";
 import ReaderMode from "@/components/ReaderMode";
 import ReaderBar from "@/components/ReaderBar";
 import ChapterNavBar from "@/components/ChapterNavBar";
@@ -105,6 +107,9 @@ export default async function ChapterPage({
     meta.num
   );
   const locked = chapterLocked || moduleLocked;
+  // Paywall: modules past the free preview (module 1) require Pro —
+  // guests and free members alike. Quiz-lock still applies underneath.
+  const payLocked = !isProPlan(user?.plan) && chapterNeedsPro(meta.moduleNum);
   const quizLocksNext =
     CHAPTER_QUIZ_GATE && !!quiz && !!next;
 
@@ -237,8 +242,8 @@ export default async function ChapterPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
       />
-      {!locked && <ViewTracker type="chapter" id={`${slug}/${chapter}`} />}
-      {!locked && !user && <GuestChapterTracker id={`${slug}/${chapter}`} />}
+      {!locked && !payLocked && <ViewTracker type="chapter" id={`${slug}/${chapter}`} />}
+      {!locked && !payLocked && !user && <GuestChapterTracker id={`${slug}/${chapter}`} />}
       <nav className="text-sm text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>
         <span className="mx-2">/</span>
@@ -297,7 +302,28 @@ export default async function ChapterPage({
           </div>
         )}
 
-        {locked ? (
+        {payLocked ? (
+          <div className="mt-10">
+            <ProWall
+              tool={`Chapter ${meta.num} — ${meta.title}`}
+              blurb={`This chapter is part of Module ${meta.moduleNum}${meta.moduleTitle ? ` (${meta.moduleTitle})` : ""}. The first module of every course is free — unlock the full ${course.code} programme plus every lab, simulation and tool with Pro.`}
+            />
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm">
+              <Link
+                href="/pricing#get-pro"
+                className="rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+              >
+                Unlock with Pro — ₹999/mo
+              </Link>
+              <Link
+                href={`/courses/${slug}`}
+                className="text-sm font-medium text-muted transition-colors hover:text-ink"
+              >
+                or keep reading the free module →
+              </Link>
+            </div>
+          </div>
+        ) : locked ? (
           <div className="mt-10 rounded-xl border border-amber-400/30 bg-amber-400/5 p-6 text-center">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-400">
               Chapter locked
@@ -374,7 +400,7 @@ export default async function ChapterPage({
 
         <ReadingModes />
 
-        {quiz ? (
+        {!payLocked && (quiz ? (
           <ChapterQuiz
             slug={slug}
             num={meta.num}
@@ -401,7 +427,7 @@ export default async function ChapterPage({
               Take the module check →
             </Link>
           </div>
-        )}
+        ))}
           </>
         )}
 

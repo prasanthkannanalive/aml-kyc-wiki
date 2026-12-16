@@ -3,7 +3,8 @@ import Link from "next/link";
 import ScenarioRunner from "@/components/ScenarioRunner";
 import CaseSimulator from "@/components/CaseSimulator";
 import ScreeningWorkspace from "@/components/ScreeningWorkspace";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import { PLAYGROUND_SCENARIOS, SCENARIO_CATS } from "@/lib/playground";
 import { CASE_SIMS } from "@/lib/case-sims";
 import PracticeExplorer from "@/components/PracticeExplorer";
@@ -23,6 +24,8 @@ export default async function PlaygroundPage({
   searchParams: Promise<{ sim?: string; cat?: string }>;
 }) {
   const { sim, cat } = await searchParams;
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   const initialCourse = CASE_SIMS.some((c) => c.course === sim) ? (sim as string) : "all";
   const activeCat = SCENARIO_CATS.includes(cat as (typeof SCENARIO_CATS)[number])
     ? (cat as string)
@@ -80,12 +83,17 @@ export default async function PlaygroundPage({
           ))}
         </div>
         <div className="mt-5 rounded-2xl border border-line bg-surface/40 p-5 sm:p-6">
-          <ProGate
-            tool="Hard scenario bank"
-            blurb="Timed judgment calls across every AML typology — structuring, TBML, sanctions evasion, mule networks — scored with analyst-grade reasoning."
-          >
-            <ScenarioRunner key={activeCat} initialCat={activeCat} />
-          </ProGate>
+          <ScenarioRunner key={activeCat} initialCat={activeCat} preview={!pro} />
+          {!pro && (
+            <div className="mt-5">
+              <ProGate
+                tool="Hard scenario bank"
+                blurb="Timed judgment calls across every AML typology — structuring, TBML, sanctions evasion, mule networks — scored with analyst-grade reasoning."
+              >
+                <></>
+              </ProGate>
+            </div>
+          )}
         </div>
       </section>
 
@@ -101,12 +109,17 @@ export default async function PlaygroundPage({
           Each case file maps to a stage of the transaction lifecycle — onboarding → screening → monitoring → investigation → filing → oversight.
         </p>
         <div className="mt-5">
-          <ProGate
-            tool="Case file simulator"
-            blurb="Work a case the way a real analyst does — evidence lands step by step, you follow the money trail, make the call at each decision point, then see the filing and rationale."
-          >
-            <CaseSimulator initialCourse={initialCourse} />
-          </ProGate>
+          <CaseSimulator initialCourse={initialCourse} preview={!pro} />
+          {!pro && (
+            <div className="mt-5">
+              <ProGate
+                tool="Case file simulator"
+                blurb="Work a case the way a real analyst does — evidence lands step by step, you follow the money trail, make the call at each decision point, then see the filing and rationale."
+              >
+                <></>
+              </ProGate>
+            </div>
+          )}
         </div>
       </section>
 
@@ -120,12 +133,17 @@ export default async function PlaygroundPage({
           the end of the shift.
         </p>
         <div className="mt-5">
-          <ProGate
-            tool="Screening workspace"
-            blurb="Disposition screening hits like an analyst desk — sanctions true/false match, PEP classification, adverse media and EDD calls, scored with rationales."
-          >
-            <ScreeningWorkspace />
-          </ProGate>
+          <ScreeningWorkspace preview={!pro} />
+          {!pro && (
+            <div className="mt-5">
+              <ProGate
+                tool="Screening workspace"
+                blurb="Disposition screening hits like an analyst desk — sanctions true/false match, PEP classification, adverse media and EDD calls, scored with rationales."
+              >
+                <></>
+              </ProGate>
+            </div>
+          )}
         </div>
       </section>
 

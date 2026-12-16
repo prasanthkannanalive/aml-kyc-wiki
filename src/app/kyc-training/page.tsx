@@ -25,8 +25,9 @@ export default function KycTrainingPage() {
               ownership, and how to disposition a sanctions or PEP hit.
             </p>
             <p>
-              Reading is free. The onboarding labs — structure unwrapping, risk
-              rating, sanctions dispositions — are open on your 7-day Pro trial.
+              The first module of every course and the first case of every lab
+              are free — structure unwrapping, risk rating, sanctions
+              dispositions and more unlock with Pro.
             </p>
           </>
         }

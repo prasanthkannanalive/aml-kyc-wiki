@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 const PATH = [
-  { step: "1", label: "Learn", body: "Read every chapter free — practitioner-built courses.", href: "#learn" },
+  { step: "1", label: "Learn", body: "Read the first module of every course free — practitioner-built.", href: "#learn" },
   { step: "2", label: "Practice", body: "Disposition real alerts, write SARs, run simulations.", href: "#practice" },
   { step: "3", label: "Go Pro", body: "Unlock scored tools, mocks and verifiable badges.", href: "#pro" },
   { step: "4", label: "Get hired", body: "Live openings matched to the skills you just built.", href: "/careers" },
@@ -40,7 +40,7 @@ const PRICING = [
     price: "₹0",
     period: "forever",
     points: [
-      "Every course · every chapter free to read",
+      "First module of every course · first case of every lab, free",
       "Chapter checks & daily challenge",
       "1 Alert Sandbox scenario to try",
       "Progress tracking & leaderboard",
@@ -272,8 +272,8 @@ export default async function Home() {
           <HeroPath />
 
           <p className="mt-5 text-xs text-faint">
-            Aligned with FATF, FIU-IND, FinCEN & Wolfsberg · every course free to
-            read — Pro unlocks the scored tools
+            Aligned with FATF, FIU-IND, FinCEN & Wolfsberg · first module of
+            every course free — Pro unlocks the full programmes and scored tools
           </p>
           <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-4">
             {[
@@ -327,7 +327,7 @@ export default async function Home() {
               {
                 n: "1",
                 title: "Read free",
-                body: "Every chapter of every course is free to read — no card needed, and guests can browse everything without an account.",
+                body: "The first module of every course is free to read — no card needed, and guests can browse it without an account. Pro unlocks the full programmes.",
                 href: "/courses",
                 cta: "Browse courses",
                 icon: (
@@ -428,8 +428,9 @@ export default async function Home() {
           <div className="mt-1 max-w-2xl">
             <h2 className="text-2xl font-bold tracking-tight">Simple pricing</h2>
             <p className="mt-2 text-sm text-muted">
-              Read everything free. Pay only when you want the scored tools that
-              mirror real analyst work.
+              The first module of every course is free. Pay only when you want
+              the full programmes and the scored tools that mirror real analyst
+              work.
             </p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -553,7 +554,7 @@ export default async function Home() {
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               { stat: `${courses.length}`, label: "certification-aligned courses" },
-              { stat: `${courses.reduce((s, c) => s + totalChapters(c), 0)}`, label: "free chapters with checks" },
+              { stat: `${courses.reduce((s, c) => s + totalChapters(c), 0)}`, label: "chapters with scored checks" },
               { stat: "Live", label: "openings refreshed from real postings" },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-line/70 bg-surface/40 p-4">
@@ -598,7 +599,7 @@ export default async function Home() {
           <div>
             <h2 className="text-xl font-bold tracking-tight">Ready when you are.</h2>
             <p className="mt-1 text-sm text-muted">
-              {courses.reduce((s, c) => s + c.pages, 0)} pages free to read — ₹0 to start.
+              {courses.reduce((s, c) => s + c.pages, 0)} pages of practitioner curriculum — first module of every course free, ₹0 to start.
             </p>
           </div>
           <div className="flex shrink-0 gap-3">

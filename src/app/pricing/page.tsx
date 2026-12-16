@@ -104,8 +104,8 @@ const TIERS = [
 
 const FAQ = [
   {
-    q: "Is there a free trial?",
-    a: "Yes — every new account automatically starts with 7 days of full Pro access, no card required. You get the SAR writer, job simulation, SQL IDE and cert mocks immediately; after day 7 it drops to the free tier unless you subscribe. You can also grab the ₹599 Sprint Pass for a fixed 30-day window instead.",
+    q: "What do I get for free?",
+    a: "The first module of every course and the first case of every lab are free forever — no card required. Pro unlocks the full programmes plus every lab, simulation and tool. You can also grab the ₹599 Sprint Pass for a fixed 30-day window instead.",
   },
   {
     q: "Do you provide GST invoices?",

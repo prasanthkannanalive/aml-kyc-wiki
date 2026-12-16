@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PipelineLab from "@/components/PipelineLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Review AML data pipelines, SQL, cloud configs and AI components — tick the real defects among plausible nitpicks. Precision/recall scoring like a staff-engineer review.",
 };
 
-export default function PipelineLabPage() {
+export default async function PipelineLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="pipeline-lab" />
@@ -26,12 +29,17 @@ export default function PipelineLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Pipeline Spot-the-Bug Lab"
-          blurb="The financial-crime-technology skill — read AML pipeline artifacts and separate real defects (PII in logs, silent NaN coercion, unvalidated models) from plausible nitpicks. Scored on precision and recall, because false positives burn reviewer credibility."
-        >
-          <PipelineLab />
-        </ProGate>
+        <PipelineLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Pipeline Spot-the-Bug Lab"
+              blurb="The financial-crime-technology skill — read AML pipeline artifacts and separate real defects (PII in logs, silent NaN coercion, unvalidated models) from plausible nitpicks. Scored on precision and recall, because false positives burn reviewer credibility."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the engineering modules of the{" "}

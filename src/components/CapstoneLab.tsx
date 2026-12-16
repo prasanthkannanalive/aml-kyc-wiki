@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CAPSTONE_EXAM,
   CAPSTONE_KYC,
@@ -24,7 +25,7 @@ const BAND_STYLE: Record<RiskBand, string> = {
   high: "border-rose-400/40 bg-rose-400/10 text-rose-300",
 };
 
-export default function CapstoneLab() {
+export default function CapstoneLab({ preview = false }: { preview?: boolean }) {
   const [stage, setStage] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -180,6 +181,30 @@ export default function CapstoneLab() {
         >
           Open a new case file
         </button>
+      </div>
+    );
+  }
+
+  if (preview && stage > 0) {
+    return (
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-6">
+        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-amber-300">
+          Pro feature
+        </p>
+        <h3 className="mt-2 text-lg font-bold text-ink">
+          Stage {stage + 1} of 4 is part of Pro
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          You completed the KYC/CDD review stage — stages 2–4 (alert triage,
+          SAR narrative and examiner Q&A) need a Pro plan. One case, four
+          compounding skills.
+        </p>
+        <Link
+          href="/pricing"
+          className="mt-4 inline-block rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
+        >
+          Unlock the full case file
+        </Link>
       </div>
     );
   }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { TM_ALERTS, CORRELATION_CASES } from "@/lib/tm-console";
+import Link from "next/link";
+import { TM_ALERTS, CORRELATION_CASES as CORRELATION_CASES_SRC } from "@/lib/tm-console";
 
 /* ------------------------------------------------------------------ */
 /* Correlation Lab — the senior-analyst exercise: which alerts in the  */
@@ -9,7 +10,9 @@ import { TM_ALERTS, CORRELATION_CASES } from "@/lib/tm-console";
 /* with typology-adjacent decoys. Scored on exact set match per case.   */
 /* ------------------------------------------------------------------ */
 
-export default function CorrelationLab() {
+export default function CorrelationLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first case file only.
+  const CORRELATION_CASES = preview ? CORRELATION_CASES_SRC.slice(0, 1) : CORRELATION_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -75,6 +78,14 @@ export default function CorrelationLab() {
         >
           Run the case files again
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {CORRELATION_CASES_SRC.length} case files with Pro →
+          </Link>
+        )}
       </div>
     );
   }

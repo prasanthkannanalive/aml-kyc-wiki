@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   RISK_BANDS,
-  RISK_PROFILES,
+  RISK_PROFILES as RISK_PROFILES_SRC,
   type RiskBand,
 } from "@/lib/risk-lab-data";
 
@@ -19,7 +20,9 @@ const BAND_STYLE: Record<RiskBand, string> = {
   high: "border-rose-400/40 bg-rose-400/10 text-rose-300",
 };
 
-export default function RiskRatingLab() {
+export default function RiskRatingLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users band the first profile only.
+  const RISK_PROFILES = preview ? RISK_PROFILES_SRC.slice(0, 1) : RISK_PROFILES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<RiskBand | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -89,6 +92,14 @@ export default function RiskRatingLab() {
         >
           Rate the book again
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {RISK_PROFILES_SRC.length} profiles with Pro →
+          </Link>
+        )}
       </div>
     );
   }

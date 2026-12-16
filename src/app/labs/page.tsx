@@ -3,7 +3,6 @@ import DataLab from "@/components/DataLab";
 import StructuringSpotter from "@/components/StructuringSpotter";
 import SmurfHunter from "@/components/SmurfHunter";
 import SarSprint from "@/components/SarSprint";
-import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -57,12 +56,7 @@ export default function LabsPage() {
         — the statement data behind two of the TM Console alerts.
       </p>
       <div className="mt-8">
-        <ProGate
-          tool="Transaction Data Lab"
-          blurb="Tune detection rules against a synthetic ledger with planted typologies — structuring bursts, velocity spikes, layering — and watch exactly which transactions fire. The alert-tuning loop analysts run on real TMS data."
-        >
-          <DataLab />
-        </ProGate>
+        <DataLab />
       </div>
 
       {/* Free interactive widgets — no sign-in needed */}

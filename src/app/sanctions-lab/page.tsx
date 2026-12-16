@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SanctionsLab from "@/components/SanctionsLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Disposition fuzzy sanctions-list hits like a screening analyst — true match, false positive or needs-verification. Namesakes, aliases, transliteration traps and the strict-liability stakes of a missed designation.",
 };
 
-export default function SanctionsLabPage() {
+export default async function SanctionsLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="sanctions-lab" />
@@ -26,12 +29,17 @@ export default function SanctionsLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Sanctions Screening Lab"
-          blurb="Sanctions screening generates mostly fuzzy hits — your job is deciding which are real. Call each hit a true match, false positive or needs-verification. Miss a designation and it's a strict-liability breach; clear one carelessly and it's an audit finding."
-        >
-          <SanctionsLab />
-        </ProGate>
+        <SanctionsLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Sanctions Screening Lab"
+              blurb="Sanctions screening generates mostly fuzzy hits — your job is deciding which are real. Call each hit a true match, false positive or needs-verification. Miss a designation and it's a strict-liability breach; clear one carelessly and it's an audit finding."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the sanctions-screening and list-matching modules of the{" "}

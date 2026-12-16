@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  LOOKBACK_CASES,
+  LOOKBACK_CASES as LOOKBACK_CASES_SRC,
   LOOKBACK_OPTIONS,
   type LookbackVerdict,
 } from "@/lib/lookback-data";
@@ -21,7 +22,9 @@ const VERDICT_STYLE: Record<LookbackVerdict, string> = {
   poor_docs: "border-violet-400/50 bg-violet-400/10 text-violet-300",
 };
 
-export default function LookbackLab() {
+export default function LookbackLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users review the first closed alert only.
+  const LOOKBACK_CASES = preview ? LOOKBACK_CASES_SRC.slice(0, 1) : LOOKBACK_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<LookbackVerdict | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -108,6 +111,14 @@ export default function LookbackLab() {
         >
           Run the lookback again
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {LOOKBACK_CASES_SRC.length} reviews with Pro →
+          </Link>
+        )}
       </div>
     );
   }

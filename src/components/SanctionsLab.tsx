@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  SANCTION_CASES,
+  SANCTION_CASES as SANCTION_CASES_SRC,
   SCREEN_OPTIONS,
   type ScreenVerdict,
 } from "@/lib/sanctions-lab-data";
@@ -20,7 +21,9 @@ const VERDICT_STYLE: Record<ScreenVerdict, string> = {
   verify: "border-amber-400/50 bg-amber-400/10 text-amber-300",
 };
 
-export default function SanctionsLab() {
+export default function SanctionsLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users disposition the first hit only.
+  const SANCTION_CASES = preview ? SANCTION_CASES_SRC.slice(0, 1) : SANCTION_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<ScreenVerdict | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -90,6 +93,14 @@ export default function SanctionsLab() {
         >
           Screen another queue
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {SANCTION_CASES_SRC.length} hits with Pro →
+          </Link>
+        )}
       </div>
     );
   }

@@ -26,8 +26,8 @@ export default function AmlTrainingPage() {
               tracing.
             </p>
             <p>
-              All course reading is free forever. Labs and simulations are open
-              during your 7-day Pro trial.
+              The first module of every course and the first case of every lab
+              are free forever. The rest unlocks with Pro.
             </p>
           </>
         }
@@ -36,7 +36,7 @@ export default function AmlTrainingPage() {
             heading: "Learn the fundamentals",
             body: "Start with the foundations course, then go deep on the typologies investigators actually file on.",
             links: [
-              { href: "/courses", label: "All AML/KYC courses", note: "11 certification-aligned courses, every chapter free" },
+              { href: "/courses", label: "All AML/KYC courses", note: "11 certification-aligned courses, first module of each free" },
               { href: "/courses/counter-terrorist-financing/chapters/1.1", label: "Why TF is not money laundering", note: "CTF course — the distinctions that trip up new analysts" },
               { href: "/typologies", label: "Typologies library", note: "Structuring, TBML, mule accounts, layering — searchable" },
               { href: "/glossary", label: "AML glossary", note: "Every term from adverse media to UBO, defined plainly" },
@@ -65,7 +65,7 @@ export default function AmlTrainingPage() {
         faqs={[
           {
             q: "Is AML training here really free?",
-            a: "Every course chapter, quiz and the daily challenge are free forever — no card required. Pro labs (job simulation, full sandbox, SAR writer, cert mocks) unlock with a 7-day free trial, then ₹999/month or ₹7,999/year.",
+            a: "The first module of every course and the first case of every lab are free forever — no card required. Pro unlocks the full programmes plus every lab, simulation and tool for ₹999/month or ₹7,999/year.",
           },
           {
             q: "Who is this AML training for?",

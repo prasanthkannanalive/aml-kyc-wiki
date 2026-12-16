@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { CASE_SIMS, type CaseSim } from "@/lib/case-sims";
+import { CASE_SIMS as CASE_SIMS_SRC, type CaseSim } from "@/lib/case-sims";
 import { courses } from "@/lib/content";
 import { LIFECYCLE_STAGES, stageById, stageForDomain } from "@/lib/lifecycle";
 
@@ -15,7 +16,9 @@ const KIND_STYLE: Record<string, { label: string; cls: string }> = {
 
 const DIFF_DOTS = ["", "●", "●●", "●●●", "●●●●", "●●●●●"];
 
-export default function CaseSimulator({ initialCourse = "all" }: { initialCourse?: string }) {
+export default function CaseSimulator({ initialCourse = "all", preview = false }: { initialCourse?: string; preview?: boolean }) {
+  // Free preview: non-Pro users can open the first case file only.
+  const CASE_SIMS = preview ? CASE_SIMS_SRC.slice(0, 1) : CASE_SIMS_SRC;
   const [active, setActive] = useState<CaseSim | null>(null);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -183,6 +186,19 @@ export default function CaseSimulator({ initialCourse = "all" }: { initialCourse
           <p className="mt-4 text-xs text-muted">
             {finished.length}/{CASE_SIMS.length} case files worked · {mistakes === 0 ? "" : ""}
           </p>
+        )}
+        {preview && (
+          <div className="mt-5 rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-4 text-center">
+            <p className="text-sm font-semibold text-ink">
+              First case file free — {CASE_SIMS_SRC.length - 1} more inside Pro
+            </p>
+            <Link
+              href="/pricing#get-pro"
+              className="mt-3 inline-block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+            >
+              Unlock every case file with Pro →
+            </Link>
+          </div>
         )}
       </div>
     );

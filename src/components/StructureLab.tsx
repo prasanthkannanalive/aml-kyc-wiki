@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  STRUCTURE_EXERCISES,
+  STRUCTURE_EXERCISES as STRUCTURE_EXERCISES_SRC,
   allPersons,
   type StructNode,
 } from "@/lib/structure-lab-data";
@@ -62,7 +63,9 @@ function pctOptions(answer: number): number[] {
   return [...set].sort((a, b) => a - b).slice(0, 5);
 }
 
-export default function StructureLab() {
+export default function StructureLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users unwrap the first structure only.
+  const STRUCTURE_EXERCISES = preview ? STRUCTURE_EXERCISES_SRC.slice(0, 1) : STRUCTURE_EXERCISES_SRC;
   const [idx, setIdx] = useState(0);
   const [pickedPersons, setPickedPersons] = useState<Set<string>>(new Set());
   const [pickedPct, setPickedPct] = useState<number | null>(null);
@@ -156,6 +159,14 @@ export default function StructureLab() {
         >
           Run the structures again
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {STRUCTURE_EXERCISES_SRC.length} structures with Pro →
+          </Link>
+        )}
       </div>
     );
   }

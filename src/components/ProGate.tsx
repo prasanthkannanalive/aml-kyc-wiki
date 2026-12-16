@@ -6,9 +6,16 @@ import ProToolMenu, {
 } from "@/components/ProToolMenu";
 import type { ReactNode } from "react";
 
-/** AUDIT MODE: paywall disabled for third-party review — all Pro tools
- *  open to everyone. Set back to false to restore gating. */
-export const AUDIT_OPEN_ACCESS = true;
+/** Paywall is live — Pro tools and paid course modules are gated. */
+export const AUDIT_OPEN_ACCESS = false;
+
+/** Modules up to this number stay free for everyone (guests included);
+ *  chapters in later modules require Pro. Module 0 is front matter. */
+export const FREE_MODULE_MAX = 1;
+
+export function chapterNeedsPro(moduleNum: number | undefined): boolean {
+  return (moduleNum ?? 0) > FREE_MODULE_MAX;
+}
 
 export function isProPlan(plan?: string): boolean {
   if (AUDIT_OPEN_ACCESS) return true;

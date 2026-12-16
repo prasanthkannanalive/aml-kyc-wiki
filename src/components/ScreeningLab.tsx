@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  SCREEN_MATCHES,
-  MEDIA_ITEMS,
-  PEP_PROFILES,
-  TM_ROWS,
+  SCREEN_MATCHES as SCREEN_MATCHES_SRC,
+  MEDIA_ITEMS as MEDIA_ITEMS_SRC,
+  PEP_PROFILES as PEP_PROFILES_SRC,
+  TM_ROWS as TM_ROWS_SRC,
   type ScreenMatch,
   type MediaItem,
   type PepProfile,
@@ -41,7 +42,12 @@ function VerdictButton({ active, correct, wrong, children, onClick, disabled }: 
   );
 }
 
-export default function ScreeningLab() {
+export default function ScreeningLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users get the first item in each module only.
+  const SCREEN_MATCHES = preview ? SCREEN_MATCHES_SRC.slice(0, 1) : SCREEN_MATCHES_SRC;
+  const MEDIA_ITEMS = preview ? MEDIA_ITEMS_SRC.slice(0, 1) : MEDIA_ITEMS_SRC;
+  const PEP_PROFILES = preview ? PEP_PROFILES_SRC.slice(0, 1) : PEP_PROFILES_SRC;
+  const TM_ROWS = preview ? TM_ROWS_SRC.slice(0, 1) : TM_ROWS_SRC;
   const [mod, setMod] = useState(0);
   const [screenIdx, setScreenIdx] = useState(0);
   const [screenPicks, setScreenPicks] = useState<Record<number, string>>({});
@@ -99,6 +105,14 @@ export default function ScreeningLab() {
 
   return (
     <div className="space-y-5">
+      {preview && (
+        <div className="flex items-center justify-center gap-3 rounded-xl border border-emerald-400/25 bg-emerald-400/5 px-4 py-2.5 text-center text-[11px] text-emerald-200">
+          <span>First item per module free — the full queues are Pro.</span>
+          <Link href="/pricing#get-pro" className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
+            Unlock the lab →
+          </Link>
+        </div>
+      )}
       {/* module tabs */}
       <div className="flex flex-wrap gap-2">
         {MODULES.map((m, i) => (

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  FRAUD_CASES,
+  FRAUD_CASES as FRAUD_CASES_SRC,
   FRAUD_OPTIONS,
   type FraudVerdict,
 } from "@/lib/fraud-lab-data";
@@ -20,7 +21,9 @@ const VERDICT_STYLE: Record<FraudVerdict, string> = {
   verify: "border-amber-400/50 bg-amber-400/10 text-amber-300",
 };
 
-export default function FraudLab() {
+export default function FraudLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first alert only.
+  const FRAUD_CASES = preview ? FRAUD_CASES_SRC.slice(0, 1) : FRAUD_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<FraudVerdict | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -90,6 +93,14 @@ export default function FraudLab() {
         >
           Work another queue
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {FRAUD_CASES_SRC.length} alerts with Pro →
+          </Link>
+        )}
       </div>
     );
   }

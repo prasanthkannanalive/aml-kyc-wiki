@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  OSINT_CASES,
+  OSINT_CASES as OSINT_CASES_SRC,
   OSINT_OPTIONS,
   type OsintVerdict,
 } from "@/lib/osint-lab-data";
@@ -19,7 +20,9 @@ const VERDICT_STYLE: Record<OsintVerdict, string> = {
   verify: "border-amber-400/50 bg-amber-400/10 text-amber-300",
 };
 
-export default function OsintLab() {
+export default function OsintLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users triage the first hit only.
+  const OSINT_CASES = preview ? OSINT_CASES_SRC.slice(0, 1) : OSINT_CASES_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<OsintVerdict | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -89,6 +92,14 @@ export default function OsintLab() {
         >
           Triage another queue
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {OSINT_CASES_SRC.length} hits with Pro →
+          </Link>
+        )}
       </div>
     );
   }

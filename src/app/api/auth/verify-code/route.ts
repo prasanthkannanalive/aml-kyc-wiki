@@ -7,7 +7,6 @@ import {
   getPendingTokenByEmail,
   getUserByEmail,
   hitRateLimit,
-  setProUntil,
   touchLogin,
 } from "@/lib/db";
 import { setSessionCookie } from "@/lib/auth";
@@ -16,8 +15,8 @@ import { sendEmail } from "@/lib/email";
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
 
 /** POST /api/auth/verify-code { email, code } — redeem the 6-digit code from
- *  the verification email: creates the account, starts the Pro trial and
- *  signs the user in. Identical error for wrong code vs no pending signup so
+ *  the verification email: creates the account and signs the user in.
+ *  Identical error for wrong code vs no pending signup so
  *  the endpoint can't probe account state. */
 export async function POST(req: NextRequest) {
   try {
@@ -63,14 +62,13 @@ export async function POST(req: NextRequest) {
         passwordSet: true,
       });
       userId = user.id;
-      await setProUntil(user.id, new Date(Date.now() + 7 * 864e5).toISOString());
       await attributeReferral(user.id, pending.ref);
       sendEmail({
         to: user.email,
-        subject: "Welcome to AML/KYC Wiki — your 7-day Pro trial is live",
+        subject: "Welcome to AML/KYC Wiki — your account is ready",
         html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
           <h2 style="margin:0 0 12px">Welcome${user.name ? `, ${user.name}` : ""} 👋</h2>
-          <p>Your account is ready and <strong>7 days of full Pro access</strong> just started — SAR writer, job simulation, SQL IDE and cert mocks are all unlocked, no card needed.</p>
+          <p>Your account is ready — the <strong>first module of every course is free</strong>, and progress syncs across devices. Pro tools unlock with a subscription or the ₹599 Sprint Pass.</p>
           <p style="margin:24px 0"><a href="${SITE}/sandbox" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Start your first alert scenario →</a></p>
         </div>`,
       }).catch(() => {});

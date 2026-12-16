@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LookbackLab from "@/components/LookbackLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "The Big 4 / regulatory consulting skill: re-review alerts a previous analyst already closed and opine whether each disposition was supportable — missed SARs, over-filing and documentation gaps.",
 };
 
-export default function LookbackPage() {
+export default async function LookbackPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="lookback-lab" />
@@ -26,12 +29,17 @@ export default function LookbackPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Lookback Review Lab"
-          blurb="Work a lookback sample the way a Big 4 engagement team does — closed alerts on your desk, prior dispositions under review. Identify missed SARs, unsupported filings and documentation gaps before the examiners do."
-        >
-          <LookbackLab />
-        </ProGate>
+        <LookbackLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Lookback Review Lab"
+              blurb="Work a lookback sample the way a Big 4 engagement team does — closed alerts on your desk, prior dispositions under review. Identify missed SARs, unsupported filings and documentation gaps before the examiners do."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Lookback reviews are the core deliverable of BSA/AML consulting — banks hire firms to

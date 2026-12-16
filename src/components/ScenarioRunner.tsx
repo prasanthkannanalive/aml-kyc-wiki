@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { PLAYGROUND_SCENARIOS, SCENARIO_CATS, DIFF_LABEL, type PlaygroundScenario } from "@/lib/playground";
 
@@ -18,7 +19,7 @@ interface Result {
   picked: number;
 }
 
-export default function ScenarioRunner({ initialCat = "All" }: { initialCat?: string }) {
+export default function ScenarioRunner({ initialCat = "All", preview = false }: { initialCat?: string; preview?: boolean }) {
   const [cat, setCat] = useState<string>(initialCat);
   const [diff, setDiff] = useState<number>(0); // 0 = all
   const [queue, setQueue] = useState<PlaygroundScenario[]>([]);
@@ -41,7 +42,10 @@ export default function ScenarioRunner({ initialCat = "All" }: { initialCat?: st
   );
 
   const start = (count = 10) => {
-    const pool = shuffle(filtered).slice(0, Math.min(count, filtered.length));
+    // Free preview: one scenario per run, no shuffling the paid bank open.
+    const pool = preview
+      ? filtered.slice(0, 1)
+      : shuffle(filtered).slice(0, Math.min(count, filtered.length));
     setQueue(pool);
     setIdx(0);
     setPicked(null);
@@ -146,17 +150,19 @@ export default function ScenarioRunner({ initialCat = "All" }: { initialCat?: st
           ))}
         </select>
         <button
-          onClick={() => start(10)}
+          onClick={() => start(preview ? 1 : 10)}
           className="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300"
         >
-          ▶ Start 10-scenario run
+          {preview ? "▶ Try a free scenario" : "▶ Start 10-scenario run"}
         </button>
-        <button
-          onClick={() => start(filtered.length)}
-          className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted hover:text-ink"
-        >
-          All {filtered.length} filtered
-        </button>
+        {!preview && (
+          <button
+            onClick={() => start(filtered.length)}
+            className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted hover:text-ink"
+          >
+            All {filtered.length} filtered
+          </button>
+        )}
         <span className="ml-auto flex items-center gap-3 text-xs text-muted">
           {streak >= 2 && (
             <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-semibold text-amber-300">
@@ -183,9 +189,17 @@ export default function ScenarioRunner({ initialCat = "All" }: { initialCat?: st
               </p>
             )}
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button onClick={() => start(10)} className="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300">
+              <button onClick={() => start(preview ? 1 : 10)} className="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300">
                 New run
               </button>
+              {preview && (
+                <Link
+                  href="/pricing#get-pro"
+                  className="rounded-lg border border-emerald-400/50 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/20"
+                >
+                  Unlock all {PLAYGROUND_SCENARIOS.length} scenarios with Pro →
+                </Link>
+              )}
               {missed.length > 0 && (
                 <button
                   onClick={() => setShowReview((v) => !v)}

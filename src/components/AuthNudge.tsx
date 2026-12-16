@@ -153,7 +153,7 @@ export default function AuthNudge({ referralPct = null }: { referralPct?: number
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                    Free account · 7-day Pro trial
+                    Free account · first module of every course free
                   </p>
                   <h3 className="mt-1 text-lg font-bold text-ink">
                     Save your progress
@@ -172,8 +172,7 @@ export default function AuthNudge({ referralPct = null }: { referralPct?: number
               <p className="mt-2 text-sm leading-6 text-muted">
                 You&apos;ve been exploring — create a free account to sync your
                 chapter progress across devices, keep your review streak, and
-                start a <strong className="text-ink">7-day Pro trial</strong>{" "}
-                with the SAR writer, job simulations and cert mocks. No card needed.
+                unlock the full programmes with Pro. No card needed.
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-body">
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Progress syncs across devices</li>

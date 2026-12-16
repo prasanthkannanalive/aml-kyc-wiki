@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
           <h2 style="margin:0 0 12px">You're on the list 📬</h2>
           <p>Every morning you'll get <strong>one real AML/sanctions alert case study</strong> — the transaction pattern, the red flags, and how an analyst should disposition it.</p>
           <p style="margin:24px 0"><a href="https://amlkyc.wiki/challenge" style="background:#10b981;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Try today's alert challenge →</a></p>
-          <p style="font-size:12px;color:#888">Every chapter free, interactive sandbox and daily drills await. Unsubscribe anytime.</p>
+          <p style="font-size:12px;color:#888">First module of every course and first case of every lab are free. Unsubscribe anytime.</p>
         </div>`,
       }).catch(() => {});
     }

@@ -64,6 +64,7 @@ export default function OpengraphImage() {
             fontSize: "28px",
             color: "#a1a1aa",
             lineHeight: 1.4,
+            display: "flex",
           }}
         >
           {courses.length} certification courses · {courses.reduce((s, c) => s + totalChapters(c), 0)} chapters · interactive simulations,

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ScreeningLab from "@/components/ScreeningLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "The four-part analyst workflow in one exercise: disposition sanctions list hits, rate adverse-media relevance, classify PEPs, and find hidden patterns in a dummy transaction ledger — with an analyst readiness score.",
 };
 
-export default function ScreeningLabPage() {
+export default async function ScreeningLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       <ViewTracker type="search" id="screening-lab" />
@@ -26,12 +29,17 @@ export default function ScreeningLabPage() {
       </p>
 
       <div className="mt-8">
-        <ProGate
-          tool="Screening Lab"
-          blurb="The full four-part analyst workflow — sanctions hits, adverse media, PEP classification and hidden TM patterns — on a dummy dataset with instant feedback and a readiness score."
-        >
-          <ScreeningLab />
-        </ProGate>
+        <ScreeningLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Screening Lab"
+              blurb="The full four-part analyst workflow — sanctions hits, adverse media, PEP classification and hidden TM patterns — on a dummy dataset with instant feedback and a readiness score."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
 
       <p className="mt-6 text-xs leading-5 text-faint">

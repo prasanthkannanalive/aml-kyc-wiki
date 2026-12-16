@@ -25,8 +25,9 @@ export default function TmTrainingPage() {
               your dispositions like a QA reviewer would.
             </p>
             <p>
-              Course chapters are free. The alert sandbox, TM console and shift
-              simulation open on your 7-day Pro trial.
+              The first module of every course and the first case of every lab
+              are free — the alert sandbox, TM console and shift simulation
+              unlock with Pro.
             </p>
           </>
         }

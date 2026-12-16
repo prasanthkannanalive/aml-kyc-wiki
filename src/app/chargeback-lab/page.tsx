@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ChargebackLab from "@/components/ChargebackLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Work the chargeback desk like a disputes analyst — Visa/Mastercard reason codes, representment deadlines and evidence judgment. Know when to fight, when to concede, and when the file needs more.",
 };
 
-export default function ChargebackLabPage() {
+export default async function ChargebackLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="chargeback-lab" />
@@ -26,12 +29,17 @@ export default function ChargebackLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Chargeback & Disputes Lab"
-          blurb="Chargebacks are won or lost on evidence and deadlines, not gut feel. Call each dispute: represent, accept, or gather more evidence first. Fight the winnable, concede the lost, and never miss a scheme deadline."
-        >
-          <ChargebackLab />
-        </ProGate>
+        <ChargebackLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Chargeback & Disputes Lab"
+              blurb="Chargebacks are won or lost on evidence and deadlines, not gut feel. Call each dispute: represent, accept, or gather more evidence first. Fight the winnable, concede the lost, and never miss a scheme deadline."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the disputes and card-scheme content in the{" "}

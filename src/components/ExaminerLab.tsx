@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { EXAM_SCENARIOS } from "@/lib/examiner-data";
+import Link from "next/link";
+import { EXAM_SCENARIOS as EXAM_SCENARIOS_SRC } from "@/lib/examiner-data";
 
 /* ------------------------------------------------------------------ */
 /* Examiner Findings Lab — regulator / bank-examiner exercise: given  */
@@ -11,7 +12,9 @@ import { EXAM_SCENARIOS } from "@/lib/examiner-data";
 /* much as missing a real finding, because examiners punish both.     */
 /* ------------------------------------------------------------------ */
 
-export default function ExaminerLab() {
+export default function ExaminerLab({ preview = false }: { preview?: boolean }) {
+  // Free preview: non-Pro users work the first exam scenario only.
+  const EXAM_SCENARIOS = preview ? EXAM_SCENARIOS_SRC.slice(0, 1) : EXAM_SCENARIOS_SRC;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -108,6 +111,14 @@ export default function ExaminerLab() {
         >
           Sit another exam
         </button>
+        {preview && (
+          <Link
+            href="/pricing#get-pro"
+            className="mt-3 block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+          >
+            Unlock all {EXAM_SCENARIOS_SRC.length} scenarios with Pro →
+          </Link>
+        )}
       </div>
     );
   }

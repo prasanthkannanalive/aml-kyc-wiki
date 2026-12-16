@@ -343,9 +343,17 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
 
       <div className="mt-3 space-y-3">
         {visibleJobs.map((j) => {
-          const isNew = daysBetween(j.postedAt, today) <= 7;
-          const closed = j.lastDate ? j.lastDate < today : false;
+          const ageDays = daysBetween(j.postedAt, today);
+          const isNew = ageDays <= 7;
+          // explicit deadline wins; otherwise reqs go stale after 45 days
+          const stale = !j.lastDate && ageDays > 45;
+          const closed = j.lastDate ? j.lastDate < today : stale;
           const daysLeft = j.lastDate ? daysBetween(today, j.lastDate) : null;
+          const fitCourses = contentLinksFor(
+            [j.title, ...j.responsibilities, ...j.watchFor].join(" ")
+          )
+            .filter((l) => l.href.startsWith("/courses") && l.href !== j.prep.href)
+            .slice(0, 3);
           const expLabel =
             j.expMin === j.expMax ? `${j.expMin}+ yrs` : `${j.expMin}–${j.expMax} yrs`;
           return (
@@ -365,7 +373,7 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                     )}
                     {closed && (
                       <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-faint">
-                        Closed
+                        {stale ? "Likely closed" : "Closed"}
                       </span>
                     )}
                     {daysLeft !== null && !closed && daysLeft <= 7 && (
@@ -389,7 +397,8 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                   </p>
                 </div>
                 <div className="shrink-0 text-right font-mono text-[10px] leading-4 text-faint">
-                  <p>posted {fmtDate(j.postedAt)}</p>
+                  <p title={fmtDate(j.postedAt)}>posted {ageDays}d ago</p>
+                  {closed && stale && <p className="text-faint/80">reqs expire ~45d</p>}
                   {j.lastDate && (
                     <p className={closed ? "text-faint" : "text-amber-300/90"}>
                       {closed ? `closed ${fmtDate(j.lastDate)}` : `apply by ${fmtDate(j.lastDate)}`}
@@ -487,6 +496,22 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
                 >
                   Mock interview for this role →
                 </Link>
+                {fitCourses.length > 0 && (
+                  <span className="flex flex-wrap items-center gap-1">
+                    <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-faint">
+                      Course fit:
+                    </span>
+                    {fitCourses.map((l) => (
+                      <Link
+                        key={l.href}
+                        href={l.href}
+                        className="rounded-full border border-violet-400/30 bg-violet-400/5 px-2 py-0.5 text-[10px] font-medium text-violet-300 transition-colors hover:border-violet-400/60 hover:bg-violet-400/10"
+                      >
+                        {l.label} →
+                      </Link>
+                    ))}
+                  </span>
+                )}
                 {/* application tracker — click cycles saved → applied → interviewing */}
                 <button
                   onClick={() => cycleStage(j.id)}

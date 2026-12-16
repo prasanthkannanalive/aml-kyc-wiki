@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import StructureLab from "@/components/StructureLab";
-import ProGate from "@/components/ProGate";
+import ProGate, { isProPlan } from "@/components/ProGate";
+import { getSessionUser } from "@/lib/auth";
 import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Practice beneficial-ownership unwrapping: walk multi-layered ownership trees, apply UBO thresholds, compute indirect stakes, and spot nominees, trusts, circular structures and OFAC 50%-rule aggregation.",
 };
 
-export default function StructureLabPage() {
+export default async function StructureLabPage() {
+  const user = await getSessionUser();
+  const pro = isProPlan(user?.plan);
   return (
     <div className="dark flex min-h-dvh flex-col bg-[#080c14] px-3 py-4 text-slate-200 sm:px-5 sm:py-6">
       <ViewTracker type="search" id="structure-lab" />
@@ -26,12 +29,17 @@ export default function StructureLabPage() {
         </p>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1">
-        <ProGate
-          tool="Corporate Structure & UBO Lab"
-          blurb="The KYB analyst's core drill — unwrap layered ownership trees, find the natural persons behind entities, trusts and nominees, compute indirect stakes, and apply the sanctions 50% aggregation rule. Every missed UBO is a regulatory finding."
-        >
-          <StructureLab />
-        </ProGate>
+        <StructureLab preview={!pro} />
+        {!pro && (
+          <div className="mt-6">
+            <ProGate
+              tool="Corporate Structure & UBO Lab"
+              blurb="The KYB analyst's core drill — unwrap layered ownership trees, find the natural persons behind entities, trusts and nominees, compute indirect stakes, and apply the sanctions 50% aggregation rule. Every missed UBO is a regulatory finding."
+            >
+              <></>
+            </ProGate>
+          </div>
+        )}
       </div>
       <p className="mx-auto mt-3 max-w-4xl text-[11px] leading-5 text-slate-600">
         Covers the KYB chapters in the{" "}
