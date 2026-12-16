@@ -8,6 +8,8 @@ import { getSessionUser } from "@/lib/auth";
 import { getCoveragePct } from "@/lib/coverage";
 import { getSiteFlags, getUserOrdinal, getUsers } from "@/lib/db";
 import { courses, totalChapters } from "@/lib/content";
+import { DRILL_CASES } from "@/lib/drill-bank";
+import { CERT_MOCKS } from "@/lib/cert-mocks";
 
 export const metadata: Metadata = {
   title: "Pricing — AML/KYC Wiki",
@@ -21,35 +23,22 @@ const TIERS = [
     name: "Free",
     price: "$0",
     period: "forever",
-    tagline: "Everything you need to explore the knowledge base",
+    tagline: "Taste the method — first module of every course, first case of every lab",
     cta: { label: "Start free", href: "/signup" },
     features: [
-      `All ${courses.length} certification courses & ${courses.reduce((s, c) => s + totalChapters(c), 0)} chapters`,
-      "Animated scenario cards on every chapter",
-      "Module quizzes & knowledge checks",
-      "Leaderboard, glossary, news & research",
+      `First module of all ${courses.length} certification courses`,
+      "First case of every practice lab — TM console, SAR writer, drills",
+      "Daily challenge, glossary, news & research",
       "Compliance stack landscape & regulators directory",
-      "Community support via contact page",
+      "Community forum & live debrief rooms",
     ],
-    missing: ["Job simulation scored shifts", "Alert sandbox scenarios", "Final exams & course badges", "Priority support"],
+    missing: [
+      "Full course programmes & chapter quizzes",
+      "200-case Drill Bank & shift simulations",
+      "Cert mocks, SQL IDE & examiner prep",
+      "Progress sync & priority support",
+    ],
     highlight: false,
-  },
-  {
-    name: "Pro",
-    price: "₹999",
-    period: "/month · ₹7,999/year (save 33%)",
-    tagline: "For analysts preparing for roles & certifications",
-    cta: { label: "Get Pro — ₹999/mo", href: "#get-pro" },
-    features: [
-      "Everything in Free",
-      "Job simulation — scored analyst shifts",
-      "Alert sandbox with disposition feedback",
-      "Final exams & verifiable course badges",
-      "SAR/STR deadline timer & all interactive tools",
-      "Priority email support",
-    ],
-    missing: [],
-    highlight: true,
   },
   {
     name: "Mock Pass",
@@ -152,6 +141,8 @@ export default async function PricingPage() {
       isMember: ord > 0 && ord <= fp.limit,
     };
   }
+  const chapterTotal = courses.reduce((sum, c) => sum + totalChapters(c), 0);
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
       <div className="text-center">
@@ -187,7 +178,80 @@ export default async function PricingPage() {
         />
       </div>
 
-      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      {/* ---------- Pro hero — the plan we want learners to pick ---------- */}
+      <section className="relative mt-10 overflow-hidden rounded-3xl border border-emerald-400/40 bg-gradient-to-br from-emerald-400/10 via-emerald-400/5 to-transparent p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="relative grid gap-8 lg:grid-cols-[1.25fr_1fr]">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-emerald-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-zinc-950">
+                Best value · save 33%
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-300/80">
+                Pro
+              </span>
+            </div>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              The full analyst gym — every course, every lab, every mock
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+              Free gets you through the first module. Pro is what interviewers
+              actually test: disposition judgement, SAR craft, TM alert review
+              and the SQL that runs real monitoring queries.
+            </p>
+            <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+              {[
+                `All ${courses.length} courses · ${chapterTotal} chapters`,
+                `${DRILL_CASES.length} disposition drills (Novice → Hero)`,
+                "Scored shift simulations & TM alert console",
+                `${CERT_MOCKS.length - 1} paid cert mocks · IIBF, NISM, CAMS, CGSS`,
+                "In-browser SQL IDE on real ledger & chain data",
+                "SAR writer, goAML lab, crypto tracing & OSINT",
+                "Drill Bank + progress sync across devices",
+                "Priority support & verifiable course badges",
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2 text-[13px] leading-5 text-body">
+                  <span className="mt-0.5 text-emerald-400">✓</span> {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col justify-center rounded-2xl border border-emerald-400/25 bg-black/30 p-6">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-faint">
+              Yearly — best rate
+            </p>
+            <p className="mt-1">
+              <span className="text-4xl font-bold text-ink">₹7,999</span>
+              <span className="ml-1 text-sm text-muted">/year</span>
+            </p>
+            <p className="mt-1 text-xs text-emerald-300">
+              ≈ ₹666/month — two months free vs monthly billing
+            </p>
+            <p className="mt-4 border-t border-line/60 pt-4">
+              <span className="text-sm text-muted">or</span>{" "}
+              <span className="text-lg font-bold text-ink">₹999</span>
+              <span className="text-xs text-muted">/month, cancel anytime</span>
+            </p>
+            <Link
+              href="#get-pro"
+              className="mt-5 block rounded-xl bg-emerald-400 py-3 text-center text-sm font-bold text-zinc-950 transition-colors hover:bg-emerald-300"
+            >
+              Get Pro — unlock everything →
+            </Link>
+            <p className="mt-3 text-center text-[11px] text-faint">
+              7-day money-back guarantee · UPI, cards, netbanking · instant access
+            </p>
+            <p className="mt-2 text-center text-[11px] text-faint">
+              Short window instead?{" "}
+              <a href="#get-pro" className="text-emerald-400 hover:underline">
+                Sprint Pass ₹599 / 30 days
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {TIERS.map((t) => (
           <div
             key={t.name}
