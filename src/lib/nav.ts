@@ -86,6 +86,7 @@ export const EXTRA_NAV_PATHS: NavItemDef[] = [
   { href: "/crypto-risk", label: "Crypto Risk" },
   { href: "/tm-console", label: "TM Console" },
   { href: "/community", label: "Community" },
+  { href: "/forum", label: "Forum" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
