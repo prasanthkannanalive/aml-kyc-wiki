@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   FORUM_ROOMS,
@@ -8,6 +8,7 @@ import {
   type ForumFeedItem,
   type ForumMemberLite,
 } from "@/lib/forum";
+import type { ForumReply } from "@/lib/db";
 import type { JobPost } from "@/lib/job-feed";
 
 const TABS = [
@@ -128,10 +129,31 @@ function ChatCard({ item }: { item: Extract<ForumFeedItem, { kind: "chat" }> }) 
   );
 }
 
-function PostCard({ item }: { item: Extract<ForumFeedItem, { kind: "post" }> }) {
+type PostItem = Extract<ForumFeedItem, { kind: "post" }>;
+
+function PostCard({
+  item,
+  replies,
+  onOpen,
+}: {
+  item: PostItem;
+  replies: number;
+  onOpen: (item: PostItem) => void;
+}) {
   const p = item.post;
   return (
-    <article className="rounded-2xl border border-violet-400/25 bg-gradient-to-br from-violet-400/5 to-transparent p-5 transition-colors hover:border-violet-400/40">
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen(item)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(item);
+        }
+      }}
+      className="cursor-pointer rounded-2xl border border-violet-400/25 bg-gradient-to-br from-violet-400/5 to-transparent p-5 transition-colors hover:border-violet-400/40"
+    >
       <div className="flex items-start gap-3">
         <Avatar name={p.author} />
         <div className="min-w-0 flex-1">
@@ -142,16 +164,20 @@ function PostCard({ item }: { item: Extract<ForumFeedItem, { kind: "post" }> }) 
             <span className="font-mono text-[10px] text-faint">
               #{item.roomName} · {timeAgo(item.at)}
             </span>
+            <span className="ml-auto rounded-full bg-white/5 px-2 py-0.5 font-mono text-[10px] text-faint">
+              {replies} {replies === 1 ? "reply" : "replies"}
+            </span>
           </div>
           <h3 className="mt-1.5 text-base font-bold text-ink">{p.title}</h3>
           <p className="mt-1 text-[11px] font-semibold text-muted">{p.author}</p>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted">
+          <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-muted">
             {p.body}
           </p>
           <p className="mt-3 border-t border-line/60 pt-3 text-[11px] text-faint">
-            Continue the discussion in the{" "}
+            Open thread — replies stay in-thread, or continue in the{" "}
             <Link
               href={`/community?room=${item.room}`}
+              onClick={(e) => e.stopPropagation()}
               className="font-medium text-violet-300 hover:underline"
             >
               #{item.roomName} live room
@@ -160,6 +186,192 @@ function PostCard({ item }: { item: Extract<ForumFeedItem, { kind: "post" }> }) 
         </div>
       </div>
     </article>
+  );
+}
+
+const REPLY_POLL_MS = 4000;
+
+function ThreadView({
+  item,
+  onClose,
+  onCount,
+}: {
+  item: PostItem;
+  onClose: () => void;
+  onCount: (postId: string, delta: number) => void;
+}) {
+  const p = item.post;
+  const [replies, setReplies] = useState<ForumReply[] | null>(null);
+  const [user, setUser] = useState<{ name: string } | null | undefined>(undefined);
+  const [body, setBody] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "error">("idle");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/forum/reply?post=${encodeURIComponent(p.id)}`, {
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (alive && res.ok) setReplies(data.replies ?? []);
+      } catch {
+        /* keep last good list */
+      }
+    };
+    load();
+    const t = setInterval(load, REPLY_POLL_MS);
+    if (user === undefined) {
+      fetch("/api/auth/me")
+        .then((r) => r.json())
+        .then((d) => alive && setUser(d.user ? { name: d.user.name } : null))
+        .catch(() => alive && setUser(null));
+    }
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id]);
+
+  const submit = async () => {
+    if (state === "sending") return;
+    setState("sending");
+    setError("");
+    try {
+      const res = await fetch("/api/forum/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: p.id, body }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Reply failed — try again.");
+        setState("error");
+        return;
+      }
+      setReplies((prev) => [...(prev ?? []), data.reply]);
+      onCount(p.id, 1);
+      setBody("");
+      setState("idle");
+    } catch {
+      setError("Reply failed — try again.");
+      setState("error");
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={p.title}
+    >
+      <div
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-[#0b101c] sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3 border-b border-line p-5">
+          <Avatar name={p.author} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-violet-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-violet-300">
+                Thread
+              </span>
+              <span className="font-mono text-[10px] text-faint">
+                #{item.roomName} · {timeAgo(item.at)}
+              </span>
+            </div>
+            <h2 className="mt-1 text-lg font-bold text-ink">{p.title}</h2>
+            <p className="mt-0.5 text-[11px] font-semibold text-muted">
+              {p.author}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg px-2 py-1 text-lg text-faint transition-colors hover:text-ink"
+            aria-label="Close thread"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="rounded-xl border border-violet-400/20 bg-violet-400/5 p-4">
+            <p className="whitespace-pre-wrap text-sm leading-6 text-body">
+              {p.body}
+            </p>
+          </div>
+          {replies === null ? (
+            <p className="py-6 text-center text-xs text-faint">
+              Loading replies…
+            </p>
+          ) : replies.length === 0 ? (
+            <p className="py-6 text-center text-xs text-faint">
+              No replies yet — start the discussion.
+            </p>
+          ) : (
+            replies.map((r) => (
+              <div key={r.id} className="flex items-start gap-3">
+                <Avatar name={r.author} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px]">
+                    <span className="font-semibold text-ink">{r.author}</span>{" "}
+                    <span className="font-mono text-[10px] text-faint">
+                      {timeAgo(r.at)}
+                    </span>
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted">
+                    {r.body}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="border-t border-line p-4">
+          {user === null ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted">
+                Sign in to reply to this thread.
+              </p>
+              <Link
+                href="/login"
+                className="rounded-lg border border-line px-3.5 py-1.5 text-xs font-semibold text-ink hover:border-emerald-400/40"
+              >
+                Sign in
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value.slice(0, 2000))}
+                placeholder="Write a reply…"
+                rows={3}
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body outline-none focus:border-emerald-400/50"
+              />
+              {error && <p className="text-xs text-rose-300">{error}</p>}
+              <div className="flex items-center justify-between">
+                <p className="font-mono text-[10px] text-faint">
+                  Replies refresh every few seconds.
+                </p>
+                <button
+                  onClick={submit}
+                  disabled={state === "sending" || !body.trim()}
+                  className="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300 disabled:opacity-40"
+                >
+                  {state === "sending" ? "Posting…" : "Reply"}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -316,7 +528,28 @@ export default function ForumBoard({
   const [room, setRoom] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [extra, setExtra] = useState<ForumFeedItem[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [openPost, setOpenPost] = useState<PostItem | null>(null);
   const allItems = useMemo(() => [...items, ...extra], [items, extra]);
+
+  useEffect(() => {
+    let alive = true;
+    const loadCounts = async () => {
+      try {
+        const res = await fetch("/api/forum/reply", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (alive && res.ok) setCounts(data.counts ?? {});
+      } catch {
+        /* badges stay at 0 */
+      }
+    };
+    loadCounts();
+    const t = setInterval(loadCounts, 15000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
 
   const visible = useMemo(() => {
     let list = allItems;
@@ -480,7 +713,12 @@ export default function ForumBoard({
             i.kind === "job" ? (
               <JobCard key={i.id} job={i.job} />
             ) : i.kind === "post" ? (
-              <PostCard key={i.id} item={i} />
+              <PostCard
+                key={i.id}
+                item={i}
+                replies={counts[i.post.id] ?? 0}
+                onOpen={setOpenPost}
+              />
             ) : (
               <ChatCard key={i.id} item={i} />
             )
@@ -558,6 +796,16 @@ export default function ForumBoard({
           </div>
         </div>
       </aside>
+
+      {openPost && (
+        <ThreadView
+          item={openPost}
+          onClose={() => setOpenPost(null)}
+          onCount={(postId, delta) =>
+            setCounts((c) => ({ ...c, [postId]: (c[postId] ?? 0) + delta }))
+          }
+        />
+      )}
     </div>
   );
 }

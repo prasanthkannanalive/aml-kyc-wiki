@@ -2169,6 +2169,80 @@ export async function addForumPost(
   return post;
 }
 
+/* --------------------------- forum replies -------------------------- */
+
+export interface ForumReply {
+  id: string;
+  postId: string;
+  userId: string;
+  author: string;
+  body: string;
+  at: string;
+}
+
+const FORUM_REPLY_CAP = 2000;
+
+function forumRepliesKey(): string {
+  return "aml:forum-replies";
+}
+
+async function readForumReplies(): Promise<ForumReply[]> {
+  if (kvEnabled()) {
+    const raw = await kvGet<string>("GET", forumRepliesKey());
+    try {
+      return raw ? (JSON.parse(raw) as ForumReply[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJson<ForumReply[]>("forum-replies.json", []);
+}
+
+async function writeForumReplies(list: ForumReply[]): Promise<void> {
+  const trimmed = list.slice(-FORUM_REPLY_CAP);
+  if (kvEnabled()) {
+    await kvPost(["SET", forumRepliesKey()], JSON.stringify(trimmed));
+  } else {
+    writeJson("forum-replies.json", trimmed);
+  }
+}
+
+export async function getForumReplies(postId: string): Promise<ForumReply[]> {
+  return (await readForumReplies())
+    .filter((r) => r.postId === postId)
+    .slice(-100);
+}
+
+export async function getForumReplyCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for (const r of await readForumReplies()) {
+    counts[r.postId] = (counts[r.postId] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export async function addForumReply(
+  postId: string,
+  userId: string,
+  author: string,
+  body: string
+): Promise<ForumReply | null> {
+  const posts = await readForumPosts();
+  if (!posts.some((p) => p.id === postId)) return null;
+  const reply: ForumReply = {
+    id: crypto.randomUUID(),
+    postId,
+    userId,
+    author: author.slice(0, 60) || "Analyst",
+    body: body.slice(0, 2000),
+    at: new Date().toISOString(),
+  };
+  const list = await readForumReplies();
+  list.push(reply);
+  await writeForumReplies(list);
+  return reply;
+}
+
 /* ------------------------- drill-bank progress ---------------------- */
 
 export interface DrillProgress {
