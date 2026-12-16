@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { TM_ALERTS, CORRELATION_CASES as CORRELATION_CASES_SRC } from "@/lib/tm-console";
 
@@ -20,10 +20,9 @@ export default function CorrelationLab({ preview = false }: { preview?: boolean 
 
   const c = CORRELATION_CASES[idx];
   const done = idx >= CORRELATION_CASES.length;
-  const alerts = useMemo(
-    () => c.suspects.map((id) => TM_ALERTS.find((a) => a.id === id)!).filter(Boolean),
-    [c]
-  );
+  const alerts = c.suspects
+    .map((id) => TM_ALERTS.find((a) => a.id === id)!)
+    .filter(Boolean);
 
   const toggle = (id: string) => {
     if (submitted) return;

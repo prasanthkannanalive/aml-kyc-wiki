@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getSiteFlags } from "@/lib/db";
 import AnnouncementClient from "@/components/AnnouncementClient";
 

@@ -102,13 +102,16 @@ export default function ChapterAudio({
   const highlightRef = useRef<HTMLElement | null>(null);
   const followRef = useRef(true);
   const resumeRef = useRef(false);
+  const speakFromRef = useRef<(i: number) => void>(() => {});
   const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const synthSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
 
-  statusRef.current = status;
-  engineRef.current = engine;
+  useEffect(() => {
+    statusRef.current = status;
+    engineRef.current = engine;
+  });
 
   /* ---------- follow-along: pause auto-scroll briefly on manual scroll ---------- */
   useEffect(() => {
@@ -129,9 +132,10 @@ export default function ChapterAudio({
   /* ---------- per-chapter closed state (session) ---------- */
   useEffect(() => {
     try {
-      setClosed(sessionStorage.getItem(`ca-closed:${mediaKey}`) === "1");
+      const v = sessionStorage.getItem(`ca-closed:${mediaKey}`) === "1";
+      queueMicrotask(() => setClosed(v));
     } catch {
-      setClosed(false);
+      queueMicrotask(() => setClosed(false));
     }
   }, [mediaKey]);
 
@@ -155,11 +159,14 @@ export default function ChapterAudio({
   useEffect(() => {
     try {
       const s = parseFloat(localStorage.getItem(LS_SPEED) ?? "1");
-      if (SPEEDS.includes(s)) {
-        setSpeed(s);
-        speedRef.current = s;
-      }
-      setVoiceURI(localStorage.getItem(LS_VOICE) ?? "");
+      const voice = localStorage.getItem(LS_VOICE) ?? "";
+      queueMicrotask(() => {
+        if (SPEEDS.includes(s)) {
+          setSpeed(s);
+          speedRef.current = s;
+        }
+        setVoiceURI(voice);
+      });
     } catch {}
     if (synthSupported) {
       const load = () =>
@@ -204,15 +211,17 @@ export default function ChapterAudio({
   useEffect(() => {
     const autoResume = resumeRef.current;
     resumeRef.current = false;
-    setStatus("idle");
-    setProgress({ done: 0, total: 0 });
-    setCurLabel("");
+    queueMicrotask(() => {
+      setStatus("idle");
+      setProgress({ done: 0, total: 0 });
+      setCurLabel("");
+    });
     idxRef.current = 0;
     clearHighlight();
     if (!mp3Url) {
       // global mount: only chapter/training surfaces have narration —
       // everywhere else the player stays hidden
-      setEngine("none");
+      queueMicrotask(() => setEngine("none"));
       return;
     }
     const a = new Audio();
@@ -235,7 +244,7 @@ export default function ChapterAudio({
       a.src = "";
       if (autoResume && synthSupported && blocksRef.current.length) {
         setStatus("playing");
-        speakFrom(0);
+        speakFromRef.current(0);
       }
     };
     const onTime = () =>
@@ -257,8 +266,10 @@ export default function ChapterAudio({
       const blocks = collectBlocks(root);
       blocksRef.current = blocks;
       const words = blocks.map((b) => b.text).join(" ").split(/\s+/).filter(Boolean).length;
-      setProgress({ done: 0, total: blocks.length });
-      setTimeInfo((t) => ({ ...t, dur: t.dur || (words / 150) * 60 }));
+      queueMicrotask(() => {
+        setProgress({ done: 0, total: blocks.length });
+        setTimeInfo((t) => ({ ...t, dur: t.dur || (words / 150) * 60 }));
+      });
     }
 
     return () => {
@@ -303,6 +314,10 @@ export default function ChapterAudio({
     },
     [highlight, clearHighlight]
   );
+
+  useEffect(() => {
+    speakFromRef.current = speakFrom;
+  });
 
   /* ---------- controls ---------- */
   function toggle() {

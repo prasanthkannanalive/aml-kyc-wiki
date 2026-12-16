@@ -4,7 +4,6 @@ import { useState } from "react";
 
 export default function PortfolioShare({
   userId,
-  name,
   rankLabel,
   sqlXp,
   quests,

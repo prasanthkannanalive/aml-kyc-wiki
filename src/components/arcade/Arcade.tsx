@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -686,17 +687,17 @@ export default function Arcade() {
 
       <p className="mt-8 text-center text-xs text-faint">
         Miss a round? The encyclopedia is right here —{" "}
-        <a href="/glossary" className="text-emerald-400 hover:underline">
+        <Link href="/glossary" className="text-emerald-400 hover:underline">
           study the glossary
-        </a>{" "}
+        </Link>{" "}
         or{" "}
-        <a href="/interview-prep" className="text-emerald-400 hover:underline">
+        <Link href="/interview-prep" className="text-emerald-400 hover:underline">
           drill interview questions
-        </a>
+        </Link>
         . Competing?{" "}
-        <a href="/challenge" className="text-emerald-400 hover:underline">
+        <Link href="/challenge" className="text-emerald-400 hover:underline">
           Today&apos;s Daily Challenge
-        </a>{" "}
+        </Link>{" "}
         puts five calls on a global leaderboard.
       </p>
     </div>

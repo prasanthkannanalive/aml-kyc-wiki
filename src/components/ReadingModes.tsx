@@ -73,10 +73,14 @@ function applyBionic(root: HTMLElement) {
   }
 }
 
+const spotlightMoves = new WeakMap<HTMLElement, (e: PointerEvent) => void>();
+
 function clearFocus(article: HTMLElement) {
   const ov = article.querySelector<HTMLElement>(".reading-spotlight");
   if (ov) {
-    article.removeEventListener("pointermove", (ov as any).__move);
+    const mv = spotlightMoves.get(ov);
+    if (mv) article.removeEventListener("pointermove", mv);
+    spotlightMoves.delete(ov);
     ov.remove();
   }
   article.classList.remove("relative");
@@ -94,7 +98,7 @@ function applyFocus(article: HTMLElement) {
     const r = article.getBoundingClientRect();
     ov.style.setProperty("--spot-y", `${e.clientY - r.top}px`);
   };
-  (ov as any).__move = onMove;
+  spotlightMoves.set(ov, onMove);
   article.appendChild(ov);
   article.addEventListener("pointermove", onMove);
   // centre the band until the pointer moves
@@ -185,7 +189,7 @@ export default function ReadingModes() {
   useEffect(() => {
     try {
       const m = localStorage.getItem(LS_KEY) as Mode | null;
-      if (m && MODES.some((x) => x.id === m)) setMode(m);
+      if (m && MODES.some((x) => x.id === m)) queueMicrotask(() => setMode(m));
     } catch {}
   }, []);
 
@@ -239,10 +243,12 @@ export default function ReadingModes() {
           el.classList.toggle("off", i !== start);
         });
         flipRef.current = { pageEls, cur: start };
-        setTotal(pageEls.length);
-        setPage(start);
+        queueMicrotask(() => {
+          setTotal(pageEls.length);
+          setPage(start);
+        });
       } catch {
-        setMode("read");
+        queueMicrotask(() => setMode("read"));
       }
     }
     try {
@@ -257,7 +263,6 @@ export default function ReadingModes() {
       window.addEventListener("keydown", onKey);
       return () => window.removeEventListener("keydown", onKey);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   // cleanup on unmount

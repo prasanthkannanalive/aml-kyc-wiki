@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const { email, password, name } = body;
+    const { email, password } = body;
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||

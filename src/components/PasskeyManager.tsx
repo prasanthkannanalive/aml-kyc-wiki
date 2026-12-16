@@ -33,8 +33,9 @@ export default function PasskeyManager() {
   }, []);
 
   useEffect(() => {
-    setSupported(browserSupportsWebAuthn());
-    refresh().catch(() => {});
+    const ok = browserSupportsWebAuthn();
+    queueMicrotask(() => setSupported(ok));
+    queueMicrotask(() => refresh().catch(() => {}));
   }, [refresh]);
 
   if (!supported) return null;

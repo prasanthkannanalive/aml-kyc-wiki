@@ -8,6 +8,7 @@ import CertMockRunner from "@/components/CertMockRunner";
 import ProCheckout from "@/components/ProCheckout";
 import MockPassCheckout from "@/components/MockPassCheckout";
 import { jsonLdScript } from "@/lib/jsonld";
+import { isFuture } from "@/lib/time";
 
 export function generateStaticParams() {
   return CERT_MOCKS.map((m) => ({ id: m.id }));
@@ -46,7 +47,7 @@ export default async function CertMockPage({
     AUDIT_OPEN_ACCESS ||
     user?.plan === "pro" ||
     user?.plan === "team" ||
-    (user?.mockUntil != null && Date.parse(user.mockUntil) > Date.now());
+    (user?.mockUntil != null && isFuture(user.mockUntil));
   const gated = mock.pro === true && !mockAccess;
 
   return (

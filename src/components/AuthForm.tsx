@@ -147,11 +147,15 @@ export default function AuthForm({
   const [showAlt, setShowAlt] = useState(false);
   const [refCode, setRefCode] = useState("");
   const googleBtnRef = useRef<HTMLDivElement>(null);
-  const mountedAt = useRef(Date.now());
+  const mountedAt = useRef(0);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
   const turnstileToken = useRef("");
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+  useEffect(() => {
+    mountedAt.current = Date.now();
+  }, []);
 
   // Cloudflare Turnstile — renders only when the site key is configured;
   // the server enforces verification only when TURNSTILE_SECRET is set.
@@ -231,7 +235,10 @@ export default function AuthForm({
   useEffect(() => {
     try {
       const c = localStorage.getItem("aml-ref-code");
-      if (c && /^REF-[A-Z0-9]{8}$/i.test(c)) setRefCode(c.toUpperCase());
+      if (c && /^REF-[A-Z0-9]{8}$/i.test(c)) {
+        const code = c.toUpperCase();
+        queueMicrotask(() => setRefCode(code));
+      }
     } catch {}
   }, []);
 

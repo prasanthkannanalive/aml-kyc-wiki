@@ -6,7 +6,6 @@ import { readChapterBody, estimateMins } from "@/lib/chapters";
 import {
   QUICK_START_COURSE,
   QUICK_START_QUIZ,
-  QUICK_START_QUIZ_KEY,
   QUICK_START_STEPS,
 } from "@/lib/quick-start";
 import ModuleQuiz from "@/components/ModuleQuiz";

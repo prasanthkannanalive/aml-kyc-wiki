@@ -43,8 +43,8 @@ export default function LiveRoom({ room }: { room: string }) {
   }, [room]);
 
   useEffect(() => {
-    setMessages([]);
-    load();
+    queueMicrotask(() => setMessages([]));
+    queueMicrotask(() => void load());
     const t = setInterval(load, POLL_MS);
     return () => clearInterval(t);
   }, [load]);

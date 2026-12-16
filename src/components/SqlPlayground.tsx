@@ -101,7 +101,6 @@ export default function SqlPlayground({
   const lesson: SqlLesson = SQL_LESSONS[lessonIdx];
   const step = lesson.steps[stepIdx];
   const stepKey = `${lesson.id}:${stepIdx}`;
-  const stepDone = doneSteps.has(stepKey);
 
   useEffect(() => {
     let dead = false;
@@ -197,7 +196,7 @@ export default function SqlPlayground({
   // real-time syntax + goal check (debounced)
   useEffect(() => {
     if (mode !== "lessons" || !ready || !sql.trim()) {
-      setLive(null);
+      queueMicrotask(() => setLive(null));
       return;
     }
     const t = setTimeout(() => {

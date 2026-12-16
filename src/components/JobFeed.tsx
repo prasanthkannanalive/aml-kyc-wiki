@@ -110,15 +110,19 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const s = JSON.parse(raw) as SavedFilters;
-        if (s.q) setQ(s.q);
-        if (s.region) setRegion(s.region);
-        if (s.mode) setMode(s.mode);
-        if (s.kind) setKind(s.kind);
-        if (s.exp) setExp(s.exp);
-        if (s.disc && s.disc in DISCIPLINES) setDisc(s.disc);
+        queueMicrotask(() => {
+          if (s.q) setQ(s.q);
+          if (s.region) setRegion(s.region);
+          if (s.mode) setMode(s.mode);
+          if (s.kind) setKind(s.kind);
+          if (s.exp) setExp(s.exp);
+          if (s.disc && s.disc in DISCIPLINES) setDisc(s.disc);
+        });
       }
     } catch {}
-    if (initialDisc && initialDisc in DISCIPLINES) setDisc(initialDisc);
+    if (initialDisc && initialDisc in DISCIPLINES) {
+      queueMicrotask(() => setDisc(initialDisc));
+    }
     loadedRef.current = true;
   }, [initialDisc]);
 
@@ -137,7 +141,10 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(TRACK_KEY);
-      if (raw) setTracker(JSON.parse(raw) as Record<string, TrackStage>);
+      if (raw) {
+        const t = JSON.parse(raw) as Record<string, TrackStage>;
+        queueMicrotask(() => setTracker(t));
+      }
     } catch {}
     trackerLoadedRef.current = true;
   }, []);

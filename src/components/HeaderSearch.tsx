@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SearchItem } from "@/components/SearchBrowser";
@@ -35,8 +34,10 @@ export default function HeaderSearch({ placeholder }: { placeholder: string }) {
     if (!open) return;
     const query = q.trim();
     if (query.length < 2) {
-      setResults([]);
-      setShowDrop(false);
+      queueMicrotask(() => {
+        setResults([]);
+        setShowDrop(false);
+      });
       return;
     }
     const t = setTimeout(async () => {

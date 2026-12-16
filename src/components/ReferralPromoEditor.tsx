@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isPast } from "@/lib/time";
 
 export default function ReferralPromoEditor({
   current,
@@ -40,8 +41,7 @@ export default function ReferralPromoEditor({
     }
   };
 
-  const expired =
-    current?.endsAt && new Date(current.endsAt).getTime() < Date.now();
+  const expired = isPast(current?.endsAt);
 
   return (
     <div className="mt-2 rounded-xl border border-line bg-surface-2/60 p-3">

@@ -6,19 +6,20 @@ import type { RoleTech } from "@/lib/tech";
 type SortDir = "asc" | "desc";
 type SortKey = keyof RoleTech;
 
+const SORT_KEYS: SortKey[] = ["role", "must", "good"];
+
 export function TechSkillsTable({ rows }: { rows: RoleTech[] }) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [dir, setDir] = useState<SortDir>("asc");
 
-  const keys: SortKey[] = ["role", "must", "good"];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let out = rows.filter(
       (r) =>
         q === "" ||
-        keys.some((k) => r[k].toLowerCase().includes(q))
+        SORT_KEYS.some((k) => r[k].toLowerCase().includes(q))
     );
     if (sortKey) {
       out = [...out].sort((a, b) => {

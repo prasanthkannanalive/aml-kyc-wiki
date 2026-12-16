@@ -21,7 +21,7 @@ export default function TocSidebar({
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(LS_KEY) === "0") setOpen(false);
+      if (localStorage.getItem(LS_KEY) === "0") queueMicrotask(() => setOpen(false));
     } catch {}
   }, []);
 

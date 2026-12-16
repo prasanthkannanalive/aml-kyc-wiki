@@ -20,11 +20,13 @@ const VERDICT_STYLE: Record<Verdict, string> = {
 
 const VERDICT_ORDER: Verdict[] = ["true-match", "false-positive", "needs-verification"];
 
-type Status = "pending" | Verdict;
 
 export default function ScreeningWorkspace({ preview = false }: { preview?: boolean }) {
   // Free preview: non-Pro users work the first case only.
-  const SCREENING_CASES = preview ? SCREENING_CASES_SRC.slice(0, 1) : SCREENING_CASES_SRC;
+  const SCREENING_CASES = useMemo(
+    () => (preview ? SCREENING_CASES_SRC.slice(0, 1) : SCREENING_CASES_SRC),
+    [preview]
+  );
   const [idx, setIdx] = useState(0);
   const [decisions, setDecisions] = useState<Record<string, Verdict>>({});
   const [done, setDone] = useState(false);
@@ -34,7 +36,7 @@ export default function ScreeningWorkspace({ preview = false }: { preview?: bool
   const score = useMemo(
     () =>
       SCREENING_CASES.filter((x) => decisions[x.id] === x.verdict).length,
-    [decisions]
+    [decisions, SCREENING_CASES]
   );
 
   function decide(v: Verdict) {

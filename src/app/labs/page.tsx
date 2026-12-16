@@ -116,8 +116,8 @@ export default function LabsPage() {
           Fraud Lab
         </a>{" "}
         dispositions fraud-ops alerts — APP scams, account takeover, carding
-        and mules — where the question flips from "dirty money" to "is the
-        customer the fraud or the victim," the{" "}
+        and mules — where the question flips from &ldquo;dirty money&rdquo; to &ldquo;is the
+        customer the fraud or the victim,&rdquo; the{" "}
         <a href="/chargeback-lab" className="text-emerald-400 hover:underline">
           Chargeback Lab
         </a>{" "}

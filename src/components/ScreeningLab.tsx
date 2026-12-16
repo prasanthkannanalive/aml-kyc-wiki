@@ -47,7 +47,10 @@ export default function ScreeningLab({ preview = false }: { preview?: boolean })
   const SCREEN_MATCHES = preview ? SCREEN_MATCHES_SRC.slice(0, 1) : SCREEN_MATCHES_SRC;
   const MEDIA_ITEMS = preview ? MEDIA_ITEMS_SRC.slice(0, 1) : MEDIA_ITEMS_SRC;
   const PEP_PROFILES = preview ? PEP_PROFILES_SRC.slice(0, 1) : PEP_PROFILES_SRC;
-  const TM_ROWS = preview ? TM_ROWS_SRC.slice(0, 1) : TM_ROWS_SRC;
+  const TM_ROWS = useMemo(
+    () => (preview ? TM_ROWS_SRC.slice(0, 1) : TM_ROWS_SRC),
+    [preview]
+  );
   const [mod, setMod] = useState(0);
   const [screenIdx, setScreenIdx] = useState(0);
   const [screenPicks, setScreenPicks] = useState<Record<number, string>>({});
@@ -83,7 +86,7 @@ export default function ScreeningLab({ preview = false }: { preview?: boolean })
       )
     );
     return { score, pickedSusp: pickedSusp.length, missed: missed.length, falsePos: pickedClean.length, truth: truth.length };
-  }, [tmChecked, tmPicked]);
+  }, [tmChecked, tmPicked, TM_ROWS]);
 
   const totalScore = screenScore + mediaScore + pepScore + (tmStats?.score ?? 0);
   const maxScore = SCREEN_MATCHES.length + MEDIA_ITEMS.length + PEP_PROFILES.length + 85;
@@ -98,7 +101,8 @@ export default function ScreeningLab({ preview = false }: { preview?: boolean })
     if (tmChecked) return;
     setTmPicked((s) => {
       const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
   };

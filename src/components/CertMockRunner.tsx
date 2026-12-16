@@ -23,9 +23,6 @@ export default function CertMockRunner({ mock }: { mock: CertMock }) {
   const [reviewMode, setReviewMode] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const passCount =
-    mock.passCount ?? Math.ceil(questions.length * (mock.passPct ?? 0.6));
-
   useEffect(() => {
     if (submitted) return;
     timer.current = setInterval(() => {

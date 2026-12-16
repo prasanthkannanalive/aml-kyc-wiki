@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { RFI_EXERCISES as RFI_EXERCISES_SRC, type RfiExercise } from "@/lib/rfi-lab-data";
 
@@ -41,10 +41,7 @@ export default function RfiLab({ preview = false }: { preview?: boolean }) {
   const [done, setDone] = useState(false);
 
   const ex = RFI_EXERCISES[idx];
-  const result = useMemo(
-    () => (scored[idx] ? scoreDraft(ex, drafts[idx]) : null),
-    [scored, idx, drafts, ex]
-  );
+  const result = scored[idx] ? scoreDraft(ex, drafts[idx]) : null;
 
   const total = RFI_EXERCISES.reduce((acc, e, i) => {
     if (!scored[i]) return acc;

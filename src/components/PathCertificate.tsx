@@ -51,7 +51,6 @@ export default function PathCertificate({
       window.removeEventListener("aml-cert-issued", refresh);
       window.removeEventListener("storage", refresh);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courses]);
 
   const [name, setName] = useState("");

@@ -14,7 +14,7 @@ export default function ReaderMode() {
   const [exited, setExited] = useState(false);
 
   useEffect(() => {
-    setExited(false);
+    queueMicrotask(() => setExited(false));
     const el = document.documentElement;
     el.classList.add("reader-mode");
     return () => el.classList.remove("reader-mode");

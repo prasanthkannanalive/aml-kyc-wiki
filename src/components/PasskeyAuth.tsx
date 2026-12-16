@@ -15,7 +15,8 @@ export default function PasskeyAuth() {
   const [supported, setSupported] = useState(false);
 
   useEffect(() => {
-    setSupported(browserSupportsWebAuthn());
+    const ok = browserSupportsWebAuthn();
+    queueMicrotask(() => setSupported(ok));
   }, []);
 
   if (!supported) return null;

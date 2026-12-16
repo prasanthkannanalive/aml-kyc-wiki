@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { daysUntil } from "@/lib/time";
 
 /* Launch banner — renders on the homepage whenever a promo is live
    (referral or founding-member). Driven entirely by site flags, so
@@ -15,9 +16,7 @@ export default function LaunchBanner({
 }) {
   if (!referralPct && !foundingPct) return null;
 
-  const daysLeft = referralEndsAt
-    ? Math.max(0, Math.ceil((Date.parse(referralEndsAt) - Date.now()) / 864e5))
-    : null;
+  const daysLeft = daysUntil(referralEndsAt);
 
   const headline = referralPct
     ? `Launch week — invite friends, you both get ${referralPct}% off Pro`

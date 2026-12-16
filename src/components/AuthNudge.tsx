@@ -51,8 +51,11 @@ export default function AuthNudge({ referralPct = null }: { referralPct?: number
       window.history.replaceState({}, "", pathname);
     }
     if (flag && user) {
-      setWelcome(user.name.split(" ")[0]);
-      setConfetti((c) => c + 1);
+      const first = user.name.split(" ")[0];
+      queueMicrotask(() => {
+        setWelcome(first);
+        setConfetti((c) => c + 1);
+      });
       const t = setTimeout(() => setWelcome(null), 6000);
       return () => clearTimeout(t);
     }

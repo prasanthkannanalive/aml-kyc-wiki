@@ -48,7 +48,7 @@ export default function ComparePage() {
           <p>
             Every AML learner faces the same question: certification or
             practical training? The honest answer is both — but they solve
-            different problems. Here's where each option wins.
+            different problems. Here&rsquo;s where each option wins.
           </p>
         }
         sections={[

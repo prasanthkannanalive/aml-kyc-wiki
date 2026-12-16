@@ -112,7 +112,9 @@ export default function PracticeReport() {
         reviewStreak = typeof rev === "number" ? rev : (rev?.streak ?? 0);
       }
 
-      setData({ tmDone, tmTotal: TM_ALERTS.length, tmScore, spotF1, spotCases, simBest, simPlayed, arcadeStreak, reviewStreak });
+      queueMicrotask(() =>
+        setData({ tmDone, tmTotal: TM_ALERTS.length, tmScore, spotF1, spotCases, simBest, simPlayed, arcadeStreak, reviewStreak })
+      );
     } catch {}
   }, []);
 

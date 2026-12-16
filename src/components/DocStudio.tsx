@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { DOC_LESSONS, type DocLesson } from "@/lib/doc-studio";
+import { DOC_LESSONS } from "@/lib/doc-studio";
 
 const LS_KEY = "aml-docstudio-v1";
 
@@ -28,7 +28,8 @@ export default function DocStudio() {
   const [answered, setAnswered] = useState(0);
 
   useEffect(() => {
-    setStates(loadStates());
+    const s = loadStates();
+    queueMicrotask(() => setStates(s));
   }, []);
 
   const doc = useMemo(

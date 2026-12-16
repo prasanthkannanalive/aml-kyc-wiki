@@ -11,12 +11,6 @@ interface Me {
   name: string;
 }
 
-const userIcon = (
-  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="8" cy="5.2" r="2.8" />
-    <path d="M2.8 13.4c.8-2.8 2.7-4.2 5.2-4.2s4.4 1.4 5.2 4.2" />
-  </svg>
-);
 
 // Logto mark — rounded square + keyhole, matches the auth pages
 const logtoIcon = (

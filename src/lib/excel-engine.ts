@@ -213,7 +213,7 @@ class Parser {
   }
 
   private parseCompare(): Node {
-    let l = this.parseConcat();
+    const l = this.parseConcat();
     const t = this.peek();
     if (t?.k === "op" && ["=", "<>", "<", "<=", ">", ">="].includes(t.v)) {
       this.next();
@@ -538,7 +538,7 @@ function aggregate(name: string, args: EvalVal[], ctx: Ctx): EvalVal {
   return "#NAME?";
 }
 
-function ifsFunc(args: EvalVal[], ctx: Ctx): EvalVal {
+function ifsFunc(args: EvalVal[], _ctx: Ctx): EvalVal {
   for (let i = 0; i + 1 < args.length; i += 2) {
     const c = truthy(args[i]);
     if (typeof c === "string") return c;

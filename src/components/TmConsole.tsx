@@ -93,7 +93,10 @@ const LEDGER_QUERIES: LedgerQuery[] = [
 
 export default function TmConsole({ preview = false }: { preview?: boolean }) {
   // Free preview: non-Pro users work the first alert in the queue only.
-  const TM_ALERTS = preview ? TM_ALERTS_SRC.slice(0, 1) : TM_ALERTS_SRC;
+  const TM_ALERTS = useMemo(
+    () => (preview ? TM_ALERTS_SRC.slice(0, 1) : TM_ALERTS_SRC),
+    [preview]
+  );
   const [selectedId, setSelectedId] = useState(TM_ALERTS[0].id);
   const [pane, setPane] = useState<Pane>("playbook");
   const [stepIdx, setStepIdx] = useState<Record<string, number>>({});
@@ -109,16 +112,20 @@ export default function TmConsole({ preview = false }: { preview?: boolean }) {
 
   useEffect(() => {
     const saved = loadSaved();
-    setStepIdx(saved.stepIdx ?? {});
-    setDispositions(saved.dispositions ?? {});
-    setNotes(saved.notes ?? {});
-    setSarDrafts(saved.sarDrafts ?? {});
+    queueMicrotask(() => {
+      setStepIdx(saved.stepIdx ?? {});
+      setDispositions(saved.dispositions ?? {});
+      setNotes(saved.notes ?? {});
+      setSarDrafts(saved.sarDrafts ?? {});
+    });
     // Deep link e.g. /tm-console?alert=TM-7004 opens a specific alert —
     // used by the featured funnel-account lab entry points.
     const want = new URLSearchParams(window.location.search).get("alert");
-    if (want && TM_ALERTS.some((a) => a.id === want)) setSelectedId(want);
-    setHydrated(true);
-  }, []);
+    queueMicrotask(() => {
+      if (want && TM_ALERTS.some((a) => a.id === want)) setSelectedId(want);
+      setHydrated(true);
+    });
+  }, [TM_ALERTS]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -157,7 +164,7 @@ export default function TmConsole({ preview = false }: { preview?: boolean }) {
       else if (opt?.partial) pts += 0.5;
     }
     return Math.round((pts / total) * 100);
-  }, [dispositions, done, total]);
+  }, [dispositions, done, total, TM_ALERTS]);
 
   const pick = (alertId: string, optIdx: number) => {
     if (dispositions[alertId] !== undefined) return;

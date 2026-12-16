@@ -98,9 +98,11 @@ export default function SarSprint() {
 
   // keep latest text accessible to the timer callback
   const textRef = useRef(text);
-  textRef.current = text;
   const finishRef = useRef<(b: string) => void>(() => {});
-  finishRef.current = (b: string) => finish(b, 0);
+  useEffect(() => {
+    textRef.current = text;
+    finishRef.current = (b: string) => finish(b, 0);
+  });
 
   useEffect(() => stop, []);
 

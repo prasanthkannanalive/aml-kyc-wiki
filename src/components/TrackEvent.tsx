@@ -17,7 +17,6 @@ export default function TrackEvent({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type, id }),
     }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, id]);
   return null;
 }

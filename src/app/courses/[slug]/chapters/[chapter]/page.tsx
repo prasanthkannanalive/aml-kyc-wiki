@@ -166,7 +166,6 @@ export default async function ChapterPage({
   const tocModulesTotal = tocModules.filter((m) => m.num > 0).length;
 
   // glossary terms that actually appear in this chapter — powers the "terms" strip
-  const lower = body.toLowerCase();
   const hasTerm = (t: string) =>
     new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}\\b`, "i").test(
       body

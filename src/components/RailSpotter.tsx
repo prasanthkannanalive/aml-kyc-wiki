@@ -213,7 +213,10 @@ export default function RailSpotter() {
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const d = JSON.parse(raw) as { best?: number };
-        if (typeof d.best === "number") setBest(d.best);
+        if (typeof d.best === "number") {
+          const b = d.best;
+          queueMicrotask(() => setBest(b));
+        }
       }
     } catch {}
   }, []);

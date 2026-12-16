@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { isPast } from "@/lib/time";
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch("/api/admin/action", {
@@ -562,7 +563,7 @@ export function DiscountCodeTable({
         </thead>
         <tbody>
           {codes.map((d) => {
-            const expired = d.expiresAt && new Date(d.expiresAt).getTime() < Date.now();
+            const expired = isPast(d.expiresAt);
             const exhausted = d.maxUses !== undefined && d.uses >= d.maxUses;
             return (
               <tr key={d.code} className="border-t border-line/60">

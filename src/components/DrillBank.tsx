@@ -120,7 +120,7 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
       const start = raw ? Number(raw) : Date.now();
       if (!raw) localStorage.setItem(PREVIEW_KEY, String(start));
       if (Number.isFinite(start) && Date.now() - start > PREVIEW_WINDOW_MS) {
-        setPreviewExpired(true);
+        queueMicrotask(() => setPreviewExpired(true));
       }
     } catch { /* storage unavailable — don't expire */ }
   }, [preview]);
@@ -181,7 +181,6 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
   }, []);
   useEffect(() => {
     if (previewExpired) track("preview-expired");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewExpired]);
 
   const drills = useMemo(

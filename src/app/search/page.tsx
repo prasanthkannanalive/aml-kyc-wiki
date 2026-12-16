@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { buildSearchItems } from "@/lib/search-index";
-import SearchBrowser, { type SearchItem } from "@/components/SearchBrowser";
+import SearchBrowser from "@/components/SearchBrowser";
 import SearchBox from "@/components/SearchBox";
 
 export const metadata: Metadata = {

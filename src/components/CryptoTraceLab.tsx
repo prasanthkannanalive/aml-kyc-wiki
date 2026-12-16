@@ -46,9 +46,17 @@ const EVASION_LABEL: Record<string, string> = {
   structuring: "Structuring",
 };
 
+
+function pickRandomId(list: { id: string }[]): string {
+  return list[Math.floor(Math.random() * list.length)].id;
+}
+
 export default function CryptoTraceLab({ preview = false }: { preview?: boolean }) {
   // Free preview: non-Pro users can open the first case file only.
-  const TRACE_SCENARIOS = preview ? TRACE_SCENARIOS_SRC.slice(0, 1) : TRACE_SCENARIOS_SRC;
+  const TRACE_SCENARIOS = useMemo(
+    () => (preview ? TRACE_SCENARIOS_SRC.slice(0, 1) : TRACE_SCENARIOS_SRC),
+    [preview]
+  );
   const [scenId, setScenId] = useState(TRACE_SCENARIOS[0].id);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<TraceHop | null>(null);
@@ -71,7 +79,7 @@ export default function CryptoTraceLab({ preview = false }: { preview?: boolean 
 
   const crimes = useMemo(
     () => Array.from(new Set(TRACE_SCENARIOS.map((s) => s.crime))),
-    []
+    [TRACE_SCENARIOS]
   );
 
   const filtered = useMemo(() => {
@@ -86,7 +94,7 @@ export default function CryptoTraceLab({ preview = false }: { preview?: boolean 
           s.chain.toLowerCase().includes(q) ||
           s.hops.some((h) => h.label.toLowerCase().includes(q)))
     );
-  }, [filterCrime, filterEvasion, query]);
+  }, [filterCrime, filterEvasion, query, TRACE_SCENARIOS]);
 
   const reset = (id: string) => {
     setScenId(id);
@@ -184,7 +192,7 @@ export default function CryptoTraceLab({ preview = false }: { preview?: boolean 
             ))}
           </select>
           <button
-            onClick={() => reset(TRACE_SCENARIOS[Math.floor(Math.random() * TRACE_SCENARIOS.length)].id)}
+            onClick={() => reset(pickRandomId(TRACE_SCENARIOS))}
             className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-body hover:bg-surface"
           >
             🎲 Random

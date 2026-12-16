@@ -19,7 +19,7 @@ export default function EddGuidePage() {
         intro={
           <p>
             EDD is where onboarding judgment gets tested. Do it too lightly and
-            you're exposed; do it as a checkbox and you've wasted the control.
+            you&rsquo;re exposed; do it as a checkbox and you&rsquo;ve wasted the control.
             This guide maps the triggers — high-risk customers, jurisdictions,
             products and activity — to the evidence each one actually requires.
           </p>

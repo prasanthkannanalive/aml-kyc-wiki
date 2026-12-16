@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
 import confetti from "canvas-confetti";
 import { generate } from "@/components/DataLab";
@@ -337,6 +337,7 @@ export default function SqlIde({
   const [ready, setReady] = useState(false);
   const [dbErr, setDbErr] = useState("");
   const dbRef = useRef<Database | null>(null);
+  const [dbObj, setDbObj] = useState<Database | null>(null);
 
   const initSel = (): Sel => {
     if (pro && initialChallengeId) {
@@ -370,10 +371,11 @@ export default function SqlIde({
       const raw = localStorage.getItem("sqlide:pane-w");
       if (raw) {
         const p = JSON.parse(raw) as { left?: number; right?: number };
-        setPaneW({
+        const w = {
           left: Math.min(560, Math.max(240, p.left ?? 330)),
           right: Math.min(620, Math.max(320, p.right ?? 430)),
-        });
+        };
+        queueMicrotask(() => setPaneW(w));
       }
     } catch {}
   }, []);
@@ -463,7 +465,8 @@ export default function SqlIde({
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const feedId = useRef(0);
   const lastSynErr = useRef("");
-  const logFeed = (kind: FeedItem["kind"], msg: string) =>
+  const logFeed = useCallback(
+    (kind: FeedItem["kind"], msg: string) =>
     setFeed((p) =>
       [
         {
@@ -474,7 +477,9 @@ export default function SqlIde({
         },
         ...p,
       ].slice(0, 40)
-    );
+    ),
+    []
+  );
 
   /* persist the activity feed across reloads (last 30 entries) */
   useEffect(() => {
@@ -483,12 +488,12 @@ export default function SqlIde({
       if (raw) {
         const saved = JSON.parse(raw) as FeedItem[];
         if (Array.isArray(saved) && saved.length) {
-          setFeed(saved.slice(0, 40));
+          const items = saved.slice(0, 40);
+          queueMicrotask(() => setFeed(items));
           feedId.current = Math.max(...saved.map((f) => f.id), 0);
         }
       }
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -515,7 +520,6 @@ export default function SqlIde({
   const stepIdx = sel.kind === "lesson" ? sel.step : 0;
   const lesson = sel.kind === "lesson" ? SQL_LESSONS[sel.idx] : null;
   const step = lesson ? lesson.steps[stepIdx] : null;
-  const stepKey = lesson && step ? `${lesson.id}:${stepIdx}` : "";
   const challenge = sel.kind === "challenge" ? SQL_CHALLENGES[sel.idx] : null;
 
   /* ---------- drafts + per-lesson step progress persist locally ---------- */
@@ -550,7 +554,6 @@ export default function SqlIde({
     draftRestored.current = true;
     const d = draftsRef.current[selDraftKey];
     if (d) setSql(d);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selDraftKey]);
 
   /* autosave the editor contents per quest/step */
@@ -576,8 +579,7 @@ export default function SqlIde({
           for (const i of JSON.parse(raw) as number[]) all.add(`${l.id}:${i}`);
       } catch {}
     }
-    setDoneSteps(all);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    queueMicrotask(() => setDoneSteps(all));
   }, []);
 
   useEffect(() => {
@@ -595,7 +597,7 @@ export default function SqlIde({
   const expected = useMemo(() => {
     if (sel.kind !== "lesson" || !step?.referenceSql || !ready) return null;
     try {
-      const res = dbRef.current?.exec(step.referenceSql);
+      const res = dbObj?.exec(step.referenceSql);
       if (!res?.length) return null;
       return {
         columns: res[0].columns,
@@ -605,12 +607,13 @@ export default function SqlIde({
     } catch {
       return null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, stepIdx, ready]);
+  }, [sel, step, dbObj, ready]);
 
   /* first-visit walkthrough — auto-open the guide once */
   useEffect(() => {
-    if (!localStorage.getItem("sqlide:guide-seen")) setShowGuide(true);
+    if (!localStorage.getItem("sqlide:guide-seen")) {
+      queueMicrotask(() => setShowGuide(true));
+    }
   }, []);
   const closeGuide = () => {
     setShowGuide(false);
@@ -652,6 +655,7 @@ export default function SqlIde({
   const reloadEngine = () => {
     dbRef.current?.close();
     dbRef.current = null;
+    setDbObj(null);
     setReady(false);
     setDbErr("");
     setEngineSlow(false);
@@ -667,8 +671,10 @@ export default function SqlIde({
 
   useEffect(() => {
     let dead = false;
-    setReady(false);
-    setDbErr("");
+    queueMicrotask(() => {
+      setReady(false);
+      setDbErr("");
+    });
     (async () => {
       try {
         const SQL = await getSql();
@@ -822,6 +828,7 @@ export default function SqlIde({
 
         if (!dead) {
           dbRef.current = db;
+          setDbObj(db);
           setReady(true);
         }
       } catch (e) {
@@ -907,7 +914,7 @@ export default function SqlIde({
 
   useEffect(() => {
     if (sel.kind !== "lesson" || !ready || !sql.trim() || !step) {
-      setLive(null);
+      queueMicrotask(() => setLive(null));
       return;
     }
     const t = setTimeout(() => {
@@ -951,7 +958,7 @@ export default function SqlIde({
 
   useEffect(() => {
     if (!ready || !sql.trim()) {
-      setSyntaxErr("");
+      queueMicrotask(() => setSyntaxErr(""));
       return;
     }
     const t = setTimeout(() => {
@@ -971,7 +978,7 @@ export default function SqlIde({
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [sql, ready]);
+  }, [sql, ready, logFeed]);
 
   /* ---------------- run query ---------------- */
 

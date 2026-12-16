@@ -42,6 +42,7 @@ export default function ModeToggle({
     try {
       localStorage.setItem("learn-mode", next);
     } catch {}
+    // eslint-disable-next-line react-hooks/immutability -- event-handler side effect, not render
     document.cookie = `${COOKIE}=${next};path=/;max-age=31536000;samesite=lax`;
     router.refresh();
   }

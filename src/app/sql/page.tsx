@@ -46,6 +46,14 @@ interface PathItem {
   tier?: SqlTier;
 }
 
+
+function countRecentSqlEntries(progress: Record<string, string>): number {
+  const weekAgo = Date.now() - 7 * 864e5;
+  return Object.entries(progress).filter(
+    ([k, ts]) => k.startsWith("sqlpass:") && new Date(ts).getTime() > weekAgo
+  ).length;
+}
+
 export default async function SqlTrackPage({
   searchParams,
 }: {
@@ -190,9 +198,6 @@ export default async function SqlTrackPage({
   const rank = RANKS[rankIdx];
   const nextRank = RANKS[rankIdx + 1];
   const rankSpan = nextRank ? nextRank.xp - rank.xp : 1;
-  const rankPct = nextRank
-    ? Math.min(100, Math.round(((earnedXp - rank.xp) / rankSpan) * 100))
-    : 100;
   const nextItem = resolvedModules
     .flatMap((m) => m.items)
     .find((i) => !i.done && i.kind !== "capstone");
@@ -201,10 +206,7 @@ export default async function SqlTrackPage({
   const sqlEntries = Object.entries(progress).filter(([k]) =>
     k.startsWith("sqlpass:")
   );
-  const weekAgo = Date.now() - 7 * 864e5;
-  const questsThisWeek = sqlEntries.filter(
-    ([, ts]) => new Date(ts).getTime() > weekAgo
-  ).length;
+  const questsThisWeek = countRecentSqlEntries(progress);
   const doneDays = new Set(
     sqlEntries.map(([, ts]) => new Date(ts).toISOString().slice(0, 10))
   );

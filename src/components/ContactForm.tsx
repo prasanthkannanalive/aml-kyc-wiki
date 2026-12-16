@@ -14,14 +14,16 @@ export default function ContactForm() {
     const q = new URLSearchParams(window.location.search);
     const topic = q.get("topic");
     const seats = q.get("seats");
-    setForm((f) => ({
-      ...f,
-      topic: topic === "team-demo" ? "Team / enterprise enquiry" : f.topic,
-      message:
-        seats && !f.message
-          ? `Interested in a team plan for ${seats} seats. Please share pricing, onboarding steps and a pilot timeline.`
-          : f.message,
-    }));
+    queueMicrotask(() =>
+      setForm((f) => ({
+        ...f,
+        topic: topic === "team-demo" ? "Team / enterprise enquiry" : f.topic,
+        message:
+          seats && !f.message
+            ? `Interested in a team plan for ${seats} seats. Please share pricing, onboarding steps and a pilot timeline.`
+            : f.message,
+      }))
+    );
   }, []);
 
   const submit = async (e: React.FormEvent) => {

@@ -43,7 +43,7 @@ export default function SarWriter() {
         { label: "Action & recommendation", score: action, max: 10, tip: actionTerms ? "Action stated" : "State what was done and what happens next" },
       ],
     };
-  }, [ex, lower, hits, coverage, wordCount]);
+  }, [ex, lower, hits, coverage, wordCount, draft]);
 
   const start = (e: SarExercise) => {
     setEx(e);

@@ -243,11 +243,15 @@ export default function CryptoRiskSpotter() {
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (Array.isArray(s.results)) setResults(s.results);
-        if (typeof s.idx === "number") setIdx(Math.min(s.idx, CASES.length));
+        const r = Array.isArray(s.results) ? s.results : null;
+        const i = typeof s.idx === "number" ? Math.min(s.idx, CASES.length) : null;
+        queueMicrotask(() => {
+          if (r) setResults(r);
+          if (i !== null) setIdx(i);
+        });
       }
     } catch {}
-    setHydrated(true);
+    queueMicrotask(() => setHydrated(true));
   }, []);
 
   useEffect(() => {

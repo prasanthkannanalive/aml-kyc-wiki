@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import QuizDebrief from "@/components/QuizDebrief";
@@ -35,7 +35,7 @@ export default function ModuleQuiz({
   const [submitted, setSubmitted] = useState(false);
   const [round, setRound] = useState(1);
   const [cleared, setCleared] = useState(false);
-  const roundAnswers = useRef<number[][]>([]);
+  const [roundAnswers, setRoundAnswers] = useState<number[][]>([]);
 
   const score = picked.filter((p, i) => p === questions[i].answer).length;
   const allAnswered = picked.every((p) => p !== null);
@@ -77,8 +77,8 @@ export default function ModuleQuiz({
 
     // Gauntlet: a round only counts on a perfect score.
     if (!perfect) return;
-    const rounds = [...roundAnswers.current, picked.map((p) => p ?? -1)];
-    roundAnswers.current = rounds;
+    const rounds = [...roundAnswers, picked.map((p) => p ?? -1)];
+    setRoundAnswers(rounds);
     if (rounds.length >= GAUNTLET_ROUNDS) {
       setCleared(true);
       if (trackId) {
@@ -108,7 +108,7 @@ export default function ModuleQuiz({
   };
 
   const restart = () => {
-    roundAnswers.current = [];
+    setRoundAnswers([]);
     setRound(1);
     setCleared(false);
     retake();
@@ -151,7 +151,7 @@ export default function ModuleQuiz({
             <span
               key={i}
               className={`h-1.5 flex-1 rounded-full ${
-                i < roundAnswers.current.length
+                i < roundAnswers.length
                   ? "bg-emerald-400"
                   : i === round - 1
                     ? "bg-amber-400/70"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { daysUntil } from "@/lib/time";
 
 /* Referral invite card — shows the member's share link, one-tap share
    buttons (Telegram / WhatsApp / X) and a copy-link fallback for
@@ -28,7 +29,8 @@ export default function ReferralCard({
   const [subMsg, setSubMsg] = useState("");
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    const o = window.location.origin;
+    queueMicrotask(() => setOrigin(o));
   }, []);
 
   const submitPost = async () => {
@@ -55,9 +57,7 @@ export default function ReferralCard({
   };
 
   const link = origin ? `${origin}/?ref=${code}` : "";
-  const daysLeft = endsAt
-    ? Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 864e5))
-    : null;
+  const daysLeft = daysUntil(endsAt);
   const text = pct
     ? `I'm learning AML/KYC hands-on — interactive labs, daily alerts and certs. Join with my link and we both get ${pct}% off Pro: `
     : "I'm learning AML/KYC hands-on — interactive labs, daily alerts and certs. Join me: ";

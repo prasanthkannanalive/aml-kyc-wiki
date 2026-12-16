@@ -172,7 +172,7 @@ export default async function Home() {
                   href="/challenge"
                   className="hero-anim-cta rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
                 >
-                  Try today's challenge →
+                  Try today&rsquo;s challenge →
                 </Link>
                 <Link
                   href="/sandbox"
