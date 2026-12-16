@@ -3,20 +3,29 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  FORUM_CHANNELS,
-  forumChannelName,
-  type ForumMember,
-  type ForumPost,
+  FORUM_ROOMS,
+  forumRoomName,
+  type ForumFeedItem,
+  type ForumMemberLite,
 } from "@/lib/forum";
 import type { JobPost } from "@/lib/job-feed";
 
 const TABS = [
-  { id: "latest", label: "Latest" },
-  { id: "trending", label: "Trending" },
-  { id: "replies", label: "Most replied" },
+  { id: "all", label: "All activity" },
+  { id: "jobs", label: "Open roles" },
+  { id: "chat", label: "Live chat" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+function timeAgo(iso: string): string {
+  const s = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
 
 function initials(name: string) {
   return name
@@ -27,21 +36,15 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function Avatar({ name, top }: { name: string; top?: boolean }) {
+function Avatar({ name }: { name: string }) {
   return (
-    <span
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-        top
-          ? "bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/40"
-          : "bg-sky-400/15 text-sky-300 ring-1 ring-sky-400/25"
-      }`}
-    >
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-400/15 text-xs font-bold text-sky-300 ring-1 ring-sky-400/25">
       {initials(name)}
     </span>
   );
 }
 
-function JobCard({ post, job }: { post: ForumPost; job: JobPost }) {
+function JobCard({ job }: { job: JobPost }) {
   return (
     <article className="rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/5 to-transparent p-5">
       <div className="flex items-start gap-3">
@@ -54,7 +57,7 @@ function JobCard({ post, job }: { post: ForumPost; job: JobPost }) {
               Open role
             </span>
             <span className="font-mono text-[10px] text-faint">
-              #{forumChannelName(post.channel)} · {job.location}
+              #job-board · {job.location}
             </span>
           </div>
           <h3 className="mt-1.5 text-base font-bold text-ink">{job.title}</h3>
@@ -63,7 +66,14 @@ function JobCard({ post, job }: { post: ForumPost; job: JobPost }) {
           </p>
         </div>
       </div>
-      <p className="mt-3 text-sm leading-6 text-muted">{post.excerpt}</p>
+      <ul className="mt-3 space-y-1">
+        {job.responsibilities.slice(0, 2).map((r, i) => (
+          <li key={i} className="flex gap-2 text-[13px] leading-5 text-muted">
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-400/70" />
+            {r}
+          </li>
+        ))}
+      </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <a
           href={job.source.url}
@@ -80,60 +90,35 @@ function JobCard({ post, job }: { post: ForumPost; job: JobPost }) {
           Prep for this role: {job.prep.label} →
         </Link>
         <span className="ml-auto font-mono text-[10px] text-faint">
-          posted {post.time} · {post.views} views
+          posted {timeAgo(job.postedAt)}
         </span>
       </div>
     </article>
   );
 }
 
-function PostCard({ post }: { post: ForumPost }) {
+function ChatCard({ item }: { item: Extract<ForumFeedItem, { kind: "chat" }> }) {
+  const m = item.msg;
   return (
     <article className="rounded-2xl border border-line bg-surface/50 p-5 transition-colors hover:border-emerald-400/25">
       <div className="flex items-start gap-3">
-        <Avatar name={post.author.name} top={post.author.top} />
+        <Avatar name={m.name} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {post.pinned && (
-              <span className="rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-amber-300">
-                Pinned
-              </span>
-            )}
-            <span className="text-sm font-semibold text-ink">
-              {post.author.name}
-            </span>
+            <span className="text-sm font-semibold text-ink">{m.name}</span>
             <span className="font-mono text-[10px] text-faint">
-              @{post.author.handle}
-              {post.author.role ? ` · ${post.author.role}` : ""} · {post.time}
+              in #{item.roomName} · {timeAgo(m.at)}
             </span>
           </div>
-          <h3 className="mt-1.5 text-base font-bold leading-snug text-ink">
-            {post.title}
-          </h3>
-          <p className="mt-1.5 text-sm leading-6 text-muted">{post.excerpt}</p>
-          {post.tags && post.tags.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {post.tags.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full border border-line px-2 py-0.5 text-[10px] font-medium text-faint"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
+          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-muted">
+            {m.text}
+          </p>
           <div className="mt-3 flex items-center gap-4 border-t border-line/60 pt-3 text-xs text-faint">
-            <span className="font-mono">
-              #{forumChannelName(post.channel)}
-            </span>
-            <span>{post.replies} replies</span>
-            <span>{post.views} views</span>
             <Link
               href="/community"
               className="ml-auto font-medium text-emerald-400 hover:underline"
             >
-              Read discussion →
+              Reply in live room →
             </Link>
           </div>
         </div>
@@ -143,95 +128,117 @@ function PostCard({ post }: { post: ForumPost }) {
 }
 
 export default function ForumBoard({
-  posts,
+  items,
   members,
-  jobs,
+  stats,
 }: {
-  posts: ForumPost[];
-  members: ForumMember[];
-  jobs: Record<string, JobPost>;
+  items: ForumFeedItem[];
+  members: ForumMemberLite[];
+  stats: { members: number; roles: number; rooms: number; messages: number };
 }) {
-  const [tab, setTab] = useState<TabId>("latest");
-  const [channel, setChannel] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("all");
+  const [room, setRoom] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const visible = useMemo(() => {
-    let list = posts;
-    if (channel) list = list.filter((p) => p.channel === channel);
+    let list = items;
+    if (tab === "jobs") list = list.filter((i) => i.kind === "job");
+    else if (tab === "chat") list = list.filter((i) => i.kind === "chat");
+    if (room) list = list.filter((i) => i.kind === "chat" && i.room === room);
     const q = query.trim().toLowerCase();
     if (q)
-      list = list.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.excerpt.toLowerCase().includes(q) ||
-          p.author.name.toLowerCase().includes(q) ||
-          (p.tags ?? []).some((t) => t.toLowerCase().includes(q))
+      list = list.filter((i) =>
+        i.kind === "job"
+          ? [i.job.title, i.job.company, ...i.job.responsibilities]
+              .join(" ")
+              .toLowerCase()
+              .includes(q)
+          : i.msg.text.toLowerCase().includes(q) ||
+            i.msg.name.toLowerCase().includes(q)
       );
-    const sorted = [...list];
-    if (tab === "trending") sorted.sort((a, b) => b.hot - a.hot);
-    else if (tab === "replies") sorted.sort((a, b) => b.replies - a.replies);
-    // pinned posts always float to the top of Latest
-    if (tab === "latest") sorted.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-    return sorted;
-  }, [posts, tab, channel, query]);
+    return [...list].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  }, [items, tab, room, query]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)_270px]">
-      {/* ── channels sidebar ─────────────────────────── */}
+      {/* ── rooms sidebar ────────────────────────────── */}
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <div className="rounded-2xl border border-line bg-surface/50 p-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
-            Channels
+            Live rooms
           </p>
           <ul className="mt-3 space-y-0.5">
             <li>
               <button
-                onClick={() => setChannel(null)}
+                onClick={() => setRoom(null)}
                 className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
-                  !channel ? "bg-emerald-400/10 font-semibold text-emerald-300" : "text-muted hover:bg-white/5 hover:text-ink"
+                  !room
+                    ? "bg-emerald-400/10 font-semibold text-emerald-300"
+                    : "text-muted hover:bg-white/5 hover:text-ink"
                 }`}
               >
-                <span># all channels</span>
+                <span># all rooms</span>
                 <span className="font-mono text-[10px] text-faint">
-                  {posts.length}
+                  {items.filter((i) => i.kind === "chat").length}
                 </span>
               </button>
             </li>
-            {FORUM_CHANNELS.map((c) => (
-              <li key={c.id}>
-                <button
-                  onClick={() => setChannel(c.id)}
-                  title={c.desc}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
-                    channel === c.id
-                      ? "bg-emerald-400/10 font-semibold text-emerald-300"
-                      : "text-muted hover:bg-white/5 hover:text-ink"
-                  }`}
-                >
-                  <span className="truncate"># {c.name}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-faint">
-                    {c.posts}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {FORUM_ROOMS.map((r) => {
+              const count = items.filter(
+                (i) => i.kind === "chat" && i.room === r.id
+              ).length;
+              return (
+                <li key={r.id}>
+                  <button
+                    onClick={() => setRoom(r.id)}
+                    title={r.blurb}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                      room === r.id
+                        ? "bg-emerald-400/10 font-semibold text-emerald-300"
+                        : "text-muted hover:bg-white/5 hover:text-ink"
+                    }`}
+                  >
+                    <span className="truncate"># {r.name}</span>
+                    <span className="shrink-0 font-mono text-[10px] text-faint">
+                      {count}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            <li>
+              <button
+                onClick={() => {
+                  setRoom(null);
+                  setTab("jobs");
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                  tab === "jobs"
+                    ? "bg-emerald-400/10 font-semibold text-emerald-300"
+                    : "text-muted hover:bg-white/5 hover:text-ink"
+                }`}
+              >
+                <span># job-board</span>
+                <span className="shrink-0 font-mono text-[10px] text-faint">
+                  {stats.roles}
+                </span>
+              </button>
+            </li>
           </ul>
         </div>
 
         <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
-            About the club
+            Live data only
           </p>
           <p className="mt-2 text-xs leading-5 text-muted">
-            AML/KYC Wiki&apos;s practitioner community — discuss alerts, filing
-            craft, hiring signals and cert prep with people who do the work.
+            This feed shows real community chat, real job postings and real
+            member signups — nothing pre-written. Posts happen in the{" "}
+            <Link href="/community" className="text-emerald-400 hover:underline">
+              live debrief rooms
+            </Link>
+            .
           </p>
-          <Link
-            href="/community"
-            className="mt-3 inline-block text-xs font-semibold text-emerald-400 hover:underline"
-          >
-            Join live debrief rooms →
-          </Link>
         </div>
       </aside>
 
@@ -256,22 +263,36 @@ export default function ForumBoard({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search discussions…"
+            placeholder="Search activity…"
             className="min-w-0 flex-1 rounded-xl border border-line bg-surface/60 px-3.5 py-2 text-sm text-ink placeholder:text-faint focus:border-emerald-400/40 focus:outline-none"
           />
         </div>
 
         <div className="mt-4 space-y-4">
           {visible.length === 0 && (
-            <p className="rounded-2xl border border-line bg-surface/50 p-8 text-center text-sm text-muted">
-              No discussions match — try another channel or search.
-            </p>
+            <div className="rounded-2xl border border-line bg-surface/50 p-8 text-center">
+              <p className="text-sm font-semibold text-ink">
+                {query || room || tab !== "all"
+                  ? "Nothing matches — try clearing the filters."
+                  : "The floor is quiet — be the first to post."}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Live chat runs in the debrief rooms and refreshes every few
+                seconds.
+              </p>
+              <Link
+                href="/community"
+                className="mt-4 inline-block rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300"
+              >
+                Open live rooms →
+              </Link>
+            </div>
           )}
-          {visible.map((p) =>
-            p.kind === "job" && p.jobId && jobs[p.jobId] ? (
-              <JobCard key={p.id} post={p} job={jobs[p.jobId]} />
+          {visible.map((i) =>
+            i.kind === "job" ? (
+              <JobCard key={i.id} job={i.job} />
             ) : (
-              <PostCard key={p.id} post={p} />
+              <ChatCard key={i.id} item={i} />
             )
           )}
         </div>
@@ -281,23 +302,33 @@ export default function ForumBoard({
       <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
         <div className="rounded-2xl border border-line bg-surface/50 p-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
-            New around here
+            New members
           </p>
-          <ul className="mt-3 space-y-3">
-            {members.map((m) => (
-              <li key={m.handle} className="flex items-center gap-2.5">
-                <Avatar name={m.name} />
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-ink">
-                    {m.name}
-                  </p>
-                  <p className="truncate font-mono text-[10px] text-faint">
-                    @{m.handle} · joined {m.joined}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {members.length === 0 ? (
+            <p className="mt-3 text-xs text-faint">
+              No members yet —{" "}
+              <Link href="/signup" className="text-emerald-400 hover:underline">
+                create the first account
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {members.map((m, i) => (
+                <li key={`${m.name}-${i}`} className="flex items-center gap-2.5">
+                  <Avatar name={m.name} />
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-ink">
+                      {m.name}
+                    </p>
+                    <p className="font-mono text-[10px] text-faint">
+                      joined {timeAgo(m.joined)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="rounded-2xl border border-line bg-surface/50 p-4">
@@ -305,8 +336,8 @@ export default function ForumBoard({
             Hiring?
           </p>
           <p className="mt-2 text-xs leading-5 text-muted">
-            Post a role in #job-board or browse live openings matched to AML/KYC
-            disciplines.
+            Browse live AML/KYC openings matched to disciplines, or post a role
+            in the community.
           </p>
           <Link
             href="/careers"
@@ -318,13 +349,14 @@ export default function ForumBoard({
 
         <div className="rounded-2xl border border-line bg-surface/50 p-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">
-            Club stats
+            Live stats
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
             {[
-              { n: "4.2k", l: "members" },
-              { n: "6.1k", l: "discussions" },
-              { n: "312", l: "online" },
+              { n: String(stats.members), l: "members" },
+              { n: String(stats.roles), l: "open roles" },
+              { n: String(stats.messages), l: "room messages" },
+              { n: String(stats.rooms), l: "live rooms" },
             ].map((s) => (
               <div key={s.l} className="rounded-lg border border-line/60 bg-black/20 py-2">
                 <p className="text-sm font-bold text-emerald-400">{s.n}</p>
