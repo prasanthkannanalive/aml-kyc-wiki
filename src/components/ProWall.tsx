@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TrackEvent from "@/components/TrackEvent";
 
 /** The upgrade wall shown to non-Pro users who have already tried free content. */
 export function ProWall({
@@ -10,6 +11,7 @@ export function ProWall({
 }) {
   return (
     <div className="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/10 to-transparent p-8 text-center">
+      <TrackEvent type="paywall" id={tool} />
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-400/15 text-xl">
         🔒
       </div>
@@ -41,6 +43,7 @@ export function ProWall({
 export function StarterWall({ tool }: { tool: string }) {
   return (
     <div className="rounded-2xl border border-zinc-400/20 bg-zinc-400/5 p-8 text-center">
+      <TrackEvent type="paywall" id={`starter:${tool}`} />
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-400/15 text-xl">
         📖
       </div>

@@ -166,6 +166,24 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
     }).catch(() => {});
   };
 
+  const track = (id: string) => {
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "drill", id }),
+    }).catch(() => {});
+  };
+
+  // Funnel: bank opened (preview vs full) and preview expiry.
+  useEffect(() => {
+    track(preview ? "preview-open" : "open");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (previewExpired) track("preview-expired");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewExpired]);
+
   const drills = useMemo(
     () =>
       bank.filter(
@@ -225,6 +243,7 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
   const next = () => {
     if (safeIdx === drills.length - 1) {
       const pct = drills.length ? Math.round((score / drills.length) * 100) : 0;
+      track(`complete-${pct >= 80 ? "high" : pct >= 50 ? "mid" : "low"}`);
       syncProgress(pct, bestStreak, misses);
       setBest((b) => {
         const nextBest =

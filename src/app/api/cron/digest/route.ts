@@ -120,6 +120,28 @@ export async function GET(req: NextRequest) {
     if (!Number.isFinite(ageDays)) continue;
     const h = createHash("sha256").update(s.email).digest("hex").slice(0, 16);
 
+    if (ageDays >= 2 && ageDays < 3) {
+      const f = `drip:d2:${h}`;
+      if ((await getStat(f)) === 0 && outbox.length < budget) {
+        dripFlags.push(f);
+        outbox.push({
+          to: [s.email],
+          subject: "Day 2 — disposition is a skill, not a gut call",
+          html: `
+            <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#18181b">
+              <p style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#059669;font-weight:700">AML/KYC Wiki — day 2</p>
+              <h1 style="font-size:20px;margin:8px 0 12px">Suspicious, legitimate — or unclear?</h1>
+              <p style="font-size:14px;line-height:1.6;color:#3f3f46">Real alert queues are full of cases that aren't clean yes/no. The <strong>unclear</strong> disposition — step-up verify, request information, monitor 24–72h — is where junior analysts lose marks and senior analysts save them. Precision beats volume: over-escalation burns investigation capacity; under-escalation misses the layer.</p>
+              <p style="font-size:14px;line-height:1.6;color:#3f3f46;margin-top:12px">Drill it: the <a href="${SITE}/drills" style="color:#059669">Drill Bank</a> has 200 disposition cases leveled Novice → Hero across ten typologies — first drills are free.</p>
+              <p style="margin:20px 0">
+                <a href="${SITE}/drills" style="display:inline-block;background:#10b981;color:#052e1b;font-weight:700;font-size:14px;padding:10px 20px;border-radius:8px;text-decoration:none">Start drilling →</a>
+              </p>
+              <p style="font-size:11px;color:#a1a1aa">You're receiving this because you subscribed at ${SITE}. Reply to unsubscribe.</p>
+            </div>`,
+        });
+      }
+    }
+
     if (ageDays >= 3 && ageDays < 4) {
       const f = `drip:d3:${h}`;
       if ((await getStat(f)) === 0 && outbox.length < budget) {

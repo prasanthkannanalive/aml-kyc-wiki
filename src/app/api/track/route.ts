@@ -5,7 +5,7 @@ import { CHAPTER_QUIZZES } from "@/lib/chapter-quizzes";
 import { getCourse } from "@/lib/content";
 import { getChapter } from "@/lib/chapters";
 
-const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge", "subscribe", "checkout", "signup"]);
+const ALLOWED = new Set(["course", "chapter", "interview", "glossary", "search", "complete", "quiz", "quizpass", "exam", "sandbox", "sim", "arcade", "challenge", "subscribe", "checkout", "signup", "paywall", "drill"]);
 
 /** "slug/num" where slug is a course and num a real chapter. */
 function validChapterRef(id: string): boolean {
