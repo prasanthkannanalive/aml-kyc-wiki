@@ -87,6 +87,7 @@ export const EXTRA_NAV_PATHS: NavItemDef[] = [
   { href: "/tm-console", label: "TM Console" },
   { href: "/community", label: "Community" },
   { href: "/forum", label: "Forum" },
+  { href: "/drills", label: "Drill Bank" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
