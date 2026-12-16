@@ -207,6 +207,74 @@ export const VENDORS: StackVendor[] = [
       "Strong in banking; expanding into crypto monitoring",
     ],
   },
+  {
+    name: "Oracle Mantas",
+    layer: "workflow",
+    tagline: "Enterprise TMS for banks — Mantas Reader/Manager for alert investigation",
+    caps: [
+      "Reader/Manager investigation workbenches for L1/L2 alert review",
+      "Entity resolution & link analysis across customer networks",
+      "Case management with SAR/STR workflow and audit trail",
+      "Deployed across tier-1 banks; common in offshore delivery centres",
+    ],
+    seenIn: "Named in bank GBS and managed-services JDs alongside Actimize",
+  },
+  {
+    name: "Fircosoft",
+    layer: "workflow",
+    tagline: "Cloud-native AML/TMS suite — popular with mid-tier banks and fintechs",
+    caps: [
+      "Real-time transaction monitoring with configurable rules",
+      "Alert investigation, case management and regulatory reporting",
+      "KYC/CDD onboarding workflows in the same platform",
+      "API-first SaaS deployment — faster to stand up than on-prem TMS",
+    ],
+    seenIn: "Named in European and Middle-East bank AML JDs",
+  },
+  {
+    name: "Nasdaq Verafin",
+    layer: "workflow",
+    tagline: "Cloud TMS strong in North American community banks & credit unions",
+    caps: [
+      "AI-assisted alert prioritisation to cut false positives",
+      "Investigation case files with SAR workflow",
+      "Sanctions/PEP screening integration",
+      "Popular with US regional banks post-acquisition by Nasdaq",
+    ],
+  },
+  {
+    name: "Quantexa",
+    layer: "workflow",
+    tagline: "Entity-resolution platform — graph-based financial-crime detection",
+    caps: [
+      "Entity resolution across customers, counterparties and transactions",
+      "Network/graph analytics surfacing hidden mule & fraud rings",
+      "Dynamic risk scoring that updates as new data lands",
+      "Strong in investigations-heavy roles, not just alert queues",
+    ],
+  },
+  {
+    name: "Featurespace",
+    layer: "workflow",
+    tagline: "Adaptive behavioral analytics — ARIC engine for fraud & AML",
+    caps: [
+      "Self-learning models adapt to each customer's normal behaviour",
+      "Real-time scoring on cards, payments and onboarding",
+      "Case management and investigator workbench",
+      "Deployed by major banks for card fraud and AML monitoring",
+    ],
+  },
+  {
+    name: "SAS AML",
+    layer: "workflow",
+    tagline: "Enterprise analytics TMS — rules + ML in one platform",
+    caps: [
+      "Broad rules engine for typology-based monitoring",
+      "Investigation workbench with entity linking",
+      "Regulatory reporting templates for SAR/STR/ goAML",
+      "Common in large-bank and government-adjacent deployments",
+    ],
+  },
 ];
 
 // ---- how the stack fits the SAR workflow ----

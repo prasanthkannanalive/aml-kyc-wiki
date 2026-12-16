@@ -17,7 +17,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "sql-alerts",
     label: "SQL & alert triage",
-    keywords: ["sql", "query", "queries", "database", "alert queue", "alert investigation", "case management system", "misys", "fis", "aml analytics"],
+    keywords: ["sql", "query", "queries", "database", "alert queue", "alert investigation", "alert review", "alert disposition", "case management system", "misys", "fis", "aml analytics", "l2 alert", "level 2 alert", "tier 2", "tier-2"],
     href: "/sql/ide",
     cta: "Practice alert queries in the SQL IDE",
     note: "JDs increasingly list SQL — the IDE has guided lessons on real alert tables.",
@@ -33,7 +33,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "kyc-cdd",
     label: "KYC / CDD / EDD",
-    keywords: ["kyc", "know your customer", "cdd", "customer due diligence", "edd", "enhanced due diligence", "onboarding", "remediation", "ubo", "beneficial owner", "periodic review"],
+    keywords: ["kyc", "know your customer", "cdd", "customer due diligence", "edd", "enhanced due diligence", "onboarding", "remediation", "ubo", "beneficial owner", "periodic review", "customer risk", "risk rating", "risk assessment", "risk score", "risk-based approach"],
     href: "/courses/kyc-cdd-tm-analyst",
     cta: "KYC/CDD certification course",
     note: "Core screening + onboarding craft — CDD vs EDD triggers and UBO tracing.",
@@ -49,7 +49,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "tm-typologies",
     label: "Transaction monitoring & typologies",
-    keywords: ["transaction monitoring", "typology", "typologies", "monitoring", "threshold", "velocity", "structuring", "smurfing", "alert tuning", "model"],
+    keywords: ["transaction monitoring", "typology", "typologies", "monitoring", "threshold", "velocity", "structuring", "smurfing", "alert tuning", "model", "red flag", "red flags"],
     href: "/typologies",
     cta: "Typologies cheat sheet + TM labs",
     note: "Know placement/layering/integration cold — examiners probe this directly.",
@@ -93,6 +93,30 @@ export const JD_SKILLS: JdSkill[] = [
     href: "/cert-mocks",
     cta: "Certification mocks — real exam format",
     note: "NISM-XXIV and IIBF are the India-standard signals; CAMS for global roles.",
+  },
+  {
+    id: "tm-platforms",
+    label: "TMS platforms & vendor tools",
+    keywords: ["actimize", "mantas", "fircosoft", "verafin", "quantexa", "unit21", "featurespace", "feedzai", "sas aml", "oracle fccm", "nice actimize", "tms", "ftran", "netreveal", "case manager"],
+    href: "/stack",
+    cta: "Compliance stack browser — every platform",
+    note: "JDs name the queue software — know what Actimize, Mantas, Verafin and Unit21 actually do.",
+  },
+  {
+    id: "risk-rating",
+    label: "Customer risk rating",
+    keywords: ["customer risk rating", "customer risk assessment", "customer risk score", "risk banding", "low medium high risk", "inherent risk", "residual risk"],
+    href: "/risk-lab",
+    cta: "Calibrate risk ratings in the Risk Lab",
+    note: "Over-rating burns EDD capacity, under-rating is a finding — examiners probe the methodology.",
+  },
+  {
+    id: "fc-investigations",
+    label: "Financial crime investigations",
+    keywords: ["financial crime", "money laundering investigation", "investigation", "investigations", "case investigation", "funds tracing", "tracing funds", "money trail"],
+    href: "/lookback",
+    cta: "Work a retrospective investigation",
+    note: "The lookback lab re-works closed alerts the way a Big 4 engagement does.",
   },
   {
     id: "interview",

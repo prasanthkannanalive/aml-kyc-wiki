@@ -89,6 +89,40 @@ export const OPS_TOOLING: ModuleQuizQuestion[] = [
     ],
   },
   {
+    q: 'Oracle Mantas is best known for:',
+    options: [
+      'A retail banking app',
+      'Its Reader/Manager investigation workbenches for L1/L2 alert review in banks',
+      'A sanctions list',
+      'A crypto exchange',
+    ],
+    answer: 1,
+    section: 'TM Platforms',
+    explain: [
+      "Wrong — it's an AML platform, not a consumer app.",
+      'Correct — Mantas Reader/Manager are the alert-investigation workbenches tier-1 banks run their L1/L2 queues in.',
+      "Wrong — it's software, not a list.",
+      'Wrong — unrelated to exchanges.',
+    ],
+  },
+  {
+    q: 'Fircosoft is best described as:',
+    options: [
+      'A government regulator',
+      'A cloud-native AML/TMS suite covering monitoring, case management and KYC',
+      'A chain-analysis tool',
+      'A payment rail',
+    ],
+    answer: 1,
+    section: 'TM Platforms',
+    explain: [
+      'Wrong — it is a vendor platform, not a regulator.',
+      'Correct — Fircosoft is a SaaS AML suite: real-time monitoring, alert investigation, SAR/STR workflow and KYC in one platform.',
+      "Wrong — it's a TMS, not a blockchain analytics tool.",
+      'Wrong — it processes compliance data, not payments.',
+    ],
+  },
+  {
     q: "A 'case management' system in AML is used to:",
     options: [
       'Execute trades',

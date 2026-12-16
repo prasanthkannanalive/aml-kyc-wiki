@@ -119,7 +119,8 @@ function scoreCase(sim: ShiftSim, c: ShiftCase, st: CaseState, clockMin: number)
 const FREE_HINTS = 3;
 
 export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
-  const sim: ShiftSim = SHIFT_SIMS[0];
+  const [simIdx, setSimIdx] = useState(0);
+  const sim: ShiftSim = SHIFT_SIMS[simIdx] ?? SHIFT_SIMS[0];
   const [clockMin, setClockMin] = useState(toMin(sim.startClock));
   const [cases, setCases] = useState<Record<string, CaseState>>(() =>
     Object.fromEntries(sim.cases.map((c) => [c.id, freshCaseState()]))
@@ -222,6 +223,23 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
     setActiveId(null);
   };
 
+  const resetFor = (sim: ShiftSim) => {
+    setClockMin(toMin(sim.startClock));
+    setCases(Object.fromEntries(sim.cases.map((c) => [c.id, freshCaseState()])));
+    setActiveId(null);
+    setEnded(false);
+    setLog([{ t: fmt(toMin(sim.startClock)), text: `Shift started — ${sim.cases.length} alert(s) expected today.`, kind: "sys" }]);
+    setHintsUsed(0);
+    setHintPaywall(false);
+    setNoteDraft("");
+  };
+
+  const switchSim = (i: number) => {
+    if (i === simIdx) return;
+    setSimIdx(i);
+    resetFor(SHIFT_SIMS[i]);
+  };
+
   const endShift = () => setEnded(true);
 
   /* ---------- debrief ---------- */
@@ -316,15 +334,15 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
 
         <button
           onClick={() => {
-            setEnded(false);
-            setClockMin(toMin(sim.startClock));
-            setCases(Object.fromEntries(sim.cases.map((c) => [c.id, freshCaseState()])));
-            setActiveId(null);
-            setLog([{ t: fmt(toMin(sim.startClock)), text: "Shift restarted.", kind: "sys" }]);
+            const next = (simIdx + 1) % SHIFT_SIMS.length;
+            setSimIdx(next);
+            resetFor(SHIFT_SIMS[next]);
           }}
           className="mt-8 rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-300"
         >
-          Work another shift →
+          {SHIFT_SIMS.length > 1
+            ? `Work ${SHIFT_SIMS[(simIdx + 1) % SHIFT_SIMS.length].title} →`
+            : "Work another shift →"}
         </button>
       </div>
     );
@@ -341,6 +359,23 @@ export default function ShiftSim({ isPro = false }: { isPro?: boolean }) {
           </p>
           <h1 className="mt-1 text-2xl font-bold text-ink">{sim.title}</h1>
           <p className="mt-0.5 text-xs text-muted">{sim.blurb}</p>
+          {SHIFT_SIMS.length > 1 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {SHIFT_SIMS.map((s, i) => (
+                <button
+                  key={s.id}
+                  onClick={() => switchSim(i)}
+                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide transition-colors ${
+                    i === simIdx
+                      ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-300"
+                      : "border-line text-faint hover:text-muted"
+                  }`}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
