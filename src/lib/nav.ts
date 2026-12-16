@@ -87,6 +87,7 @@ export const EXTRA_NAV_PATHS: NavItemDef[] = [
   { href: "/community", label: "Community" },
   { href: "/forum", label: "Forum" },
   { href: "/drills", label: "Drill Bank" },
+  { href: "/quests", label: "Quest Matrix" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];

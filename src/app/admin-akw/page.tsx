@@ -907,14 +907,21 @@ export default async function AdminPage() {
                   {new Date(s.ts).toLocaleString()} · {s.platform}
                 </span>
               </div>
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 block truncate font-mono text-[11px] text-emerald-300 hover:underline"
-              >
-                {s.url}
-              </a>
+              {s.url ? (
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 block truncate font-mono text-[11px] text-emerald-300 hover:underline"
+                >
+                  {s.url}
+                </a>
+              ) : (
+                <p className="mt-1 text-[11px] italic text-faint">no link — proof in note</p>
+              )}
+              {s.note && (
+                <p className="mt-1 text-[11px] leading-4 text-muted">{s.note}</p>
+              )}
               {s.rewardCode && (
                 <p className="mt-1 font-mono text-[10px] text-emerald-300">
                   reward: {s.rewardCode}

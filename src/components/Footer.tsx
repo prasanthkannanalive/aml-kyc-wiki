@@ -133,6 +133,7 @@ export default async function Footer() {
           <Link href="/community" className="hover:text-muted">Community</Link>
           <Link href="/forum" className="hover:text-muted">Forum</Link>
           <Link href="/drills" className="hover:text-muted">Drills</Link>
+          <Link href="/quests" className="hover:text-muted">Quests</Link>
           <Link href="/pricing" className="hover:text-muted">Pricing</Link>
           <Link href="/contact" className="hover:text-muted">Contact</Link>
           <Link href="/privacy" className="hover:text-muted">Privacy</Link>

@@ -1357,6 +1357,8 @@ export interface ShareSubmission {
   platform: string;
   url: string;
   note?: string;
+  /** set when the submission is a Quest Matrix entry, not a plain share */
+  questId?: string;
   ts: string;
   status: "pending" | "approved" | "rejected";
   rewardCode?: string;
