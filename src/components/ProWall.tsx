@@ -20,6 +20,24 @@ export function ProWall({
       </p>
       <h3 className="mt-1 text-lg font-bold text-ink">{tool}</h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{blurb}</p>
+      <div className="mx-auto mt-4 flex max-w-lg flex-wrap items-center justify-center gap-1.5">
+        {[
+          ["🚨", "TM console", "/tm-console"],
+          ["🧩", "Capstone", "/capstone"],
+          ["🎯", "200 drills", "/drills"],
+          ["📝", "SAR writer", "/sar-writer"],
+          ["💻", "SQL IDE", "/sql/ide"],
+          ["🧪", "Cert mocks", "/cert-mocks"],
+        ].map(([icon, label, href]) => (
+          <Link
+            key={href}
+            href={href}
+            className="rounded-full border border-line bg-surface/60 px-2.5 py-1 text-[10px] font-medium text-muted transition-colors hover:border-emerald-400/40 hover:text-ink"
+          >
+            {icon} {label}
+          </Link>
+        ))}
+      </div>
       <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link
           href="/pricing#get-pro"

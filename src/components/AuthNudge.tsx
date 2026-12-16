@@ -177,6 +177,32 @@ export default function AuthNudge({ referralPct = null }: { referralPct?: number
                 chapter progress across devices, keep your review streak, and
                 unlock the full programmes with Pro. No card needed.
               </p>
+              <div className="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3">
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-widest text-emerald-300">
+                  What Pro unlocks — the stuff interviewers test
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  {[
+                    ["🚨", "TM alert console", "/tm-console"],
+                    ["🧩", "End-to-end capstone", "/capstone"],
+                    ["🎯", "200 disposition drills", "/drills"],
+                    ["📝", "SAR/STR writer", "/sar-writer"],
+                    ["💻", "SQL IDE on real data", "/sql/ide"],
+                    ["🪙", "Crypto trace lab", "/crypto-trace"],
+                    ["🧪", "Cert mocks (IIBF·NISM)", "/cert-mocks"],
+                    ["🏢", "Scored shift sims", "/job-simulation"],
+                  ].map(([icon, label, href]) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="flex items-center gap-1.5 text-[11px] font-medium text-body transition-colors hover:text-emerald-300"
+                    >
+                      <span>{icon}</span>
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
               <ul className="mt-3 space-y-1.5 text-xs text-body">
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Progress syncs across devices</li>
                 <li className="flex gap-2"><span className="text-emerald-400">✓</span> Adaptive review remembers your weak spots</li>
