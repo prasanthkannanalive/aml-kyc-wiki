@@ -34,6 +34,21 @@ const LEVEL_STYLE: Record<DrillLevel, string> = {
 const PREVIEW_COUNT = 12;
 const STORE_KEY = "drillbank-best-v1";
 const EMAIL_KEY = "drillbank-email-v1";
+const MISSES_KEY = "drillbank-misses-v1";
+
+function loadMisses(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(MISSES_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveMisses(m: Record<string, number>) {
+  try {
+    localStorage.setItem(MISSES_KEY, JSON.stringify(m));
+  } catch { /* storage unavailable */ }
+}
 
 function loadBest(): { score: number; streak: number } {
   try {
@@ -88,15 +103,25 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
     typeof window === "undefined" ? { score: 0, streak: 0 } : loadBest()
   );
   const [shared, setShared] = useState(false);
+  const [misses, setMisses] = useState<Record<string, number>>(() =>
+    typeof window === "undefined" ? {} : loadMisses()
+  );
+  const [reviewOnly, setReviewOnly] = useState(false);
 
   const drills = useMemo(
     () =>
       bank.filter(
         (c) =>
           (level === "all" || c.level === level) &&
-          (domain === "all" || c.domain === domain)
+          (domain === "all" || c.domain === domain) &&
+          (!reviewOnly || misses[c.id])
       ),
-    [bank, level, domain]
+    [bank, level, domain, reviewOnly, misses]
+  );
+
+  const missedCount = useMemo(
+    () => bank.filter((c) => misses[c.id]).length,
+    [bank, misses]
   );
 
   const safeIdx = Math.min(idx, Math.max(0, drills.length - 1));
@@ -106,6 +131,7 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
   const switchFilter = (lvl: DrillLevel | "all", dom: string) => {
     setLevel(lvl);
     setDomain(dom);
+    setReviewOnly(false);
     setIdx(0);
     setPicked(null);
     setSubmitted(false);
@@ -119,8 +145,21 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
       const n = streak + 1;
       setStreak(n);
       setBestStreak((b) => Math.max(b, n));
+      if (misses[c.id]) {
+        setMisses((m) => {
+          const next = { ...m };
+          delete next[c.id];
+          saveMisses(next);
+          return next;
+        });
+      }
     } else {
       setStreak(0);
+      setMisses((m) => {
+        const next = { ...m, [c.id]: (m[c.id] ?? 0) + 1 };
+        saveMisses(next);
+        return next;
+      });
     }
     setSubmitted(true);
   };
@@ -162,6 +201,58 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
         setTimeout(() => setShared(false), 2000);
       }
     } catch { /* user cancelled */ }
+  };
+
+  const downloadScoreCard = () => {
+    const pct = drills.length ? Math.round((score / drills.length) * 100) : 0;
+    const W = 1200, H = 630;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    // bg
+    ctx.fillStyle = "#080c14"; ctx.fillRect(0, 0, W, H);
+    // emerald glow band
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, "rgba(52,211,153,0.25)"); grad.addColorStop(0.5, "rgba(52,211,153,0)");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 8);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "700 22px ui-monospace, monospace";
+    ctx.fillText("AML/KYC DRILL BANK", 64, 90);
+    ctx.fillStyle = "#e4e4e7";
+    ctx.font = "800 96px ui-sans-serif, system-ui";
+    ctx.fillText(`${pct}%`, 64, 210);
+    ctx.font = "500 26px ui-sans-serif, system-ui";
+    ctx.fillStyle = "#a1a1aa";
+    ctx.fillText(`${score}/${drills.length} dispositions correct · best streak ${bestStreak}`, 64, 268);
+    ctx.fillStyle = "#52525b";
+    ctx.font = "500 22px ui-sans-serif, system-ui";
+    ctx.fillText(
+      `${level === "all" ? "All levels" : level} · ${domain === "all" ? "All domains" : domain} · amlkyc.wiki/drills`,
+      64, H - 64
+    );
+    // verdict chips
+    const chips: [string, string][] = [["SUSPICIOUS", "#fb7185"], ["LEGITIMATE", "#38bdf8"], ["UNCLEAR", "#fbbf24"]];
+    let x = W - 64;
+    ctx.textAlign = "right";
+    for (const [label, color] of chips) {
+      ctx.font = "700 20px ui-monospace, monospace";
+      const w = ctx.measureText(label).width + 36;
+      x -= w;
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.beginPath(); ctx.roundRect(x, H - 120, w, 40, 20); ctx.fill();
+      ctx.fillStyle = color; ctx.fillText(label, x + w - 18, H - 94);
+      x -= 14;
+    }
+    ctx.textAlign = "left";
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `drillbank-${pct}pct.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }, "image/png");
   };
 
   const captureEmail = async () => {
@@ -236,6 +327,12 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
             {shared ? "Copied!" : "Share score card →"}
           </button>
           <button
+            onClick={downloadScoreCard}
+            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-ink"
+          >
+            ↓ Score card PNG
+          </button>
+          <button
             onClick={reset}
             className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-ink"
           >
@@ -247,6 +344,20 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
           >
             Full bank — all 200
           </button>
+          {missedCount > 0 && (
+            <button
+              onClick={() => {
+                setReviewOnly(true);
+                setIdx(0);
+                setPicked(null);
+                setSubmitted(false);
+                setDone(false);
+              }}
+              className="rounded-lg border border-rose-400/40 bg-rose-400/10 px-4 py-2 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-400/20"
+            >
+              Review {missedCount} missed drill{missedCount === 1 ? "" : "s"} →
+            </button>
+          )}
         </div>
 
         {emailState !== "sent" ? (
@@ -312,6 +423,24 @@ export default function DrillBank({ preview = false }: { preview?: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
+          {missedCount > 0 && (
+            <button
+              onClick={() => {
+                setReviewOnly((v) => !v);
+                setIdx(0);
+                setPicked(null);
+                setSubmitted(false);
+                setDone(false);
+              }}
+              className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide transition-colors ${
+                reviewOnly
+                  ? "border-rose-400/60 bg-rose-400/10 text-rose-300"
+                  : "border-rose-400/40 text-rose-300/80 hover:text-rose-300"
+              }`}
+            >
+              Review misses ({missedCount})
+            </button>
+          )}
           {(["all", ...DRILL_LEVELS.map((l) => l.id)] as const).map((l) => (
             <button
               key={l}
