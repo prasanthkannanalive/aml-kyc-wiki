@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     "How AML/KYC Wiki collects, uses and protects your data — accounts, progress tracking and cookies.",
 };
 
-const UPDATED = "November 2026";
+const UPDATED = "December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -37,6 +37,12 @@ export default function PrivacyPage() {
               <strong className="text-ink">Local storage</strong> — your
               language preference, arcade progress and exam badges are stored
               in your browser only.
+            </li>
+            <li>
+              <strong className="text-ink">Content you create</strong> —
+              forum and community posts, notes, messages, feedback, quest and
+              share proofs (links and descriptions you submit), portfolio and
+              skills-passport information, and job-preference inputs.
             </li>
           </ul>
         </section>
@@ -100,6 +106,7 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-ink">How we use it</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5">
             <li>To provide accounts, progress tracking and resume features.</li>
+            <li>To operate community features and review quest/share proofs.</li>
             <li>To rank content on the leaderboard and improve the material.</li>
             <li>To keep the service secure (rate-limiting abuse, session integrity).</li>
           </ul>
@@ -121,12 +128,32 @@ export default function PrivacyPage() {
         </section>
 
         <section>
+          <h2 className="text-lg font-semibold text-ink">AI-assisted features</h2>
+          <p>
+            Some tools (chat help, AI grading of investigation notes and SAR
+            drafts, JD analysis) send the text you enter to third-party AI
+            providers — currently Anthropic, accessed via Netlify AI Gateway —
+            solely to generate the response. We do not use your inputs to
+            train models, and providers process them under their own API data
+            terms. Do not submit other people&apos;s personal data or
+            confidential case information into AI features.
+          </p>
+        </section>
+
+        <section>
           <h2 className="text-lg font-semibold text-ink">Data storage & security</h2>
           <p>
             Account and progress data is stored in a managed Redis database
             operated by our hosting provider (Netlify/Upstash) with encryption
             in transit and at rest. Passwords are salted and hashed with
             scrypt. Session tokens are HMAC-signed.
+          </p>
+          <p className="mt-3">
+            <strong className="text-ink">Retention &amp; transfers.</strong>{" "}
+            Account data is kept until you delete your account; aggregate,
+            non-identifying analytics may be retained longer to improve the
+            service. Hosting infrastructure may be located outside your
+            country — by using the service you consent to this transfer.
           </p>
         </section>
 
@@ -144,7 +171,9 @@ export default function PrivacyPage() {
             <Link href="/contact" className="text-emerald-400 hover:underline">
               contact page
             </Link>
-            .
+            . Users in the EU/UK have equivalent rights under the GDPR —
+            contact us to exercise access, rectification, erasure, portability
+            or objection rights.
           </p>
         </section>
 

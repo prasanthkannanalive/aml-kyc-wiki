@@ -25,7 +25,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "sar-narrative",
     label: "SAR/STR drafting",
-    keywords: ["sar", "str", "suspicious activity report", "suspicious transaction report", "narrative", "filing", "fiu", "fincen", "regulatory reporting"],
+    keywords: ["sar", "str", "suspicious activity report", "suspicious transaction report", "narrative", "filing", "fiu", "fincen", "regulatory reporting", "sar escalation", "str escalation", "escalation"],
     href: "/sar-writer",
     cta: "Draft a SAR narrative",
     note: "The hardest interview test — practice the Who/What/When/Where/Why/How structure.",
@@ -49,7 +49,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "tm-typologies",
     label: "Transaction monitoring & typologies",
-    keywords: ["transaction monitoring", "typology", "typologies", "monitoring", "threshold", "velocity", "structuring", "smurfing", "alert tuning", "model", "red flag", "red flags"],
+    keywords: ["transaction monitoring", "typology", "typologies", "monitoring", "threshold", "velocity", "structuring", "smurfing", "alert tuning", "model", "red flag", "red flags", "aml transaction monitoring", "transaction monitoring analyst"],
     href: "/typologies",
     cta: "Typologies cheat sheet + TM labs",
     note: "Know placement/layering/integration cold — examiners probe this directly.",
@@ -57,7 +57,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "crypto-vasp",
     label: "Crypto / VASP / blockchain",
-    keywords: ["crypto", "vasp", "blockchain", "virtual asset", "travel rule", "fatf", "mixers", "wallet", "chainalysis", "trm", "elliptic", "on-chain", "kyc crypto"],
+    keywords: ["crypto", "vasp", "blockchain", "virtual asset", "travel rule", "fatf", "mixers", "wallet", "chainalysis", "trm", "elliptic", "on-chain", "kyc crypto", "crypto transaction monitoring", "blockchain investigation", "crypto investigation", "chain analysis"],
     href: "/sql",
     cta: "On-chain scenarios + Reactor bench",
     note: "Fastest-growing niche — Travel Rule plus chain-analytics tool fluency.",
@@ -97,7 +97,7 @@ export const JD_SKILLS: JdSkill[] = [
   {
     id: "tm-platforms",
     label: "TMS platforms & vendor tools",
-    keywords: ["actimize", "mantas", "fircosoft", "verafin", "quantexa", "unit21", "featurespace", "feedzai", "sas aml", "oracle fccm", "nice actimize", "tms", "ftran", "netreveal", "case manager"],
+    keywords: ["actimize", "mantas", "oracle mantas", "nice actimize", "nice systems", "fircosoft", "verafin", "quantexa", "unit21", "featurespace", "feedzai", "sas aml", "oracle fccm", "tms", "ftran", "netreveal", "case manager", "alert queue platform", "aml platform"],
     href: "/stack",
     cta: "Compliance stack browser — every platform",
     note: "JDs name the queue software — know what Actimize, Mantas, Verafin and Unit21 actually do.",
