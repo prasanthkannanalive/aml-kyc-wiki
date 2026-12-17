@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import confetti from "canvas-confetti";
+import ShareButtons from "@/components/ShareButtons";
 import {
   AML_WORDS,
   DISPO_BANK,
+  FLAG_BANK,
   RUSH_BANK,
   SORT_SETS,
   TIME_BANK,
@@ -554,14 +557,144 @@ function Disposition({ onScore }: { onScore: (s: number, t: number) => void }) {
   );
 }
 
+// ---------- Game 6: Red Flag Hunter ----------
+// One case file per day. Mark the genuine red flags among the signals,
+// file the disposition, then read the analyst-format verdict.
+
+function RedFlagHunt({ onScore }: { onScore: (s: number, t: number) => void }) {
+  const item = useDaily(FLAG_BANK, 1, 6)[0];
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [filed, setFiled] = useState(false);
+  const reported = useRef(false);
+
+  const toggle = (i: number) => {
+    if (filed) return;
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  };
+
+  const score = item.signals.reduce(
+    (acc, s, i) => acc + (picked.has(i) === s.flag ? 1 : 0),
+    0,
+  );
+
+  const fileCase = () => {
+    if (filed) return;
+    setFiled(true);
+    if (!reported.current) {
+      reported.current = true;
+      onScore(score, item.signals.length);
+      if (score === item.signals.length) {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 } });
+      }
+    }
+  };
+
+  return (
+    <div>
+      <p className="text-xs text-muted">
+        Case review — flag the genuine red flags, ignore the noise, then file.
+      </p>
+      <div className="mt-3 rounded-xl border border-line bg-surface/60 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+          {item.title}
+        </p>
+        <p className="mt-2 text-sm leading-6 text-ink">{item.scenario}</p>
+      </div>
+
+      <div className="mt-3 space-y-2">
+        {item.signals.map((s, i) => {
+          const isPicked = picked.has(i);
+          let cls = "border-line bg-surface text-body hover:border-emerald-400/50";
+          if (filed) {
+            if (s.flag && isPicked) cls = "border-emerald-400 bg-emerald-400/15 text-emerald-300";
+            else if (s.flag) cls = "border-amber-400 bg-amber-400/10 text-amber-300";
+            else if (isPicked) cls = "border-red-400 bg-red-400/10 text-red-300";
+            else cls = "border-line text-faint";
+          } else if (isPicked) {
+            cls = "border-emerald-400/70 bg-emerald-400/10 text-emerald-300";
+          }
+          return (
+            <button
+              key={i}
+              onClick={() => toggle(i)}
+              className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${cls}`}
+            >
+              <span
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
+                  filed
+                    ? s.flag
+                      ? "border-emerald-400 text-emerald-300"
+                      : "border-line text-faint"
+                    : isPicked
+                      ? "border-emerald-400 bg-emerald-400 text-slate-950"
+                      : "border-line text-transparent"
+                }`}
+              >
+                ✓
+              </span>
+              <span>{s.text}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {!filed ? (
+        <button
+          onClick={fileCase}
+          className="mt-4 w-full rounded-lg border border-emerald-400/50 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20"
+        >
+          File the disposition ({picked.size} flagged)
+        </button>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-4 space-y-3"
+        >
+          <div className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+              Disposition
+            </p>
+            <p className="mt-1 text-lg font-bold tracking-wide text-emerald-300">
+              {item.verdict}
+            </p>
+          </div>
+          <p className="rounded-lg border border-line bg-surface/60 p-3 font-mono text-xs leading-5 text-muted">
+            {item.rationale}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ShareButtons
+              title={`Red Flag Hunter: ${score}/${item.signals.length} signals called`}
+              text="Can you spot the real red flags in a live AML case file? Daily case at AML/KYC Wiki Arcade."
+              path="/arcade"
+            />
+          </div>
+          <p className="text-center text-xs text-muted">
+            {score}/{item.signals.length} signals called correctly —{" "}
+            <button onClick={() => { setFiled(false); setPicked(new Set()); reported.current = false; }} className="font-semibold text-emerald-400 hover:underline">
+              review the file again
+            </button>
+          </p>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
 // ---------- shell ----------
 
 const GAMES = [
-  { id: "sort", name: "Sort the Signal", blurb: "Group typologies into their squads" },
-  { id: "wordle", name: "AMLdle", blurb: "Guess the 5-letter AML term" },
-  { id: "rush", name: "Typology Rush", blurb: "Name the typology before the clock dies" },
-  { id: "time", name: "Time Warp", blurb: "Pin landmark AML events to their year" },
-  { id: "dispo", name: "Disposition", blurb: "Make the right alert call" },
+  { id: "sort", name: "Sort the Signal", blurb: "Group typologies into their squads", max: 16 },
+  { id: "wordle", name: "AMLdle", blurb: "Guess the 5-letter AML term", max: 6 },
+  { id: "rush", name: "Typology Rush", blurb: "Name the typology before the clock dies", max: 8 },
+  { id: "time", name: "Time Warp", blurb: "Pin landmark AML events to their year", max: 8 },
+  { id: "dispo", name: "Disposition", blurb: "Make the right alert call", max: 8 },
+  { id: "flags", name: "Red Flag Hunter", blurb: "Spot the signals in a live case file", max: 8 },
 ];
 
 export default function Arcade() {
@@ -600,7 +733,7 @@ export default function Arcade() {
         Press play. Get sharper.
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-        Five bite-sized AML brain games — typologies, alerts, SARs and the
+        Six bite-sized AML brain games — typologies, alerts, SARs and the
         regulations behind them. Same puzzles for everyone each day; progress
         lives in this browser.
       </p>
@@ -643,7 +776,9 @@ export default function Arcade() {
               {GAMES.find((g) => g.id === game)?.blurb}
             </p>
           </div>
-          {scores[game] !== undefined && <ScoreBadge score={scores[game]} total={8} />}
+          {scores[game] !== undefined && (
+            <ScoreBadge score={scores[game]} total={GAMES.find((g) => g.id === game)?.max ?? 8} />
+          )}
         </div>
 
         <AnimatePresence mode="wait">
@@ -659,11 +794,12 @@ export default function Arcade() {
             {game === "rush" && <TypologyRush onScore={(s, t) => recordScore("rush", s, t)} />}
             {game === "time" && <TimeWarp onScore={(s, t) => recordScore("time", s, t)} />}
             {game === "dispo" && <Disposition onScore={(s, t) => recordScore("dispo", s, t)} />}
+            {game === "flags" && <RedFlagHunt onScore={(s, t) => recordScore("flags", s, t)} />}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-5">
+      <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {GAMES.map((g) => (
           <button
             key={g.id}
