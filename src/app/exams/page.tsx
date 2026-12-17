@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Mock Exams — AML/KYC Wiki",
   description:
     "Timed, randomized mock exams across every AML/KYC course — mixed papers or per-course simulations with per-module score breakdowns.",
+  alternates: { canonical: "/exams" },
 };
 
 export default async function ExamsPage({

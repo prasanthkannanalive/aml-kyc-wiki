@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   title: "SQL & Data Skills for AML/KYC — AML/KYC Wiki",
   description:
     "Learn SQL for transaction monitoring and AML analytics — joins, window functions, structuring detection — plus hands-on practice on Dune, Flipside and BigQuery blockchain data.",
+  alternates: { canonical: "/sql" },
 };
 
 interface PathItem {

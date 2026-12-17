@@ -122,11 +122,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.9,
     });
-    routes.push({
-      url: `${base}/training/${c.slug}`,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    });
+    // /training/[slug] is deliberately noindexed (player duplicate of the
+    // chapter pages) — keep it out of the sitemap so GSC stops flagging it.
     for (const ch of listChapters(c.slug)) {
       routes.push({
         url: `${base}/courses/${c.slug}/chapters/${ch.num}`,

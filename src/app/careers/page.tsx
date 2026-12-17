@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   title: "AML/KYC Careers — Roles, Requirements & Certifications",
   description:
     "The AML/KYC compliance career ladder — entry analyst to MLRO/CCO: responsibilities, requirements, certifications and a personal readiness tracker.",
+  alternates: { canonical: "/careers" },
 };
 export const dynamic = "force-dynamic";
 

@@ -26,6 +26,7 @@ export async function generateMetadata({
     ...base,
     title: `${name} — AML/KYC Skills Passport`,
     description: `${name}'s verified AML/KYC skills passport — courses completed, assessments passed and badges earned on AML/KYC Wiki.`,
+    alternates: { canonical: `/passport?u=${u}` },
   };
 }
 export const dynamic = "force-dynamic";

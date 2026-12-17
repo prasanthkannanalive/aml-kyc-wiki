@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Practice Sessions — Animated AML Transaction Lifecycle",
   description:
     "Watch a transaction move through the AML lifecycle step by step — onboarding, screening, monitoring, investigation, filing — then test yourself in exam mode.",
+  alternates: { canonical: "/practice" },
 };
 
 export default async function PracticePage({

@@ -25,6 +25,7 @@ export async function generateMetadata({
   return {
     ...base,
     title: `${name} — AML/KYC Portfolio`,
+    alternates: { canonical: `/portfolio?u=${u}` },
     openGraph: {
       title: `${name} — verified AML/KYC practice record`,
       description:

@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "SQL IDE — AML/KYC Wiki",
   description:
     "Hands-on SQL workspace for AML/KYC analysts — guided lessons, investigation scenarios and a free scratchpad.",
+  alternates: { canonical: "/sql/ide" },
 };
 
 export default async function SqlIdePage({

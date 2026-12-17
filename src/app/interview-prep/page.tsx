@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "AML Interview Prep — Compliance Interview Questions",
   description:
     "AML/KYC interview questions and crisp answers — money laundering, KYC/CDD, sanctions screening, reporting and transaction monitoring alerts.",
+  alternates: { canonical: "/interview-prep" },
 };
 
 /** Build a question deck tailored to a specific job posting — bank questions

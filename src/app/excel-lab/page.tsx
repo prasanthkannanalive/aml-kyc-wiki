@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Excel Practice Lab — MIS Reporting | AML/KYC Wiki",
   description:
     "Hands-on Excel lab for operational MIS reporting — SUMIFS, lookups, INDEX-MATCH, dashboards and QA drills on a real in-browser spreadsheet.",
+  alternates: { canonical: "/excel-lab" },
 };
 
 export const dynamic = "force-dynamic";
