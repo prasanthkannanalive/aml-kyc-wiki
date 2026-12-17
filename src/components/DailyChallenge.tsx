@@ -70,6 +70,7 @@ export default function DailyChallenge({
   const [streak, setStreak] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [duel, setDuel] = useState<{ name: string; score: number } | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const score = useMemo(
@@ -106,10 +107,21 @@ export default function DailyChallenge({
         if (!cancelled && j?.ok) setBoard(j.board);
       })
       .catch(() => {});
+    // challenge-a-friend duel params: ?duel=Name&ds=Score&dd=Day
+    queueMicrotask(() => {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const dn = sp.get("duel");
+        const ds = Number(sp.get("ds"));
+        if (dn && Number.isFinite(ds) && sp.get("dd") === day) {
+          setDuel({ name: dn.slice(0, 24), score: Math.max(0, Math.min(total, Math.round(ds))) });
+        }
+      } catch {}
+    });
     return () => {
       cancelled = true;
     };
-  }, [day]);
+  }, [day, total]);
 
   const finish = (finalResults: boolean[]) => {
     const s = finalResults.filter(Boolean).length;
@@ -190,6 +202,11 @@ export default function DailyChallenge({
         {streak > 0 && phase !== "play" && (
           <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-300">
             Streak: {streak} day{streak === 1 ? "" : "s"}
+          </span>
+        )}
+        {duel && phase === "play" && (
+          <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-xs font-semibold text-sky-300">
+            Challenged by {duel.name} · they scored {duel.score}/{total}
           </span>
         )}
         {phase === "play" && (
@@ -276,12 +293,37 @@ export default function DailyChallenge({
                   {streak}-day streak
                 </p>
               )}
+              {phase === "done" && duel && (
+                <p
+                  className={`mt-3 text-sm font-bold ${
+                    score > duel.score
+                      ? "text-emerald-300"
+                      : score === duel.score
+                        ? "text-sky-300"
+                        : "text-amber-300"
+                  }`}
+                >
+                  {score > duel.score
+                    ? `You beat ${duel.name} ${score}–${duel.score}`
+                    : score === duel.score
+                      ? `Dead heat with ${duel.name} — ${score}–${duel.score}`
+                      : `${duel.name} beat you ${duel.score}–${score}`}
+                </p>
+              )}
               {phase === "done" && (
-                <div className="mt-3 flex justify-center">
+                <div className="mt-3 flex flex-col items-center gap-2">
                   <ShareButtons
                     title={`Daily AML challenge: ${score}/${total}`}
                     text="Today's AML alert disposition run"
                     path="/challenge"
+                  />
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+                    or challenge a friend to beat your score
+                  </p>
+                  <ShareButtons
+                    title={`I scored ${score}/${total} on today's AML challenge — think you can beat me?`}
+                    text="Daily AML challenge duel"
+                    path={`/challenge?duel=${encodeURIComponent(name.trim() || "A friend")}&ds=${score}&dd=${day}`}
                   />
                 </div>
               )}
