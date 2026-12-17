@@ -100,7 +100,11 @@ export default function CertMocksPage() {
       </div>
 
       <p className="mt-8 text-xs leading-5 text-muted">
-        Want quicker drills? The{" "}
+        Not sure which mock fits your exam?{" "}
+        <Link href="/cert-mocks/compare" className="text-emerald-400 hover:underline">
+          Compare all certification mocks side by side
+        </Link>
+        . Want quicker drills? The{" "}
         <Link href="/exams" className="text-emerald-400 hover:underline">
           course mock simulator
         </Link>{" "}

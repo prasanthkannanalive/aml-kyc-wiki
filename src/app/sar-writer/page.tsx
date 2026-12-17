@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SarWriter from "@/components/SarWriter";
 import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
@@ -32,7 +33,11 @@ export default function SarWriterPage() {
         </ProGate>
       </div>
       <p className="mt-6 text-xs leading-5 text-faint">
-        Scoring is a rule-based rubric (keyword coverage, figures, tone flags) —
+        New to SAR drafting? Read the{" "}
+        <Link href="/sar-writing-practice" className="text-emerald-400 hover:underline">
+          SAR writing practice guide
+        </Link>{" "}
+        first. Scoring is a rule-based rubric (keyword coverage, figures, tone flags) —
         it can&apos;t judge prose quality, so always compare against the model
         narrative. Real SARs go to your FIU, not the public.
       </p>
