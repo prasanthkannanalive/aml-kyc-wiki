@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: "Playground — Interactive AML/KYC Challenges",
   description:
     "Every interactive experience in one place — 145 hard AML scenarios, the alert sandbox, data lab, mock exams, daily review, tools, simulations and arcade.",
+  alternates: { canonical: "/playground" },
 };
 
 export default async function PlaygroundPage({
@@ -156,7 +157,7 @@ export default async function PlaygroundPage({
         <div className="mt-5 rounded-2xl border border-line bg-surface/40 p-5">
           <PracticeExplorer
             sessions={PRACTICE_TOOLS.map((e) =>
-              sessionForHref(e.href, e.title, e.tag, e.desc)
+              sessionForHref(e.href, e.title, e.tag, e.desc, undefined, e.sector, e.role)
             )}
             title="All sessions"
             blurb="Filter by lifecycle stage — from customer onboarding through SAR filing and examiner oversight."

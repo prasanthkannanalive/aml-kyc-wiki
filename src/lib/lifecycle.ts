@@ -153,6 +153,10 @@ export interface PracticeSession {
   stage: string;
   /** small right-aligned meta, e.g. "12 steps · ~5 min" */
   meta?: string;
+  /** AML function/discipline the session trains, e.g. "Transaction Monitoring" */
+  sector?: string;
+  /** the job role the session is built for, e.g. "TM Analyst" */
+  role?: string;
 }
 
 export function sessionForHref(
@@ -160,7 +164,9 @@ export function sessionForHref(
   title: string,
   tag: string,
   desc: string,
-  meta?: string
+  meta?: string,
+  sector?: string,
+  role?: string
 ): PracticeSession {
-  return { href, title, tag, desc, stage: stageForHref(href), meta };
+  return { href, title, tag, desc, stage: stageForHref(href), meta, sector, role };
 }

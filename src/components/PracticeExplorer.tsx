@@ -103,6 +103,18 @@ export default function PracticeExplorer({
                 {s.title} →
               </h3>
               <p className="mt-1 text-xs leading-5 text-muted">{s.desc}</p>
+              {(s.sector || s.role) && (
+                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-medium">
+                  {s.sector && (
+                    <span className="rounded-full border border-line bg-surface/60 px-1.5 py-px text-faint">
+                      {s.sector}
+                    </span>
+                  )}
+                  {s.role && (
+                    <span className="text-emerald-400/80">for {s.role}</span>
+                  )}
+                </p>
+              )}
               {s.meta && (
                 <p className="mt-2 text-[10px] font-medium text-faint">{s.meta}</p>
               )}

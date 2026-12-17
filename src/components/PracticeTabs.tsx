@@ -8,7 +8,7 @@ import { PRACTICE_TOOLS } from "@/lib/practice-tools";
 import { sessionForHref } from "@/lib/lifecycle";
 
 const TOOL_SESSIONS = PRACTICE_TOOLS.filter((t) => t.href !== "/practice").map((e) =>
-  sessionForHref(e.href, e.title, e.tag, e.desc)
+  sessionForHref(e.href, e.title, e.tag, e.desc, undefined, e.sector, e.role)
 );
 
 export default function PracticeTabs({
