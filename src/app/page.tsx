@@ -291,6 +291,26 @@ export default async function Home() {
               <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
             ))}
           </div>
+
+          {/* guides strip — keyword landing pages */}
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line/60 pt-5 text-xs text-muted">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Guides:</span>
+            {[
+              ["/aml-training", "AML training"],
+              ["/transaction-monitoring-training", "Transaction monitoring training"],
+              ["/kyc-training", "KYC training"],
+              ["/sar-writing-practice", "SAR writing practice"],
+              ["/alert-investigation", "Alert investigation"],
+              ["/edd-guide", "EDD guide"],
+              ["/pep-screening", "PEP screening"],
+              ["/aml-jobs", "AML jobs"],
+              ["/aml-certification-mock-tests", "AML certification mocks"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="hover:text-emerald-300 hover:underline">
+                {label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

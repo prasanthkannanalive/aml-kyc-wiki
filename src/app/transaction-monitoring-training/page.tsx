@@ -74,6 +74,14 @@ export default function TmTrainingPage() {
             q: "How is this different from reading about typologies?",
             a: "Typologies tell you what to look for; the labs make you decide. The shift sim gives you timed alerts with statements and KYC files — you flag transactions, link parties and choose a disposition, then get graded against the correct answer key.",
           },
+          {
+            q: "Is transaction monitoring training free?",
+            a: "Yes — the first module of every course, the typologies library, cheat sheets and the first case of every lab are free with no card required. Pro unlocks the full alert sandbox, TM console, shift simulation and SAR writer.",
+          },
+          {
+            q: "How long does transaction monitoring training take?",
+            a: "The TM analyst course is six modules distilled from roughly 150 pages of FATF, Wolfsberg, FinCEN and FIU-IND source material — most learners finish the core track in a few weeks. The alert sandbox and shift simulation each run in a single sitting.",
+          },
         ]}
         cta={{ label: "Start TM training free", href: "/courses/kyc-cdd-tm-analyst" }}
       />
