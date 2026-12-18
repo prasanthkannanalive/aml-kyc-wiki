@@ -109,6 +109,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/contact",
     "/news",
     "/research",
+    "/drills",
+    "/forum",
+    "/quests",
   ].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: "weekly" as const,

@@ -311,6 +311,7 @@ export default async function Home() {
               ["/cgss-training", "CGSS training"],
               ["/tm-scenarios", "TM scenarios"],
               ["/sar-writing", "SAR writing guide"],
+              ["/compare", "vs other AML tools"],
             ].map(([href, label]) => (
               <Link key={href} href={href} className="hover:text-emerald-300 hover:underline">
                 {label}
