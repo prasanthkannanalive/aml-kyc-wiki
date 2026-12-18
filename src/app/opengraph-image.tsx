@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { courses, totalChapters } from "@/lib/content";
 
 export const alt = "AML/KYC Wiki — Financial Crime Operations Knowledge Base";
 export const size = { width: 1200, height: 630 };
@@ -13,63 +14,79 @@ export default function OpengraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0c0c0e 0%, #101418 55%, #0d1f17 100%)",
-          padding: "64px 72px",
-          fontFamily: "sans-serif",
+          justifyContent: "center",
+          padding: "80px",
+          background: "linear-gradient(135deg, #0c0c0e 0%, #101418 60%, #0e1a14 100%)",
+          color: "#f4f4f5",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
+            marginBottom: "28px",
+          }}
+        >
           <div
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 14,
+              width: "56px",
+              height: "56px",
+              borderRadius: "14px",
               background: "#34d399",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 30,
-              fontWeight: 800,
+              fontSize: "30px",
+              fontWeight: 900,
               color: "#052e1b",
             }}
           >
             A
           </div>
-          <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: "#fafafa" }}>
-            AML<span style={{ color: "#34d399" }}>/</span>KYC Wiki
+          <div style={{ fontSize: "26px", fontWeight: 700, letterSpacing: "0.08em" }}>
+            AML/KYC WIKI
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              fontSize: 60,
-              fontWeight: 800,
-              color: "#fafafa",
-              lineHeight: 1.1,
-              letterSpacing: -1,
-            }}
-          >
-            Financial Crime Operations
-            <br />
-            <span style={{ color: "#34d399" }}>Knowledge Base</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 26, color: "#a1a1aa", lineHeight: 1.35 }}>
-            Courses, cert mocks &amp; hands-on labs for AML/KYC analysts
-          </div>
+        <div
+          style={{
+            fontSize: "64px",
+            fontWeight: 800,
+            lineHeight: 1.1,
+            maxWidth: "900px",
+          }}
+        >
+          Financial Crime Operations Knowledge Base
         </div>
-        <div style={{ display: "flex", gap: 14 }}>
-          {["Courses", "Cert Mocks", "TM Labs", "SAR Practice"].map((t) => (
+        <div
+          style={{
+            marginTop: "28px",
+            fontSize: "28px",
+            color: "#a1a1aa",
+            lineHeight: 1.4,
+            display: "flex",
+          }}
+        >
+          {courses.length} certification courses · {courses.reduce((s, c) => s + totalChapters(c), 0)} chapters · interactive simulations,
+          field-craft labs and verifiable certificates
+        </div>
+        <div
+          style={{
+            marginTop: "48px",
+            display: "flex",
+            gap: "14px",
+          }}
+        >
+          {["Fraud", "Sanctions", "CTF", "TBML", "Crypto", "FIU"].map((t) => (
             <div
               key={t}
               style={{
-                fontSize: 22,
-                color: "#d4d4d8",
-                border: "1px solid #3f3f46",
-                borderRadius: 999,
-                padding: "10px 22px",
-                background: "rgba(255,255,255,0.04)",
+                fontSize: "20px",
+                fontWeight: 600,
+                color: "#6ee7b7",
+                border: "1px solid #34d39955",
+                borderRadius: "999px",
+                padding: "8px 20px",
               }}
             >
               {t}
@@ -78,6 +95,6 @@ export default function OpengraphImage() {
         </div>
       </div>
     ),
-    { ...size }
+    size
   );
 }
