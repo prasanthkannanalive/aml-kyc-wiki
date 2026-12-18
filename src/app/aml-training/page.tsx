@@ -3,9 +3,10 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "AML Training — Free Courses & Analyst Practice",
+  title: "AML Training Online — Free Courses, Labs & Certification Prep",
   description:
-    "Free AML training: money-laundering fundamentals, FATF frameworks, typologies, SAR writing and hands-on analyst labs. Learn AML, then practice on real scenarios.",
+    "Free AML training online: money-laundering fundamentals, FATF frameworks, typologies, SAR writing and hands-on analyst labs. AML courses for beginners and working analysts — learn, then practice on real scenarios.",
+  alternates: { canonical: "/aml-training" },
 };
 
 export default function AmlTrainingPage() {
@@ -63,6 +64,10 @@ export default function AmlTrainingPage() {
           },
         ]}
         faqs={[
+          {
+            q: "What is AML training?",
+            a: "AML training teaches analysts to detect and report money laundering — customer due diligence, transaction monitoring, typology recognition, SAR/STR filing and the regulations behind them (FATF, BSA, PMLA). Good AML training ends in judgment: dispositions on real alerts, not just definitions.",
+          },
           {
             q: "Is AML training here really free?",
             a: "The first module of every course and the first case of every lab are free forever — no card required. Pro unlocks the full programmes plus every lab, simulation and tool for ₹999/month or ₹7,999/year.",

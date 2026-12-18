@@ -7,9 +7,9 @@ import { getProgress } from "@/lib/db";
 import { getLang, t, ti } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "AML Training — Guided Course Sessions",
+  title: "Training Dashboard — Guided AML/KYC Course Sessions",
   description:
-    "Guided AML/KYC training sessions — work through certification courses chapter by chapter with progress tracking.",
+    "Your AML/KYC training dashboard — work through certification courses chapter by chapter with progress tracking and resume-anywhere sessions.",
 };
 export const dynamic = "force-dynamic";
 
