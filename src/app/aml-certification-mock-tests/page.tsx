@@ -31,6 +31,7 @@ export default function AmlCertMockTestsPage() {
               { href: "/cert-mocks/iibf-aml-kyc", label: "IIBF AML/KYC", note: "Indian banking certification — the most-asked exam" },
               { href: "/cert-mocks/nism-xxiv", label: "NISM XXIV", note: "Securities-market AML certification" },
               { href: "/cert-mocks/cams", label: "CAMS", note: "ACAMS certification practice" },
+              { href: "/cams-training", label: "CAMS training", note: "Full study path for the ACAMS exam" },
               { href: "/cert-mocks/cgss", label: "CGSS", note: "Clobal Governance Services Society exam" },
             ],
           },

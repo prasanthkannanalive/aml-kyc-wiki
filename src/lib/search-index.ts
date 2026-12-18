@@ -187,6 +187,13 @@ items.push(
     text: "Free AML certification practice tests: IIBF AML/KYC, NISM XXIV, CAMS, CGSS and ops-tooling mocks with explanations — plus course-aligned chapter checks.",
   },
   {
+    title: "CAMS Training",
+    subtitle: "Prep · ACAMS Certified Anti-Money Laundering Specialist",
+    href: "/cams-training",
+    kind: "Course",
+    text: "Free CAMS training for the ACAMS Certified Anti-Money Laundering Specialist exam — study path, typologies, case practice and a 120-question mock in real exam format.",
+  },
+  {
     title: "TM Scenarios — Transaction Monitoring Practice",
     subtitle: "Practice · alert triage cases",
     href: "/tm-scenarios",

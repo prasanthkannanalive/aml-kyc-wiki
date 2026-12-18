@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/edd-guide",
     "/aml-jobs",
     "/aml-certification-mock-tests",
+    "/cams-training",
     "/tm-scenarios",
     "/compare",
     "/audit",

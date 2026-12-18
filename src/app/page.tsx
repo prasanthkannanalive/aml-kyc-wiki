@@ -305,6 +305,7 @@ export default async function Home() {
               ["/pep-screening", "PEP screening"],
               ["/aml-jobs", "AML jobs"],
               ["/aml-certification-mock-tests", "AML certification mocks"],
+              ["/cams-training", "CAMS training"],
             ].map(([href, label]) => (
               <Link key={href} href={href} className="hover:text-emerald-300 hover:underline">
                 {label}
