@@ -5,7 +5,7 @@ import ViewTracker from "@/components/ViewTracker";
 import { jsonLdScript } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
-  title: "goAML Filing Lab — File a Mock STR (India/UAE)",
+  title: "goAML Reporting Format — File a Mock STR (India/UAE)",
   description:
     "Practice the goAML reporting format used by FIU-IND and goAML UAE: complete the STR fields, write the narrative and get scored against an FIU analyst's rubric. Learn SAR vs STR differences and filing deadlines.",
   alternates: { canonical: "/goaml-lab" },

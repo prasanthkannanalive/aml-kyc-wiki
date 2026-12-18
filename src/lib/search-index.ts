@@ -194,6 +194,27 @@ items.push(
     text: "Free CAMS training for the ACAMS Certified Anti-Money Laundering Specialist exam — study path, typologies, case practice and a 120-question mock in real exam format.",
   },
   {
+    title: "IIBF AML/KYC Training",
+    subtitle: "Prep · IIBF Certificate in AML/KYC",
+    href: "/iibf-training",
+    kind: "Course",
+    text: "Free IIBF AML/KYC training for the Indian Institute of Banking & Finance certification — PMLA, KYC norms, TM and SAR practice plus a 120-question mock in exam format.",
+  },
+  {
+    title: "NISM XXIV Training",
+    subtitle: "Prep · NISM Series XXIV AML & CFT",
+    href: "/nism-training",
+    kind: "Course",
+    text: "Free NISM Series XXIV AML/CFT training — SEBI-compliant AML study modules, certification practice and a 50-question mock in real exam format.",
+  },
+  {
+    title: "CGSS Training",
+    subtitle: "Prep · Government Sector Screening Specialist",
+    href: "/cgss-training",
+    kind: "Course",
+    text: "Free CGSS training for the ACAMS Certified Government Sector Screening Specialist exam — screening fundamentals, practice questions and mock test.",
+  },
+  {
     title: "TM Scenarios — Transaction Monitoring Practice",
     subtitle: "Practice · alert triage cases",
     href: "/tm-scenarios",
