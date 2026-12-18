@@ -277,9 +277,14 @@ export default async function Home() {
               <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
               <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
             </div>
-            <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
-              View all →
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link href="/aml-training" className="text-sm text-muted hover:text-emerald-300">
+                What is AML training? →
+              </Link>
+              <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
+                View all →
+              </Link>
+            </div>
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {courseOrder.map((c) => (

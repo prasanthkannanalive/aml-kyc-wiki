@@ -25,6 +25,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
     label: "Learn",
     items: [
       { href: "/courses", label: "Courses", i18nKey: "nav.courses" },
+      { href: "/aml-training", label: "AML Training", i18nKey: "nav.amlTraining" },
       { href: "/paths", label: "Paths", i18nKey: "nav.paths" },
       { href: "/training", label: "Training", i18nKey: "nav.training" },
       { href: "/disciplines", label: "Disciplines", i18nKey: "nav.disciplines" },

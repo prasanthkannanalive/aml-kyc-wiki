@@ -21,6 +21,7 @@ const GROUPS: { key: string; links: [string, string][] }[] = [
     key: "footer.learn",
     links: [
       ["nav.courses", "/courses"],
+      ["nav.amlTraining", "/aml-training"],
       ["nav.training", "/training"],
       ["nav.disciplines", "/disciplines"],
       ["cheatsheets", "/cheatsheets"],

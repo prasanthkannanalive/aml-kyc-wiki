@@ -10,6 +10,7 @@ export const dict: Record<Lang, Record<string, string>> = {
   en: {
     "nav.paths": "Learning Paths",
     "nav.courses": "Courses",
+    "nav.amlTraining": "AML Training",
     "nav.training": "Training",
     "nav.cases": "Cases",
     "nav.regulators": "Regulators",
@@ -151,6 +152,7 @@ export const dict: Record<Lang, Record<string, string>> = {
   es: {
     "nav.paths": "Rutas de aprendizaje",
     "nav.courses": "Cursos",
+    "nav.amlTraining": "Formación AML",
     "nav.training": "Formación",
     "nav.cases": "Casos",
     "nav.regulators": "Reguladores",
@@ -292,6 +294,7 @@ export const dict: Record<Lang, Record<string, string>> = {
   hi: {
     "nav.paths": "लर्निंग पाथ",
     "nav.courses": "पाठ्यक्रम",
+    "nav.amlTraining": "AML प्रशिक्षण",
     "nav.training": "प्रशिक्षण",
     "nav.cases": "मामले",
     "nav.regulators": "नियामक",
