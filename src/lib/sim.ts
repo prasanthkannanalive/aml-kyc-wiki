@@ -483,7 +483,7 @@ export const SIM_OPS: SimOperation[] = [
       {
         id: "t2",
         prompt: "Fresh wallets → consolidation → DEX swap → cross-chain bridge. Which technique is this?",
-        options: ["Chain-hopping / layering across chains to break traceability", "Simple cold storage", "Staking rewards harvesting", "OTC desk arbitrage" },
+        options: ["Chain-hopping / layering across chains to break traceability", "Simple cold storage", "Staking rewards harvesting", "OTC desk arbitrage" ],
         answer: 0,
         why: "Each hop adds distance and cost — the only reason to chain-hop is to break the analytical trail. That's layering, on-chain edition.",
         competency: "Typology recognition",
