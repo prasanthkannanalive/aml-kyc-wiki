@@ -14,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { u } = await searchParams;
   const base: Metadata = {
-    title: "Skills Passport — Verified AML/KYC Competencies | AML/KYC Wiki",
+    title: "Skills Passport — Verified AML/KYC Competencies",
     description:
       "A verifiable skills passport: course completion, exam passes, badges and practice scores — all computed server-side from recorded activity.",
   };

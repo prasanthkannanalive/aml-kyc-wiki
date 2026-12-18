@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "TM Scenarios — Transaction Monitoring Practice Cases | AML/KYC Wiki",
+  title: "TM Scenarios — Transaction Monitoring Practice Cases",
   description:
     "Practice transaction-monitoring scenarios: alert triage, structuring, TBML, mule accounts and crypto flows — graded dispositions with expert explanations.",
 };

@@ -14,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { u } = await searchParams;
   const base: Metadata = {
-    title: "Proof-of-Work Portfolio — AML/KYC Wiki",
+    title: "Proof-of-Work Portfolio",
     description:
       "Verified practice record — SQL/alert-investigation rank, chapters completed, quiz accuracy and streaks on AML/KYC Wiki.",
   };

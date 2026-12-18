@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "KYC Training — CDD, EDD & Onboarding Practice | AML/KYC Wiki",
+  title: "KYC Training — CDD, EDD & Onboarding Practice",
   description:
     "Free KYC training: customer due diligence, beneficial ownership, PEP screening, EDD and UBO unwrapping — plus scored onboarding and risk-rating labs.",
 };
@@ -62,6 +62,10 @@ export default function KycTrainingPage() {
           },
         ]}
         faqs={[
+          {
+            q: "What is the difference between KYC, CDD and EDD?",
+            a: "KYC (know your customer) is the umbrella obligation — verify identity and understand the customer. CDD (customer due diligence) is the standard process that delivers it: identification, verification, purpose and ongoing monitoring. EDD (enhanced due diligence) is the deeper version triggered by higher risk — PEPs, complex ownership, high-risk jurisdictions. Think of it as KYC = the requirement, CDD = the baseline process, EDD = the escalated version.",
+          },
           {
             q: "What is the difference between CDD and EDD?",
             a: "CDD is the standard customer due diligence every institution performs at onboarding. EDD is enhanced due diligence — deeper verification triggered by higher risk: PEPs, high-risk jurisdictions, complex ownership, or suspicious activity. The course covers the triggers and the evidence each requires.",

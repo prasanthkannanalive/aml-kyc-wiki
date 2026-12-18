@@ -8,7 +8,7 @@ import PracticeReport from "@/components/PracticeReport";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Skill Analytics — AML/KYC Wiki",
+  title: "Skill Analytics",
   description:
     "Your AML/KYC skill report — course coverage, quiz accuracy by topic, weakest areas, and hands-on practice scores across the TM Console, SQL IDE and simulation tools.",
   robots: { index: false, follow: false },

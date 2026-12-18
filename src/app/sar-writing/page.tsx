@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "SAR Writing Guide & Practice — Suspicious Activity Reports | AML/KYC Wiki",
+  title: "SAR Writing Guide & Practice — Suspicious Activity Reports",
   description:
     "Learn to write SARs/STRs that get filed right: the five Ws + how, narrative structure, filing deadlines across jurisdictions and a graded SAR writer lab.",
 };

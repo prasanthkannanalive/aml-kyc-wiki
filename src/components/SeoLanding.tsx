@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { jsonLdScript } from "@/lib/jsonld";
 
 export interface LandingLink {
   href: string;
@@ -33,6 +34,22 @@ export default function SeoLanding({
 }) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+      {faqs && faqs.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: faqs.map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
+            }),
+          }}
+        />
+      )}
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
         {eyebrow}
       </p>

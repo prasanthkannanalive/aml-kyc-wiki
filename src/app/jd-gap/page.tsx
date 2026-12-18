@@ -4,7 +4,7 @@ import JdGapAnalyzer from "@/components/JdGapAnalyzer";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "JD Skill-Gap Analyzer — AML/KYC Wiki",
+  title: "JD Skill-Gap Analyzer",
   description:
     "Paste any AML/KYC job description and instantly see which skills it screens for — mapped to the exact course, lab or mock that covers each gap.",
 };

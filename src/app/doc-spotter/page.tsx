@@ -3,7 +3,7 @@ import DocSpotter from "@/components/DocSpotter";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Document Red-Flag Spotter — AML/KYC Wiki",
+  title: "Document Red-Flag Spotter",
   description:
     "Spot the planted issues in realistic trade, KYB, Travel Rule and SAR documents — with decoys that test whether you over-flag.",
 };

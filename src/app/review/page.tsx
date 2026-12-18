@@ -7,7 +7,7 @@ import ReviewSession from "@/components/ReviewSession";
 import { EXTRA_REVIEW } from "@/lib/review-extra";
 
 export const metadata: Metadata = {
-  title: "Daily Review — AML/KYC Wiki",
+  title: "Daily AML Review — Spaced-Repetition Practice Questions",
   description:
     "Adaptive spaced-repetition review: questions weighted toward the topics you keep missing, across every course.",
 };

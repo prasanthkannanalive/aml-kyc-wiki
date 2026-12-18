@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Transaction Monitoring Training — Alert Triage & SAR Practice | AML/KYC Wiki",
+  title: "Transaction Monitoring Training — Alert Triage & SAR Practice",
   description:
     "Free transaction-monitoring training: alert queues, typologies, case investigation, SAR escalation and TM rule tuning — with scored analyst simulations.",
 };

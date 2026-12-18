@@ -4,7 +4,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Free AML Program Health Check — 15-Question Audit | AML/KYC Wiki",
+  title: "Free AML Program Health Check — 15-Question Audit",
   description:
     "Free AML program self-assessment: 15 questions across governance, risk, CDD/EDD, transaction monitoring, sanctions, SAR, training and recordkeeping — instant maturity score and gap remediation plan.",
 };

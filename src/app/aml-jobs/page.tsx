@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "AML Jobs & Careers — Analyst Roles, Salaries & Hiring | AML/KYC Wiki",
+  title: "AML Jobs & Careers — Analyst Roles, Salaries & Hiring",
   description:
     "AML analyst careers: KYC, TM, fraud and sanctions roles — readiness scoring, JD gap analysis, live job openings and interview preparation.",
 };

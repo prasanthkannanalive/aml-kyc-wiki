@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "RFI & Production-Order Lab — AML/KYC Wiki",
+  title: "RFI & Production-Order Lab",
   description:
     "Draft information requests and law-enforcement responses that actually get answered — scored on coverage of the legal and operational elements that make a request sufficient.",
 };

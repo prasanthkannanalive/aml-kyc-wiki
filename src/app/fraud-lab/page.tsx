@@ -8,7 +8,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Fraud Alert Lab — AML/KYC Wiki",
+  title: "Fraud Alert Lab",
   description:
     "Disposition fraud alerts like a fraud-ops analyst — APP scams, account takeover, carding, money mules and insider fraud. Block, allow or step-up verify, with the reasoning that survives QA.",
 };

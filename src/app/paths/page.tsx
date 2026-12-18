@@ -5,7 +5,7 @@ import { getJurisdictionProfile } from "@/lib/jurisdiction";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Learning Paths — AML/KYC Wiki",
+  title: "AML Learning Paths — Role & Jurisdiction Course Tracks",
   description:
     "Role-based and jurisdiction-based learning paths through the AML/KYC courses — AML analyst, fraud analyst, sanctions specialist, crypto compliance, FIU intelligence, trade finance, and country tracks for the US, UK, EU, Canada, India, Singapore, Australia, UAE, Switzerland and Hong Kong.",
 };

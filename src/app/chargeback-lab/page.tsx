@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Chargeback & Disputes Lab — AML/KYC Wiki",
+  title: "Chargeback & Disputes Lab",
   description:
     "Work the chargeback desk like a disputes analyst — Visa/Mastercard reason codes, representment deadlines and evidence judgment. Know when to fight, when to concede, and when the file needs more.",
 };

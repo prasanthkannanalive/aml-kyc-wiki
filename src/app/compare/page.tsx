@@ -4,7 +4,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "How AML/KYC Wiki Compares — vs ACAMS, IIBF, Sumsub & PDFs | AML/KYC Wiki",
+  title: "How AML/KYC Wiki Compares — vs ACAMS, IIBF, Sumsub & PDFs",
   description:
     "Honest comparison: AML/KYC Wiki vs ACAMS, IIBF/NISM prep, Sumsub Academy and free PDFs — who each is best for and where practical simulation wins.",
 };

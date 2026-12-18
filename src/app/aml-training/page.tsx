@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "AML Training — Free Courses & Analyst Practice | AML/KYC Wiki",
+  title: "AML Training — Free Courses & Analyst Practice",
   description:
     "Free AML training: money-laundering fundamentals, FATF frameworks, typologies, SAR writing and hands-on analyst labs. Learn AML, then practice on real scenarios.",
 };

@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "AML Certification Mock Tests — IIBF, NISM, CAMS & CGSS | AML/KYC Wiki",
+  title: "AML Certification Mock Tests — IIBF, NISM, CAMS & CGSS",
   description:
     "Free AML certification practice tests: IIBF AML/KYC, NISM XXIV, CAMS, CGSS and ops-tooling mocks with explanations — plus course-aligned chapter checks.",
 };

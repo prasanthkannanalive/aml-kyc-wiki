@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "OSINT & Adverse Media Lab — AML/KYC Wiki",
+  title: "OSINT & Adverse Media Lab",
   description:
     "Triage adverse-media screening hits like an investigator — decide material risk vs namesake noise vs needs-verification. The hardest skill in financial-crime investigations.",
 };

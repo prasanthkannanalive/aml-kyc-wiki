@@ -4,7 +4,7 @@ import SbaFormGuide from "@/components/SbaFormGuide";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "SAR/STR Filing Guides by Jurisdiction — AML/KYC Wiki",
+  title: "SAR/STR Filing Guides by Jurisdiction",
   description:
     "How suspicious-activity reports are actually filed in the US, UK, EU, Canada, India and Singapore — deadlines, channels, form fields and examiner traps.",
 };

@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "EDD Guide — Enhanced Due Diligence Explained | AML/KYC Wiki",
+  title: "EDD Guide — Enhanced Due Diligence Explained",
   description:
     "Free EDD guide: when enhanced due diligence is required, source of funds vs wealth, high-risk customers and jurisdictions, and the evidence EDD demands.",
 };

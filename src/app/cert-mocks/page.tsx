@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CERT_MOCKS } from "@/lib/cert-mocks";
 
 export const metadata: Metadata = {
-  title: "Certification Mock Exams — AML/KYC Wiki",
+  title: "AML Certification Mock Tests — IIBF, NISM, CAMS & CGSS Practice Exams",
   description:
     "Full-length certification mocks for the IIBF AML/KYC certificate, NISM Series XXIV, and the ACAMS CAMS — plus an operations & tooling readiness mock — real exam format, timed, with per-option explanations on review.",
 };

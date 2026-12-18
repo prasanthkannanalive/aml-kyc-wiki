@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Sanctions Screening Lab — AML/KYC Wiki",
+  title: "Sanctions Screening Lab",
   description:
     "Disposition fuzzy sanctions-list hits like a screening analyst — true match, false positive or needs-verification. Namesakes, aliases, transliteration traps and the strict-liability stakes of a missed designation.",
 };

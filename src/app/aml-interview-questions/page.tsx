@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "AML Interview Questions & Answers — Analyst Prep | AML/KYC Wiki",
+  title: "AML Interview Questions & Answers — Analyst Prep",
   description:
     "AML and KYC interview questions with model answers — typologies, TM workflows, SAR writing, sanctions and career scenarios. Practice with per-JD mock decks.",
 };
@@ -57,6 +57,10 @@ export default function AmlInterviewQuestionsPage() {
           {
             q: "What AML interview questions come up most?",
             a: "Definitions (ML vs predicate offence, CDD vs EDD), scenario judgment ('an alert shows structuring — walk me through your investigation'), typology recognition, SAR filing standards, and role-specific questions about your previous alert queue experience.",
+          },
+          {
+            q: "What SAR interview questions should I prepare for?",
+            a: "Interviewers probe the suspicion standard ('when do you file — suspicion or proof?'), the 30-day clock and 60-day no-subject rule, what belongs in the narrative versus the form fields, tipping-off, and whether you can describe a narrative you wrote. Rehearse answers with the Five Ws structure and be ready to defend why your facts met the suspicion bar.",
           },
           {
             q: "How should I answer 'tell me about a suspicious case you handled'?",

@@ -3,7 +3,7 @@ import Link from "next/link";
 import ResumeChecker from "@/components/ResumeChecker";
 
 export const metadata: Metadata = {
-  title: "ATS Resume Checker — AML/KYC Wiki",
+  title: "ATS Resume Checker",
   description:
     "Free compliance-ATS resume check: keyword coverage, quantified-impact bullets, section structure — plus optional target-JD matching. Runs in your browser.",
 };

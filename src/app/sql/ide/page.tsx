@@ -8,7 +8,7 @@ import { isProPlan } from "@/components/ProGate";
 import { sqlRank, sqlXpFromProgress } from "@/lib/sql-meta";
 
 export const metadata: Metadata = {
-  title: "SQL IDE — AML/KYC Wiki",
+  title: "SQL IDE for AML Analysts — Guided Lessons & Investigation Workspace",
   description:
     "Hands-on SQL workspace for AML/KYC analysts — guided lessons, investigation scenarios and a free scratchpad.",
   alternates: { canonical: "/sql/ide" },

@@ -17,6 +17,10 @@ export interface CertMock {
   passPct?: number;
   /** Requires a Pro plan to attempt (ops-tooling readiness mock stays free). */
   pro?: boolean;
+  /** Keyword-aligned SEO title (without the site suffix). */
+  seoTitle?: string;
+  /** Keyword-aligned meta description. */
+  seoDesc?: string;
   questions: ModuleQuizQuestion[];
 }
 
@@ -76,6 +80,9 @@ export const CERT_MOCKS: CertMock[] = [
     format: "120 MCQs (100 marks) · 2 hours · 60% to pass",
     durationMin: 120,
     passPct: 0.6,
+    seoTitle: "IIBF AML/KYC Mock Test — Practice Paper & Exam Simulator",
+    seoDesc:
+      "Free IIBF AML/KYC mock test: 120 practice MCQs in real exam format — 2-hour timer, 60% pass mark, per-option explanations on review. Prep for the IIBF Certificate in AML/KYC.",
     questions: shuffleMockQuestions("iibf-aml-kyc", IIBF_AML_KYC),
   },
   {
@@ -87,6 +94,9 @@ export const CERT_MOCKS: CertMock[] = [
     format: "50 MCQs (50 marks) · 1 hour · 50% to pass",
     durationMin: 60,
     passPct: 0.5,
+    seoTitle: "NISM Series XXIV Mock Test — AML & CFT Practice Questions",
+    seoDesc:
+      "NISM XXIV AML/CFT mock test: 50 practice questions in real exam format — 1-hour timer, 50% pass mark, explanations for every option. Prep for NISM Series XXIV certification.",
     questions: shuffleMockQuestions("nism-xxiv", NISM_XXIV),
   },
   {
@@ -98,6 +108,9 @@ export const CERT_MOCKS: CertMock[] = [
     format: "120 MCQs · 3.5 hours · 75 correct answers to pass",
     durationMin: 210,
     passCount: 75,
+    seoTitle: "CAMS Mock Test — Certified Anti-Money Laundering Specialist Practice Exam",
+    seoDesc:
+      "CAMS mock test & practice exam: 120 ACAMS-style questions in real exam format — 3.5-hour timer, 75-correct pass rule, per-option explanations. Prep for the CAMS certification.",
     questions: shuffleMockQuestions("cams", CAMS),
   },
   {
@@ -109,6 +122,9 @@ export const CERT_MOCKS: CertMock[] = [
     format: "57 practice MCQs · CGSS-aligned sections · aim for 80%+",
     durationMin: 60,
     passPct: 0.8,
+    seoTitle: "CGSS Practice Test — Government Sector Screening Mock Questions",
+    seoDesc:
+      "CGSS practice test & mock questions: 57 CGSS-aligned MCQs covering government-sector screening — timed format, 80%+ target, explanations on review. Prep for the ACAMS CGSS exam.",
     questions: shuffleMockQuestions("cgss", CGSS),
   },
   {
@@ -119,6 +135,9 @@ export const CERT_MOCKS: CertMock[] = [
     format: "50 MCQs · self-paced · aim for 80%+",
     durationMin: 60,
     passPct: 0.8,
+    seoTitle: "AML/KYC Operations & Tooling Readiness Mock — Free Practice Test",
+    seoDesc:
+      "Free AML/KYC operations & tooling readiness mock: 50 MCQs covering TM platforms, SAR/STR workflows and screening tools — self-paced with explanations. The platform-skill test employers ask about.",
     questions: shuffleMockQuestions("ops-tooling", OPS_TOOLING),
   },
 ];

@@ -16,7 +16,7 @@ import { courseReadStats } from "@/lib/coverage";
 import { getCourse } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "AML/KYC Wiki — Free AML Training, Cert Mocks & Labs",
+  title: { absolute: "AML/KYC Wiki — Free AML Training, Cert Mocks & Labs" },
   description:
     "Free AML/KYC courses, certification mocks (IIBF, NISM, CAMS, CGSS), transaction-monitoring labs and SAR-writing practice for financial-crime analysts.",
   alternates: { canonical: "/" },

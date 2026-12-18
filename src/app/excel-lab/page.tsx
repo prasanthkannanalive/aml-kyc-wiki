@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getProgress } from "@/lib/db";
 
 export const metadata: Metadata = {
-  title: "Excel Practice Lab — MIS Reporting | AML/KYC Wiki",
+  title: "Excel Practice Lab — MIS Reporting",
   description:
     "Hands-on Excel lab for operational MIS reporting — SUMIFS, lookups, INDEX-MATCH, dashboards and QA drills on a real in-browser spreadsheet.",
   alternates: { canonical: "/excel-lab" },

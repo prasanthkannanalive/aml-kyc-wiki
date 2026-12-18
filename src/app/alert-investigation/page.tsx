@@ -131,6 +131,10 @@ export default function AlertInvestigationPage() {
             a: "When the facts support suspicion of money laundering or terrorist financing — not proof, suspicion. Escalate when the activity matches a typology without a reasonable innocent explanation, the customer can't explain it credibly, or corroborating evidence (KYC variance, counterparty risk, prior alerts) accumulates. Document what you knew and when.",
           },
           {
+            q: "Is there a transaction monitoring analyst certification like CTMA?",
+            a: "ACAMS offers the Certified Compliance Specialist (CCS) and the CTMA designation for hands-on TM practitioners; CAMS remains the generalist benchmark. Employers weigh demonstrated queue experience — alerts worked, dispositions written — above the acronym, which is exactly what the labs here build.",
+          },
+          {
             q: "Is alert investigation experience required for AML jobs?",
             a: "For L1/L2 TM roles, yes — it's the core job. For adjacent roles (KYC, financial intelligence, consulting), demonstrated alert-investigation skill is a strong differentiator even when not mandatory. The labs here are designed to give you that evidence fast.",
           },

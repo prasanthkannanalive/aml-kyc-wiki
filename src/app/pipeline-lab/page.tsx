@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Pipeline Spot-the-Bug Lab — AML/KYC Wiki",
+  title: "Pipeline Spot-the-Bug Lab",
   description:
     "Review AML data pipelines, SQL, cloud configs and AI components — tick the real defects among plausible nitpicks. Precision/recall scoring like a staff-engineer review.",
 };

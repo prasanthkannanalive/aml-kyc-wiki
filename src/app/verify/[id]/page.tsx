@@ -4,7 +4,7 @@ import { getCert } from "@/lib/db";
 import { getCourse } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Verify Certificate — AML/KYC Wiki",
+  title: "Verify Certificate",
   description: "Verify an AML/KYC Wiki course-completion certificate.",
 };
 

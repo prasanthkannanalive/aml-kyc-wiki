@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Crypto Trace Lab — Follow The Money | AML/KYC Wiki",
+  title: "Crypto Trace Lab — Blockchain Investigation & AML Training",
   description:
     "Investigate stolen-crypto cases across Bitcoin, Ethereum, USDT, Litecoin and Bitcoin Cash — UTXO splits, TXID anchoring, clustering heuristics, mixers, chain-hopping and exchange choke points.",
 };

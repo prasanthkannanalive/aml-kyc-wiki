@@ -3,7 +3,7 @@ import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "PEP Screening Guide — Domestic, Foreign & RCAs | AML/KYC Wiki",
+  title: "PEP Screening Guide — Domestic, Foreign & RCAs",
   description:
     "Free PEP screening training: domestic vs foreign PEPs, relatives and close associates, EDD workflows and ongoing monitoring — with scored screening labs.",
 };

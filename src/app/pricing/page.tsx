@@ -12,7 +12,7 @@ import { DRILL_CASES } from "@/lib/drill-bank";
 import { CERT_MOCKS } from "@/lib/cert-mocks";
 
 export const metadata: Metadata = {
-  title: "Pricing — AML/KYC Wiki",
+  title: "AML/KYC Wiki Pricing — Free, Pro & Team Plans",
   description:
     "Free tier plus Pro and Team plans for AML/KYC courses, simulations, tools and the compliance stack landscape.",
 };

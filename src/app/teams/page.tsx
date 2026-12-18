@@ -8,7 +8,7 @@ import CopyButton from "@/components/CopyButton";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "Study Teams — AML/KYC Wiki",
+  title: "Study Teams",
   description:
     "Create a study cohort, share a join code, and track member progress across every AML/KYC course.",
 };

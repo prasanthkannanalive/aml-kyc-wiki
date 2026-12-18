@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Customer Risk Rating Lab — AML/KYC Wiki",
+  title: "Customer Risk Rating Lab",
   description:
     "Practice the risk-based approach: read customer profiles — PEPs, high-risk jurisdictions, cash-intensive businesses, VASPs, vulnerable customers — and assign the correct inherent-risk band and control tier.",
 };

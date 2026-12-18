@@ -130,7 +130,7 @@ export default function CryptoTraceLab({ preview = false }: { preview?: boolean 
           Interactive lab · Blockchain investigation
         </p>
         <h1 className="mt-1 text-2xl font-bold text-ink">
-          Follow The Money — crypto investigation desk
+          Follow The Money — blockchain &amp; crypto investigation desk
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Police don&apos;t break the cryptography — they follow the public money

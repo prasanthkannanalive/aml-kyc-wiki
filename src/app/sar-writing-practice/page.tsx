@@ -100,6 +100,10 @@ export default function SarWritingPracticePage() {
             a: "As long as it needs to be and no longer — typically one to three pages. Completeness beats brevity, but padding and repetition are penalised. Every sentence should carry a fact the investigator needs.",
           },
           {
+            q: "Is there a SAR narrative template or example I can follow?",
+            a: "Yes — the structure above is the template: subject block, plain-language summary, then chronological Five Ws detail ending with what remains unknown. Inside the SAR writing lab every exercise ships a model FIU-quality narrative so you can compare your draft against a real example, sentence by sentence.",
+          },
+          {
             q: "Is SAR writing different from STR writing?",
             a: "The skill is identical — STR (suspicious transaction report) is the UK/EU term, SAR (suspicious activity report) is the US term. The narrative craft, Five Ws structure and FIU expectations are the same.",
           },

@@ -6,7 +6,7 @@ import ExamSimulator, { type BankCourse } from "@/components/ExamSimulator";
 import ProGate from "@/components/ProGate";
 
 export const metadata: Metadata = {
-  title: "Mock Exams — AML/KYC Wiki",
+  title: "AML Mock Exams — Free Practice Tests & Certification Sims",
   description:
     "Timed, randomized mock exams across every AML/KYC course — mixed papers or per-course simulations with per-module score breakdowns.",
   alternates: { canonical: "/exams" },

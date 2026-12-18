@@ -6,7 +6,7 @@ import ViewTracker from "@/components/ViewTracker";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Corporate Structure & UBO Lab — AML/KYC Wiki",
+  title: "Corporate Structure & UBO Lab",
   description:
     "Practice beneficial-ownership unwrapping: walk multi-layered ownership trees, apply UBO thresholds, compute indirect stakes, and spot nominees, trusts, circular structures and OFAC 50%-rule aggregation.",
 };

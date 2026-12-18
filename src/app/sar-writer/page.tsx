@@ -5,7 +5,7 @@ import ProGate from "@/components/ProGate";
 import ViewTracker from "@/components/ViewTracker";
 
 export const metadata: Metadata = {
-  title: "SAR Writing Practice — AML/KYC Wiki",
+  title: "SAR Writing Lab — Draft & Score Suspicious Activity Narratives",
   description:
     "Draft suspicious-activity report narratives from real case briefs and get rubric scoring — Five Ws, objectivity, figures, KYC variance — plus a model answer to compare.",
 };

@@ -25,10 +25,14 @@ export async function generateMetadata({
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://amlkyc.wiki";
   return {
-    title: mock.cert.endsWith("Mock")
-      ? mock.cert
-      : `${mock.cert} Practice Test`,
-    description: `Full-length ${mock.format.toLowerCase()} practice mock with explanations.`,
+    title:
+      mock.seoTitle ??
+      (mock.cert.endsWith("Mock")
+        ? mock.cert
+        : `${mock.cert} Practice Test`),
+    description:
+      mock.seoDesc ??
+      `Full-length ${mock.format.toLowerCase()} practice mock with explanations.`,
     alternates: { canonical: `${siteUrl}/cert-mocks/${mock.id}` },
   };
 }

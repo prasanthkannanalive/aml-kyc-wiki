@@ -4,7 +4,7 @@ import SprintRun from "@/components/SprintRun";
 import { sprintWeekKey, sprintQuestions } from "@/lib/sprint";
 
 export const metadata: Metadata = {
-  title: "Weekly Triage Sprint — AML/KYC Wiki",
+  title: "Weekly Triage Sprint",
   description:
     "Ten alert, typology, and regulatory calls every ISO week under a shared leaderboard. Same questions for everyone — prove your disposition speed.",
 };
