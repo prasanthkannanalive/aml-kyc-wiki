@@ -5,7 +5,6 @@ import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
 import LaunchBanner from "@/components/LaunchBanner";
-import HomeTriage from "@/components/HomeTriage";
 import NeedsQuiz from "@/components/NeedsQuiz";
 import CountUp from "@/components/CountUp";
 import HeroIntro from "@/components/fx/HeroIntro";
@@ -75,15 +74,6 @@ const JOB_PATH = [
       ["Resume check", "/resume-check"],
     ],
   },
-] as const;
-
-const SITE_OFFERS = [
-  ["/courses", "11 courses, 266 chapters", "Fraud, sanctions, KYC/CDD, TM, SAR, crypto and more — structured for working analysts"],
-  ["/labs", "Hands-on labs", "TM console, alert sandbox, SAR writer, SQL IDE and blockchain tracing — practice, not just reading"],
-  ["/cert-mocks", "Certification mocks", "IIBF, NISM XXIV, CAMS and CGSS practice exams with explanations for every answer"],
-  ["/challenge", "Daily practice", "Challenge, drills, spaced-repetition review and scored simulations to keep skills sharp"],
-  ["/careers", "Career tools", "Live AML/KYC openings, resume checks, JD gap analysis and interview prep"],
-  ["/quick-start", "Free to start", "First module of every course and first case of every lab — no card required"],
 ] as const;
 
 export default async function Home() {
@@ -165,10 +155,10 @@ export default async function Home() {
                   Create free account →
                 </Link>
                 <Link
-                  href="#try"
+                  href="/sandbox"
                   className="rounded-lg border border-emerald-400/50 px-5 py-3 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
                 >
-                  Try a real alert first
+                  Try the alert sandbox
                 </Link>
                 <Link
                   href="/login"
@@ -227,63 +217,54 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ── Try before signup ────────────────────────────── */}
-      <section id="try" className="border-b border-line/60 bg-surface/30">
-        <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
+      {/* ── Path to job ──────────────────────────────────── */}
+      <section id="path" className="scroll-mt-20 border-b border-line/60">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            Try it — 30 seconds
+            The analyst path
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight">
-            Disposition a real alert before you sign up
+            From beginner to hired — five steps.
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            One scenario, four calls, instant expert reasoning. This is the same
-            judgment the TM console drills daily.
+            Learn the craft, practice the desk, prove the skill, then walk into
+            interviews with evidence. Steps 1 and 5 are free — steps 2–4 are
+            where Pro practice pays off.
           </p>
-          <div className="mt-6">
-            <HomeTriage />
-          </div>
-          <div className="mt-4 text-[12px] text-faint">
-            More practice:{" "}
-            {[
-              ["Daily challenge", "/challenge"],
-              ["Alert sandbox", "/sandbox"],
-              ["TM console", "/tm-console"],
-              ["Certification mocks", "/cert-mocks"],
-            ].map(([label, href], i) => (
-              <span key={href}>
-                {i > 0 && " · "}
-                <Link href={href} className="font-medium text-emerald-400 hover:underline">
-                  {label}
-                </Link>
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── What the site gives you ──────────────────────── */}
-      <section className="border-b border-line/60">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            What you get
-          </p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight">
-            Everything an AML/KYC analyst needs to learn and prove it.
-          </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SITE_OFFERS.map(([href, title, body]) => (
-              <Link
-                key={href}
-                href={href}
-                className="group rounded-2xl border border-line/70 bg-surface/40 p-5 transition-all hover:-translate-y-0.5 hover:border-emerald-400/50 hover:bg-emerald-400/5"
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {JOB_PATH.map((s, i) => (
+              <div
+                key={s.title}
+                className="rounded-2xl border border-line/70 bg-surface/40 p-4 transition-colors hover:border-emerald-400/40"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-ink">{title}</h3>
-                  <span className="text-emerald-400 opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                  <span className="font-mono text-xs font-semibold text-emerald-400">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                      s.tag === "Pro"
+                        ? "bg-emerald-400 text-zinc-950"
+                        : "bg-line/60 text-muted"
+                    }`}
+                  >
+                    {s.tag}
+                  </span>
                 </div>
-                <p className="mt-1.5 text-xs leading-5 text-muted">{body}</p>
-              </Link>
+                <h3 className="mt-2.5 text-sm font-bold text-ink">{s.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-muted">{s.body}</p>
+                <div className="mt-3 flex flex-col gap-1">
+                  {s.links.map(([label, href]) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
+                    >
+                      {label} →
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>
@@ -310,13 +291,13 @@ export default async function Home() {
             </div>
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {courseOrder.map((c) => (
+            {courseOrder.slice(0, 4).map((c) => (
               <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
             ))}
           </div>
 
           {/* guides strip — keyword landing pages, collapsed by default */}
-          <details className="group mt-8 border-t border-line/60 pt-4">
+          <details className="group mt-6 border-t border-line/60 pt-4">
             <summary className="cursor-pointer list-none text-xs text-muted transition-colors hover:text-ink">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Guides &amp; references</span>
               <span className="ml-2 text-faint">— 16 topics</span>
@@ -346,59 +327,6 @@ export default async function Home() {
             ))}
             </div>
           </details>
-        </div>
-      </section>
-
-      {/* ── Path to job ──────────────────────────────────── */}
-      <section id="path" className="scroll-mt-20 border-b border-line/60">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            The analyst path
-          </p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight">
-            From beginner to hired — five steps.
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted">
-            Learn the craft, practice the desk, prove the skill, then walk into
-            interviews with evidence. Steps 1 and 5 are free — steps 2–4 are
-            where Pro practice pays off.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {JOB_PATH.map((s, i) => (
-              <div
-                key={s.title}
-                className="relative rounded-2xl border border-line/70 bg-surface/40 p-5 transition-colors hover:border-emerald-400/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold text-emerald-400">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                      s.tag === "Pro"
-                        ? "bg-emerald-400 px-2.5 py-0.5 text-zinc-950"
-                        : "bg-line/60 text-muted"
-                    }`}
-                  >
-                    {s.tag}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-sm font-bold text-ink">{s.title}</h3>
-                <p className="mt-1.5 text-xs leading-5 text-muted">{s.body}</p>
-                <div className="mt-4 flex flex-col gap-1.5">
-                  {s.links.map(([label, href]) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
-                    >
-                      {label} →
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
