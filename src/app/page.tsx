@@ -150,6 +150,90 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* ── Categories — pick your path ──────────────────── */}
+      <section className="border-b border-line/60 bg-surface/30">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            One platform · six ways in
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            What do you want to do?
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Everything below is free to start. Pick a category — go as deep or
+            as shallow as you need.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                tag: "LEARN",
+                title: "Courses & training",
+                desc: "Structured AML/KYC curriculum — typologies, monitoring, SAR writing, EDD. First module of every course free.",
+                href: "/courses",
+                meta: "courses · chapters · guides",
+                accent: "hover:border-emerald-400/50",
+              },
+              {
+                tag: "PRACTICE",
+                title: "Labs & drills",
+                desc: "Hands-on sandboxes — alert triage, sanctions screening, SAR writing, TM consoles. Real workflows, not videos.",
+                href: "/labs",
+                meta: "live labs · scenarios · drills",
+                accent: "hover:border-cyan-400/50",
+              },
+              {
+                tag: "CERTIFY",
+                title: "Mock exams",
+                desc: "Certification prep for CAMS, CGSS, IIBF, NISM and more — timed mocks with examiner-grade feedback.",
+                href: "/cert-mocks",
+                meta: "exams · mocks · score reports",
+                accent: "hover:border-amber-400/50",
+              },
+              {
+                tag: "PLAY",
+                title: "Games & challenges",
+                desc: "The investigation game platform — 19 seeded case files, 3D money tracing, HQ dashboard, strategy duels.",
+                href: "https://amlkyc-game.netlify.app",
+                meta: "external · case files · leaderboards",
+                accent: "hover:border-violet-400/50",
+                external: true,
+              },
+              {
+                tag: "GET HIRED",
+                title: "Careers & interviews",
+                desc: "AML job board, interview questions, resume checks and salary intel for financial-crime roles.",
+                href: "/aml-jobs",
+                meta: "jobs · interviews · resumes",
+                accent: "hover:border-rose-400/50",
+              },
+              {
+                tag: "REFERENCE",
+                title: "Typologies & tools",
+                desc: "Deep reference — money-laundering typologies, regulatory regimes, cheatsheets and analyst tooling.",
+                href: "/typologies",
+                meta: "typologies · regulators · cheatsheets",
+                accent: "hover:border-sky-400/50",
+              },
+            ].map((c) => (
+              <Link
+                key={c.title}
+                href={c.href}
+                {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className={`group rounded-2xl border border-line bg-surface/60 p-6 backdrop-blur transition-all ${c.accent} hover:-translate-y-0.5`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-400">{c.tag}</span>
+                  <span className="font-mono text-[10px] text-faint transition-colors group-hover:text-emerald-300">→</span>
+                </div>
+                <h3 className="mt-3 text-base font-bold tracking-tight">{c.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{c.desc}</p>
+                <div className="mt-4 font-mono text-[10px] uppercase tracking-widest text-faint">{c.meta}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Needs router ────────────────────────────────── */}
       <section className="border-b border-line/60">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
