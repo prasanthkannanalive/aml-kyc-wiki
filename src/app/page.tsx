@@ -7,6 +7,7 @@ import CourseCard from "@/components/CourseCard";
 import LaunchBanner from "@/components/LaunchBanner";
 import HomeTriage from "@/components/HomeTriage";
 import NeedsQuiz from "@/components/NeedsQuiz";
+import CountUp from "@/components/CountUp";
 import HeroIntro from "@/components/fx/HeroIntro";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
@@ -27,12 +28,12 @@ export const metadata: Metadata = {
 };
 
 const SITE_OFFERS = [
-  ["11 courses, 266 chapters", "Fraud, sanctions, KYC/CDD, TM, SAR, crypto and more — structured for working analysts"],
-  ["Hands-on labs", "TM console, alert sandbox, SAR writer, SQL IDE and blockchain tracing — practice, not just reading"],
-  ["Certification mocks", "IIBF, NISM XXIV, CAMS and CGSS practice exams with explanations for every answer"],
-  ["Daily practice", "Challenge, drills, spaced-repetition review and scored simulations to keep skills sharp"],
-  ["Career tools", "Live AML/KYC openings, resume checks, JD gap analysis and interview prep"],
-  ["Free to start", "First module of every course and first case of every lab — no card required"],
+  ["/courses", "11 courses, 266 chapters", "Fraud, sanctions, KYC/CDD, TM, SAR, crypto and more — structured for working analysts"],
+  ["/labs", "Hands-on labs", "TM console, alert sandbox, SAR writer, SQL IDE and blockchain tracing — practice, not just reading"],
+  ["/cert-mocks", "Certification mocks", "IIBF, NISM XXIV, CAMS and CGSS practice exams with explanations for every answer"],
+  ["/challenge", "Daily practice", "Challenge, drills, spaced-repetition review and scored simulations to keep skills sharp"],
+  ["/careers", "Career tools", "Live AML/KYC openings, resume checks, JD gap analysis and interview prep"],
+  ["/quick-start", "Free to start", "First module of every course and first case of every lab — no card required"],
 ] as const;
 
 export default async function Home() {
@@ -143,13 +144,13 @@ export default async function Home() {
           {/* stats — one quiet row */}
           <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm">
             <span className="hero-anim-stat text-muted">
-              <strong className="text-ink">{courses.length}</strong> courses
+              <strong className="text-ink"><CountUp value={courses.length} /></strong> courses
             </span>
             <span className="hero-anim-stat text-muted">
-              <strong className="text-ink">{courses.reduce((s, c) => s + totalChapters(c), 0)}</strong> chapters
+              <strong className="text-ink"><CountUp value={courses.reduce((s, c) => s + totalChapters(c), 0)} /></strong> chapters
             </span>
             <span className="hero-anim-stat text-muted">
-              <strong className="text-ink">{totalPages}</strong> pages of curriculum
+              <strong className="text-ink"><CountUp value={totalPages} /></strong> pages of curriculum
             </span>
             <span className="hero-anim-stat text-muted">
               <strong className="text-ink">₹0</strong> to start
@@ -221,14 +222,18 @@ export default async function Home() {
             Everything an AML/KYC analyst needs to learn and prove it.
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SITE_OFFERS.map(([title, body]) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-line/70 bg-surface/40 p-5 transition-colors hover:border-emerald-400/40"
+            {SITE_OFFERS.map(([href, title, body]) => (
+              <Link
+                key={href}
+                href={href}
+                className="group rounded-2xl border border-line/70 bg-surface/40 p-5 transition-all hover:-translate-y-0.5 hover:border-emerald-400/50 hover:bg-emerald-400/5"
               >
-                <h3 className="text-sm font-bold text-ink">{title}</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-ink">{title}</h3>
+                  <span className="text-emerald-400 opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                </div>
                 <p className="mt-1.5 text-xs leading-5 text-muted">{body}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
