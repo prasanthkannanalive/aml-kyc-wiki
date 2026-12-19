@@ -44,7 +44,7 @@ export default async function Home() {
         ? "game"
         : cookieMode === "practice"
           ? "practice"
-          : (hostMode ?? "practice");
+          : (hostMode ?? "game");
 
   const user = await getSessionUser();
   const prog = user ? await getProgress(user.id) : {};

@@ -14,9 +14,9 @@ const MODE_SUBDOMAIN: Record<LearnMode, string> = {
   game: "game",
 };
 
-/** resolve stored mode — absent cookie defaults to practice */
+/** resolve stored mode — absent cookie defaults to game */
 function modeFromCookie(): LearnMode {
-  if (typeof document === "undefined") return "practice";
+  if (typeof document === "undefined") return "game";
   const v = document.cookie
     .split(";")
     .map((c) => c.trim())
@@ -24,7 +24,7 @@ function modeFromCookie(): LearnMode {
     ?.split("=")[1];
   // "read" is the legacy value for theory
   if (v === "theory" || v === "read") return "theory";
-  return v === "game" ? "game" : "practice";
+  return v === "practice" ? "practice" : "game";
 }
 
 /*

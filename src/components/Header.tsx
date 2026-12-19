@@ -16,8 +16,7 @@ export default async function Header() {
   const lang = await getLang();
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
-  // subdomain default: theory./practice./game.<domain> opens that mode
-  // when no explicit mode cookie exists — cookie always wins
+  // resolution order: explicit cookie > mode subdomain > game (default)
   const hostSub = ((await headers()).get("host") ?? "").split(".")[0];
   const hostMode: LearnMode | null =
     hostSub === "theory" || hostSub === "practice" || hostSub === "game"
@@ -32,7 +31,7 @@ export default async function Header() {
         ? "game"
         : cookieMode === "practice"
           ? "practice"
-          : (hostMode ?? "practice");
+          : (hostMode ?? "game");
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
