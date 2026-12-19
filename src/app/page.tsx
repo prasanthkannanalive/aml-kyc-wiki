@@ -7,6 +7,7 @@ import CourseCard from "@/components/CourseCard";
 import LaunchBanner from "@/components/LaunchBanner";
 import NeedsQuiz from "@/components/NeedsQuiz";
 import CountUp from "@/components/CountUp";
+import PathSteps from "@/components/PathSteps";
 import HeroIntro from "@/components/fx/HeroIntro";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
@@ -25,56 +26,6 @@ export const metadata: Metadata = {
       "Free AML/KYC courses, certification mocks and hands-on financial-crime labs — learn, practice and get hired.",
   },
 };
-
-const JOB_PATH = [
-  {
-    title: "Learn the fundamentals",
-    body: "Structured courses from AML basics to SAR writing — first module of every course is free.",
-    tag: "Free",
-    links: [
-      ["Courses", "/courses"],
-      ["AML training guide", "/aml-training"],
-    ],
-  },
-  {
-    title: "Practice the desk",
-    body: "Work real alert queues, file SARs and tune TM rules — the daily job, simulated.",
-    tag: "Pro",
-    links: [
-      ["Alert sandbox", "/sandbox"],
-      ["TM console", "/tm-console"],
-      ["SAR writer", "/sar-writer"],
-    ],
-  },
-  {
-    title: "Prove the skill",
-    body: "Sit exam-format mocks for IIBF, NISM XXIV, CAMS and CGSS — the credentials employers filter on.",
-    tag: "Pro",
-    links: [
-      ["Cert mocks", "/cert-mocks"],
-      ["Exam prep guides", "/aml-certification-mock-tests"],
-    ],
-  },
-  {
-    title: "Build proof",
-    body: "A public portfolio and skills passport — verifiable evidence of what you can actually do.",
-    tag: "Pro",
-    links: [
-      ["Portfolio", "/portfolio"],
-      ["Skills passport", "/passport"],
-    ],
-  },
-  {
-    title: "Land the job",
-    body: "Live AML/KYC openings matched to your progress, plus resume checks and interview prep.",
-    tag: "Free",
-    links: [
-      ["Open roles", "/careers"],
-      ["Interview prep", "/interview-prep"],
-      ["Resume check", "/resume-check"],
-    ],
-  },
-] as const;
 
 export default async function Home() {
   const lang = await getLang();
@@ -231,41 +182,8 @@ export default async function Home() {
             interviews with evidence. Steps 1 and 5 are free — steps 2–4 are
             where Pro practice pays off.
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {JOB_PATH.map((s, i) => (
-              <div
-                key={s.title}
-                className="rounded-2xl border border-line/70 bg-surface/40 p-4 transition-colors hover:border-emerald-400/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold text-emerald-400">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                      s.tag === "Pro"
-                        ? "bg-emerald-400 text-zinc-950"
-                        : "bg-line/60 text-muted"
-                    }`}
-                  >
-                    {s.tag}
-                  </span>
-                </div>
-                <h3 className="mt-2.5 text-sm font-bold text-ink">{s.title}</h3>
-                <p className="mt-1 text-xs leading-5 text-muted">{s.body}</p>
-                <div className="mt-3 flex flex-col gap-1">
-                  {s.links.map(([label, href]) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
-                    >
-                      {label} →
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
+          <div className="mt-6">
+            <PathSteps />
           </div>
         </div>
       </section>
