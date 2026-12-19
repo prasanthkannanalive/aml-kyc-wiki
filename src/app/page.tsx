@@ -196,7 +196,7 @@ export default async function Home() {
                 tag: "PLAY",
                 title: "Games & challenges",
                 desc: "The investigation game platform — 19 seeded case files, 3D money tracing, HQ dashboard, strategy duels.",
-                href: "https://amlkyc-game.netlify.app",
+                href: "https://game.amlkyc.wiki",
                 meta: "external · case files · leaderboards",
                 accent: "hover:border-violet-400/50",
                 external: true,

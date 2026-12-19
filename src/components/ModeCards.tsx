@@ -39,7 +39,7 @@ const MODES: {
     title: "Play to learn",
     desc: "The investigation game platform — seeded case files, money tracing, HQ dashboard, strategy duels and competitive challenges.",
     covers: "Case files · arcade · sprints · leaderboards",
-    href: "https://amlkyc-game.netlify.app/?mode=game",
+    href: "https://game.amlkyc.wiki",
     cta: "Launch the game",
     external: true,
   },
