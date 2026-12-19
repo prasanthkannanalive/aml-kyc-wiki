@@ -22,7 +22,9 @@ export default async function Header() {
   const hostMode: LearnMode | null =
     hostSub === "theory" || hostSub === "practice" || hostSub === "game"
       ? hostSub
-      : null;
+      : hostSub === "practical"
+        ? "practice"
+        : null;
   const mode: LearnMode =
     cookieMode === "theory" || cookieMode === "read"
       ? "theory"

@@ -34,7 +34,9 @@ export default async function Home() {
   const hostMode =
     hostSub === "theory" || hostSub === "practice" || hostSub === "game"
       ? hostSub
-      : null;
+      : hostSub === "practical"
+        ? ("practice" as const)
+        : null;
   const mode =
     cookieMode === "theory" || cookieMode === "read"
       ? "theory"
