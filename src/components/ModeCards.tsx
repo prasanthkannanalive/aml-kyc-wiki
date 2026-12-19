@@ -11,6 +11,7 @@ const MODES: {
   title: string;
   desc: string;
   covers: string;
+  features: string[];
   href: string;
   cta: string;
   external?: boolean;
@@ -21,6 +22,13 @@ const MODES: {
     title: "Learn the craft",
     desc: "Structured, certification-aligned curriculum — typologies, regulation, case law and frameworks, distilled for working analysts.",
     covers: "Courses · chapters · guides · certifications",
+    features: [
+      "11 courses · 266 chapters of curriculum",
+      "CAMS, CGSS, IIBF & NISM certification paths",
+      "Typology deep-dives — structuring to pig butchering",
+      "Regulatory regimes: FATF, FinCEN, FIU-IND, Wolfsberg",
+      "First module of every course free",
+    ],
     href: "/courses",
     cta: "Browse courses",
   },
@@ -30,6 +38,13 @@ const MODES: {
     title: "Work the desk",
     desc: "Hands-on workflows — alert triage, KYC refreshes, SAR drafting, TM consoles and scored job simulations with senior-analyst feedback.",
     covers: "Labs · mocks · drills · simulations",
+    features: [
+      "Live alert queues & transaction-monitoring consoles",
+      "Real Cypher queries against a Neo4j case graph",
+      "OpenSanctions screening on real watchlist data",
+      "File actual FinCEN Form 111 SARs",
+      "Scored job simulations with analyst feedback",
+    ],
     href: "/labs",
     cta: "Open the labs",
   },
@@ -39,6 +54,13 @@ const MODES: {
     title: "Play to learn",
     desc: "The investigation game platform — seeded case files, money tracing, HQ dashboard, strategy duels and competitive challenges.",
     covers: "Case files · arcade · sprints · leaderboards",
+    features: [
+      "19 seeded case files across 3 difficulty tiers",
+      "3D money tracing through shell networks",
+      "Investigation HQ dashboard & sanctions lab",
+      "Strategy Layer — token-budget duels vs the adversary",
+      "Daily challenges, streaks & leaderboards",
+    ],
     href: "https://game.amlkyc.wiki",
     cta: "Launch the game",
     external: true,
@@ -86,6 +108,14 @@ export default function ModeCards({ current }: { current: LearnMode }) {
             <div className="mt-3 font-mono text-[10px] uppercase tracking-widest text-faint">
               {m.covers}
             </div>
+            <ul className="mt-4 flex-1 space-y-1.5 border-t border-line/60 pt-4">
+              {m.features.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-xs leading-5 text-body">
+                  <span className="mt-0.5 font-mono text-[10px] text-emerald-400">✓</span>
+                  {f}
+                </li>
+              ))}
+            </ul>
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
