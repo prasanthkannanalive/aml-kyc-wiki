@@ -62,6 +62,15 @@ export const dict: Record<Lang, Record<string, string>> = {
     "hero.title": "Learn AML & KYC by doing — courses, labs & cert prep",
     "hero.sub":
       "Free courses on fraud, sanctions, KYC/CDD and transaction monitoring — then practice on real alert queues, SAR writing and mock exams. Built for analysts, not spectators.",
+    "hero.title.theory": "Master fincrime theory — typologies, regulation & certifications",
+    "hero.sub.theory":
+      "Structured AML/KYC curriculum aligned with FATF, FinCEN, FIU-IND and Wolfsberg — typologies, case law and cert prep. Learn the concepts here, then prove them in the labs.",
+    "hero.title.practice": "Work the analyst desk — live labs, mocks & simulations",
+    "hero.sub.practice":
+      "Hands-on AML practice: triage alert queues, screen sanctions lists, file FinCEN SARs and run scored job simulations with senior-analyst feedback.",
+    "hero.title.game": "Learn AML by playing — investigations, case files & duels",
+    "hero.sub.game":
+      "Play the investigation game platform — 19 seeded case files, 3D money tracing, an investigation HQ and strategy duels. Learn by catching real patterns.",
     "hero.explore": "Explore Courses",
     "hero.leaderboard": "View Leaderboard",
     "hero.tour": "Take the tour",

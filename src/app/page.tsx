@@ -77,10 +77,13 @@ export default async function Home() {
             {t(lang, "hero.badge")}
           </p>
           <h1 className="hero-anim-title mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-            {t(lang, "hero.title")}
+            {t(lang, `hero.title.${mode}`)}
           </h1>
           <p className="hero-anim-sub mt-5 max-w-2xl text-lg leading-8 text-muted">
-            {t(lang, "hero.sub")}
+            {t(lang, `hero.sub.${mode}`)}
+          </p>
+          <p className="hero-anim-sub mt-3 font-mono text-[10px] uppercase tracking-widest text-faint">
+            mode: <span className="text-emerald-400">{mode}</span> — switch via the header pills or the mode cards below
           </p>
 
           {/* primary entry — signup or resume */}
@@ -170,6 +173,7 @@ export default async function Home() {
             {[
               {
                 tag: "LEARN",
+                mode: "theory",
                 title: "Courses & training",
                 desc: "Structured AML/KYC curriculum — typologies, monitoring, SAR writing, EDD. First module of every course free.",
                 href: "/courses",
@@ -178,6 +182,7 @@ export default async function Home() {
               },
               {
                 tag: "PRACTICE",
+                mode: "practice",
                 title: "Labs & drills",
                 desc: "Hands-on sandboxes — alert triage, sanctions screening, SAR writing, TM consoles. Real workflows, not videos.",
                 href: "/labs",
@@ -186,6 +191,7 @@ export default async function Home() {
               },
               {
                 tag: "CERTIFY",
+                mode: "practice",
                 title: "Mock exams",
                 desc: "Certification prep for CAMS, CGSS, IIBF, NISM and more — timed mocks with examiner-grade feedback.",
                 href: "/cert-mocks",
@@ -194,6 +200,7 @@ export default async function Home() {
               },
               {
                 tag: "PLAY",
+                mode: "game",
                 title: "Games & challenges",
                 desc: "The investigation game platform — 19 seeded case files, 3D money tracing, HQ dashboard, strategy duels.",
                 href: "https://game.amlkyc.wiki",
@@ -203,6 +210,7 @@ export default async function Home() {
               },
               {
                 tag: "GET HIRED",
+                mode: "practice",
                 title: "Careers & interviews",
                 desc: "AML job board, interview questions, resume checks and salary intel for financial-crime roles.",
                 href: "/aml-jobs",
@@ -211,6 +219,7 @@ export default async function Home() {
               },
               {
                 tag: "REFERENCE",
+                mode: "theory",
                 title: "Typologies & tools",
                 desc: "Deep reference — money-laundering typologies, regulatory regimes, cheatsheets and analyst tooling.",
                 href: "/typologies",
@@ -222,11 +231,22 @@ export default async function Home() {
                 key={c.title}
                 href={c.href}
                 {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className={`group rounded-2xl border border-line bg-surface/60 p-6 backdrop-blur transition-all ${c.accent} hover:-translate-y-0.5`}
+                className={`group rounded-2xl border p-6 backdrop-blur transition-all ${
+                  c.mode === mode
+                    ? "border-emerald-400/60 bg-emerald-400/[0.06]"
+                    : "border-line bg-surface/60"
+                } ${c.accent} hover:-translate-y-0.5`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-400">{c.tag}</span>
-                  <span className="font-mono text-[10px] text-faint transition-colors group-hover:text-emerald-300">→</span>
+                  <span className="flex items-center gap-2">
+                    {c.mode === mode && (
+                      <span className="rounded-full bg-emerald-400 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-950">
+                        Your mode
+                      </span>
+                    )}
+                    <span className="font-mono text-[10px] text-faint transition-colors group-hover:text-emerald-300">→</span>
+                  </span>
                 </div>
                 <h3 className="mt-3 text-base font-bold tracking-tight">{c.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{c.desc}</p>
