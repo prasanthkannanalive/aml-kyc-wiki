@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
-import CourseCard from "@/components/CourseCard";
 import LaunchBanner from "@/components/LaunchBanner";
 import NeedsQuiz from "@/components/NeedsQuiz";
 import CountUp from "@/components/CountUp";
@@ -11,8 +10,7 @@ import PathSteps from "@/components/PathSteps";
 import HeroIntro from "@/components/fx/HeroIntro";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
-import { getProgress, getCourseReads } from "@/lib/db";
-import { courseReadStats } from "@/lib/coverage";
+import { getProgress } from "@/lib/db";
 import { getCourse } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -32,21 +30,11 @@ export default async function Home() {
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
   const practiceMode = cookieMode !== "theory" && cookieMode !== "read";
-  const pinned = new Set(flags.featuredCourses);
-  const courseOrder = [...courses].sort(
-    (a, b) =>
-      Number(b.featured || pinned.has(b.slug)) - Number(a.featured || pinned.has(a.slug))
-  );
-  const readCounts = Object.fromEntries(
-    await Promise.all(courses.map(async (c) => [c.slug, await getCourseReads(c.slug)]))
-  );
 
   const user = await getSessionUser();
   const prog = user ? await getProgress(user.id) : {};
-  const progressPct: Record<string, number> = {};
   let resume: { slug: string; title: string } | null = null;
   if (user) {
-    for (const c of courses) progressPct[c.slug] = courseReadStats(prog, c.slug).pct;
     let bestKey = "";
     let bestTs = "";
     for (const [k, v] of Object.entries(prog)) {
@@ -269,66 +257,6 @@ export default async function Home() {
           <div className="mt-6">
             <PathSteps />
           </div>
-        </div>
-      </section>
-
-      {/* ── Courses — the learning page entry ─────────────── */}
-      <section id="learn" className="border-b border-line/60 bg-surface/30">
-        <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                Course library
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
-              <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <Link href="/aml-training" className="text-sm text-muted hover:text-emerald-300">
-                What is AML training? →
-              </Link>
-              <Link href="/courses" className="text-sm text-emerald-400 hover:text-emerald-300">
-                View all →
-              </Link>
-            </div>
-          </div>
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {courseOrder.slice(0, 4).map((c) => (
-              <CourseCard key={c.slug} course={c} liveReads={readCounts[c.slug]} progressPct={progressPct[c.slug]} />
-            ))}
-          </div>
-
-          {/* guides strip — keyword landing pages, collapsed by default */}
-          <details className="group mt-6 border-t border-line/60 pt-4">
-            <summary className="cursor-pointer list-none text-xs text-muted transition-colors hover:text-ink">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Guides &amp; references</span>
-              <span className="ml-2 text-faint">— 16 topics</span>
-            </summary>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-            {[
-              ["/aml-training", "AML training"],
-              ["/transaction-monitoring-training", "Transaction monitoring training"],
-              ["/kyc-training", "KYC training"],
-              ["/sar-writing-practice", "SAR writing practice"],
-              ["/alert-investigation", "Alert investigation"],
-              ["/edd-guide", "EDD guide"],
-              ["/pep-screening", "PEP screening"],
-              ["/aml-jobs", "AML jobs"],
-              ["/aml-certification-mock-tests", "AML certification mocks"],
-              ["/cams-training", "CAMS training"],
-              ["/iibf-training", "IIBF training"],
-              ["/nism-training", "NISM XXIV training"],
-              ["/cgss-training", "CGSS training"],
-              ["/tm-scenarios", "TM scenarios"],
-              ["/sar-writing", "SAR writing guide"],
-              ["/compare", "vs other AML tools"],
-            ].map(([href, label]) => (
-              <Link key={href} href={href} className="hover:text-emerald-300 hover:underline">
-                {label}
-              </Link>
-            ))}
-            </div>
-          </details>
         </div>
       </section>
 
