@@ -6,6 +6,7 @@ import { getSiteFlags } from "@/lib/db";
 import CourseCard from "@/components/CourseCard";
 import LaunchBanner from "@/components/LaunchBanner";
 import HomeTriage from "@/components/HomeTriage";
+import NeedsQuiz from "@/components/NeedsQuiz";
 import HeroIntro from "@/components/fx/HeroIntro";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
@@ -159,6 +160,24 @@ export default async function Home() {
             <span className="hero-anim-stat text-muted">
               <strong className="text-ink">₹0</strong> to start
             </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Needs router ────────────────────────────────── */}
+      <section className="border-b border-line/60">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Not sure where to start?
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
+            What do you need right now?
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Pick one — we&apos;ll point you at the exact starting point.
+          </p>
+          <div className="mt-6">
+            <NeedsQuiz />
           </div>
         </div>
       </section>
