@@ -126,7 +126,7 @@ export default async function Home() {
                 </Link>
                 <Link
                   href="/login"
-                  className="rounded-lg border border-line px-5 py-3 text-sm font-semibold text-body transition-colors hover:border-emerald-400/40"
+                  className="px-2 py-3 text-sm font-medium text-muted transition-colors hover:text-ink"
                 >
                   Sign in
                 </Link>
@@ -147,16 +147,16 @@ export default async function Home() {
 
           {/* stats — one quiet row */}
           <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-            <span className="text-muted">
+            <span className="hero-anim-stat text-muted">
               <strong className="text-ink">{courses.length}</strong> courses
             </span>
-            <span className="text-muted">
+            <span className="hero-anim-stat text-muted">
               <strong className="text-ink">{courses.reduce((s, c) => s + totalChapters(c), 0)}</strong> chapters
             </span>
-            <span className="text-muted">
+            <span className="hero-anim-stat text-muted">
               <strong className="text-ink">{totalPages}</strong> pages of curriculum
             </span>
-            <span className="text-muted">
+            <span className="hero-anim-stat text-muted">
               <strong className="text-ink">₹0</strong> to start
             </span>
           </div>
@@ -272,7 +272,7 @@ export default async function Home() {
           <div className="flex items-end justify-between">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                Your learning dashboard
+                Course library
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight">{t(lang, "home.courses")}</h2>
               <p className="mt-2 text-sm text-muted">{t(lang, "home.courses.sub")}</p>
@@ -292,9 +292,13 @@ export default async function Home() {
             ))}
           </div>
 
-          {/* guides strip — keyword landing pages */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line/60 pt-5 text-xs text-muted">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Guides:</span>
+          {/* guides strip — keyword landing pages, collapsed by default */}
+          <details className="group mt-8 border-t border-line/60 pt-4">
+            <summary className="cursor-pointer list-none text-xs text-muted transition-colors hover:text-ink">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Guides &amp; references</span>
+              <span className="ml-2 text-faint">— 16 topics</span>
+            </summary>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
             {[
               ["/aml-training", "AML training"],
               ["/transaction-monitoring-training", "Transaction monitoring training"],
@@ -317,7 +321,8 @@ export default async function Home() {
                 {label}
               </Link>
             ))}
-          </div>
+            </div>
+          </details>
         </div>
       </section>
 
