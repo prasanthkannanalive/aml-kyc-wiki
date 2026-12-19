@@ -16,9 +16,13 @@ export default async function Header() {
   const lang = await getLang();
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
-  // practice is the default — only an explicit theory/read choice opts out
+  // practice is the default — only an explicit theory/read/game choice opts out
   const mode: LearnMode =
-    cookieMode === "theory" || cookieMode === "read" ? "theory" : "practice";
+    cookieMode === "theory" || cookieMode === "read"
+      ? "theory"
+      : cookieMode === "game"
+        ? "game"
+        : "practice";
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
@@ -40,18 +44,26 @@ export default async function Header() {
     "/interview-prep", "/careers", "/jd-gap", "/resume-check",
     "/portfolio", "/leaderboard", "/teams", "/pricing", "/contact",
   ]);
-  const visible =
-    mode === "practice"
-      ? groups
-          .map((g) => ({
-            ...g,
-            items: g.items.filter((i) => PRACTICE_HREFS.has(i.href)),
-          }))
-          .filter((g) => g.items.length > 0)
-      : groups;
+  // game mode — the playful, competitive slice: sims, arcade, challenges,
+  // sprints and leaderboards
+  const GAME_HREFS = new Set([
+    "/practice", "/playground", "/sandbox", "/job-simulation", "/arcade",
+    "/challenge", "/sprint", "/labs", "/leaderboard", "/teams",
+  ]);
+  const allowed =
+    mode === "practice" ? PRACTICE_HREFS : mode === "game" ? GAME_HREFS : null;
+  const visible = allowed
+    ? groups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((i) => allowed.has(i.href)),
+        }))
+        .filter((g) => g.items.length > 0)
+    : groups;
 
   // mode-aware nav — the active mode's group floats to the front
-  const modeGroup = mode === "practice" ? L("nav.practice") : L("nav.learn");
+  const modeGroup =
+    mode === "theory" ? L("nav.learn") : L("nav.practice");
   const mi = visible.findIndex((g) => g.label === modeGroup);
   if (mi > 0) visible.unshift(visible.splice(mi, 1)[0]);
   const navGroups = visible;

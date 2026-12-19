@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export type LearnMode = "practice" | "theory";
+export type LearnMode = "practice" | "theory" | "game";
 
 const COOKIE = "akw-mode";
 
@@ -16,7 +16,8 @@ function modeFromCookie(): LearnMode {
     .find((c) => c.startsWith(`${COOKIE}=`))
     ?.split("=")[1];
   // "read" is the legacy value for theory
-  return v === "theory" || v === "read" ? "theory" : "practice";
+  if (v === "theory" || v === "read") return "theory";
+  return v === "game" ? "game" : "practice";
 }
 
 /*
@@ -57,6 +58,7 @@ export default function ModeToggle({
         [
           { id: "practice", label: "Practice", hint: "Labs, drills & mocks" },
           { id: "theory", label: "Theory", hint: "Courses & chapters" },
+          { id: "game", label: "Game", hint: "Arcade, challenges & investigations" },
         ] as const
       ).map((m) => (
         <button
