@@ -7,6 +7,13 @@ export type LearnMode = "practice" | "theory" | "game";
 
 const COOKIE = "akw-mode";
 
+/** mode → dedicated subdomain (game. redirects to the game platform) */
+const MODE_SUBDOMAIN: Record<LearnMode, string> = {
+  practice: "practical",
+  theory: "theory",
+  game: "game",
+};
+
 /** resolve stored mode — absent cookie defaults to practice */
 function modeFromCookie(): LearnMode {
   if (typeof document === "undefined") return "practice";
@@ -45,6 +52,14 @@ export default function ModeToggle({
     } catch {}
     // eslint-disable-next-line react-hooks/immutability -- event-handler side effect, not render
     document.cookie = `${COOKIE}=${next};path=/;max-age=31536000;samesite=lax`;
+    // on the live domains, each mode has its own subdomain — navigate there
+    // (game.amlkyc.wiki redirects to the game platform). Dev/preview hosts
+    // just refresh in place.
+    const host = window.location.hostname;
+    if (host.endsWith("amlkyc.wiki") && host !== `${MODE_SUBDOMAIN[next]}.amlkyc.wiki`) {
+      window.location.href = `https://${MODE_SUBDOMAIN[next]}.amlkyc.wiki/`;
+      return;
+    }
     router.refresh();
   }
 
