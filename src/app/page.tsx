@@ -7,6 +7,7 @@ import LaunchBanner from "@/components/LaunchBanner";
 import NeedsQuiz from "@/components/NeedsQuiz";
 import CountUp from "@/components/CountUp";
 import PathSteps from "@/components/PathSteps";
+import ModeCards from "@/components/ModeCards";
 import HeroIntro from "@/components/fx/HeroIntro";
 import { getLang, t } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth";
@@ -29,7 +30,12 @@ export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
-  const practiceMode = cookieMode !== "theory" && cookieMode !== "read";
+  const mode =
+    cookieMode === "theory" || cookieMode === "read"
+      ? "theory"
+      : cookieMode === "game"
+        ? "game"
+        : "practice";
 
   const user = await getSessionUser();
   const prog = user ? await getProgress(user.id) : {};
@@ -218,6 +224,25 @@ export default async function Home() {
                 <div className="mt-4 font-mono text-[10px] uppercase tracking-widest text-faint">{c.meta}</div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Modes — three sectors, switchable ─────────────── */}
+      <section className="border-b border-line/60">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            Three ways to train
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Pick a mode — the whole site adapts.
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Theory builds the knowledge, Practice builds the workflow, Game
+            builds the instinct. Switch anytime — your progress carries over.
+          </p>
+          <div className="mt-8">
+            <ModeCards current={mode} />
           </div>
         </div>
       </section>
