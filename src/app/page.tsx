@@ -26,20 +26,14 @@ export const metadata: Metadata = {
   },
 };
 
-const FREE_GETS = [
-  "First module of every course — all 11 programmes",
-  "Guided walkthrough + daily AML challenge",
-  "Glossary, typologies, cheatsheets & regulators",
-  "Browse everything — no card required",
-];
-
-const PRO_GETS = [
-  "All 277 chapters + scored chapter checks",
-  "TM console, alert sandbox & job simulations",
-  "SAR writer, filing labs & SQL IDE",
-  "Cert mocks (IIBF, NISM, CAMS, CGSS)",
-  "Skills passport + public portfolio",
-];
+const SITE_OFFERS = [
+  ["11 courses, 266 chapters", "Fraud, sanctions, KYC/CDD, TM, SAR, crypto and more — structured for working analysts"],
+  ["Hands-on labs", "TM console, alert sandbox, SAR writer, SQL IDE and blockchain tracing — practice, not just reading"],
+  ["Certification mocks", "IIBF, NISM XXIV, CAMS and CGSS practice exams with explanations for every answer"],
+  ["Daily practice", "Challenge, drills, spaced-repetition review and scored simulations to keep skills sharp"],
+  ["Career tools", "Live AML/KYC openings, resume checks, JD gap analysis and interview prep"],
+  ["Free to start", "First module of every course and first case of every lab — no card required"],
+] as const;
 
 export default async function Home() {
   const lang = await getLang();
@@ -217,71 +211,26 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ── What you get ─────────────────────────────────── */}
+      {/* ── What the site gives you ──────────────────────── */}
       <section className="border-b border-line/60">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-            What your account unlocks
+            What you get
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight">
-            Free to start. Upgrade when the tools matter.
+            Everything an AML/KYC analyst needs to learn and prove it.
           </h2>
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
-            {/* Free */}
-            <div className="rounded-2xl border border-line bg-surface/60 p-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-ink">Free</h3>
-                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  ₹0 forever
-                </span>
-              </div>
-              <ul className="mt-5 space-y-3">
-                {FREE_GETS.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 text-sm text-muted">
-                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="mt-0.5 shrink-0 text-emerald-400" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2.5 8 6 11.5 12.5 4" />
-                    </svg>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/signup"
-                className="mt-6 inline-block rounded-lg border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SITE_OFFERS.map(([title, body]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-line/70 bg-surface/40 p-5 transition-colors hover:border-emerald-400/40"
               >
-                Create free account
-              </Link>
-            </div>
-            {/* Pro */}
-            <div className="rounded-2xl border border-emerald-400/40 bg-gradient-to-b from-emerald-400/10 to-surface/60 p-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-ink">Pro</h3>
-                <span className="rounded-full bg-emerald-400 px-3 py-1 text-xs font-semibold text-zinc-950">
-                  Everything scored
-                </span>
+                <h3 className="text-sm font-bold text-ink">{title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-muted">{body}</p>
               </div>
-              <ul className="mt-5 space-y-3">
-                {PRO_GETS.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 text-sm text-muted">
-                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="mt-0.5 shrink-0 text-emerald-400" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2.5 8 6 11.5 12.5 4" />
-                    </svg>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/pricing"
-                className="mt-6 inline-block rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-              >
-                See Pro pricing →
-              </Link>
-            </div>
+            ))}
           </div>
-          <p className="mt-4 text-xs text-faint">
-            Teams &amp; classrooms get cohort dashboards and seat licensing —{" "}
-            <Link href="/teams" className="text-emerald-400 hover:underline">see team plans</Link>.
-          </p>
         </div>
       </section>
 
