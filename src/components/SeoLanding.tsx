@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { jsonLdScript } from "@/lib/jsonld";
+import ScrollReveal from "@/components/fx/ScrollReveal";
 
 export interface LandingLink {
   href: string;
@@ -50,15 +51,18 @@ export default function SeoLanding({
           }}
         />
       )}
-      <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
-        {eyebrow}
-      </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted">{sub}</p>
-      <div className="mt-6 space-y-4 leading-7 text-body">{intro}</div>
+      <ScrollReveal>
+        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-400">
+          {eyebrow}
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+        <p className="mt-4 max-w-2xl text-lg text-muted">{sub}</p>
+        <div className="mt-6 space-y-4 leading-7 text-body">{intro}</div>
+      </ScrollReveal>
 
       {sections.map((s) => (
-        <section key={s.heading} className="mt-12">
+        <ScrollReveal key={s.heading}>
+        <section className="mt-12">
           <h2 className="text-2xl font-bold tracking-tight">{s.heading}</h2>
           {s.body && <p className="mt-3 leading-7 text-muted">{s.body}</p>}
           {s.links && s.links.length > 0 && (
@@ -78,9 +82,11 @@ export default function SeoLanding({
             </div>
           )}
         </section>
+        </ScrollReveal>
       ))}
 
       {faqs && faqs.length > 0 && (
+        <ScrollReveal>
         <section className="mt-12">
           <h2 className="text-2xl font-bold tracking-tight">Common questions</h2>
           <div className="mt-5 space-y-4">
@@ -92,9 +98,11 @@ export default function SeoLanding({
             ))}
           </div>
         </section>
+        </ScrollReveal>
       )}
 
       {cta && (
+        <ScrollReveal>
         <div className="mt-12 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6 text-center">
           <p className="text-lg font-bold text-ink">{cta.label}</p>
           <Link
@@ -104,6 +112,7 @@ export default function SeoLanding({
             Start free →
           </Link>
         </div>
+        </ScrollReveal>
       )}
     </div>
   );

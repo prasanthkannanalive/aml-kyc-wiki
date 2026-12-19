@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SeoLanding from "@/components/SeoLanding";
 import ViewTracker from "@/components/ViewTracker";
+import BranchingDialogue from "@/components/BranchingDialogue";
 
 export const metadata: Metadata = {
   title: "EDD Guide — Enhanced Due Diligence Explained",
@@ -55,6 +56,12 @@ export default function EddGuidePage() {
         ]}
         cta={{ label: "Read the EDD chapters free", href: "/courses/kyc-cdd-tm-analyst" }}
       />
+      <div className="mx-auto max-w-4xl px-4 pb-16 sm:px-6">
+        <p className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+          Try it — branching EDD interview
+        </p>
+        <BranchingDialogue />
+      </div>
     </>
   );
 }
