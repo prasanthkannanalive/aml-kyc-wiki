@@ -87,9 +87,9 @@ export const dict: Record<Lang, Record<string, string>> = {
     "home.stats.categories": "Knowledge categories",
     "home.categories": "Browse by Discipline",
     "home.viewall": "View all",
-    "home.courses": "Certification Courses",
+    "home.courses": "Courses & certifications",
     "home.courses.sub":
-      "Professional certification study guides, structured as wiki-style course overviews.",
+      "11 programmes, 266 chapters distilled from FATF, Wolfsberg, FinCEN and FIU-IND source material — certification-aligned and built for working analysts.",
     "home.mostreads": "Most Important Reads",
     "home.fulleaderboard": "Full leaderboard",
     "home.featured": "Featured This Week",
