@@ -27,6 +27,56 @@ export const metadata: Metadata = {
   },
 };
 
+const JOB_PATH = [
+  {
+    title: "Learn the fundamentals",
+    body: "Structured courses from AML basics to SAR writing — first module of every course is free.",
+    tag: "Free",
+    links: [
+      ["Courses", "/courses"],
+      ["AML training guide", "/aml-training"],
+    ],
+  },
+  {
+    title: "Practice the desk",
+    body: "Work real alert queues, file SARs and tune TM rules — the daily job, simulated.",
+    tag: "Pro",
+    links: [
+      ["Alert sandbox", "/sandbox"],
+      ["TM console", "/tm-console"],
+      ["SAR writer", "/sar-writer"],
+    ],
+  },
+  {
+    title: "Prove the skill",
+    body: "Sit exam-format mocks for IIBF, NISM XXIV, CAMS and CGSS — the credentials employers filter on.",
+    tag: "Pro",
+    links: [
+      ["Cert mocks", "/cert-mocks"],
+      ["Exam prep guides", "/aml-certification-mock-tests"],
+    ],
+  },
+  {
+    title: "Build proof",
+    body: "A public portfolio and skills passport — verifiable evidence of what you can actually do.",
+    tag: "Pro",
+    links: [
+      ["Portfolio", "/portfolio"],
+      ["Skills passport", "/passport"],
+    ],
+  },
+  {
+    title: "Land the job",
+    body: "Live AML/KYC openings matched to your progress, plus resume checks and interview prep.",
+    tag: "Free",
+    links: [
+      ["Open roles", "/careers"],
+      ["Interview prep", "/interview-prep"],
+      ["Resume check", "/resume-check"],
+    ],
+  },
+] as const;
+
 const SITE_OFFERS = [
   ["/courses", "11 courses, 266 chapters", "Fraud, sanctions, KYC/CDD, TM, SAR, crypto and more — structured for working analysts"],
   ["/labs", "Hands-on labs", "TM console, alert sandbox, SAR writer, SQL IDE and blockchain tracing — practice, not just reading"],
@@ -299,38 +349,54 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ── Outcome strip ────────────────────────────────── */}
-      <section className="border-b border-line/60">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight">Trained here. Hired from here.</h2>
-              <p className="mt-1 max-w-xl text-sm text-muted">
-                Live AML/KYC openings matched to your progress, JD gap analysis,
-                resume checks and interview prep — the last mile from course to offer.
-              </p>
-            </div>
-            <Link
-              href="/careers"
-              className="shrink-0 rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
-            >
-              Browse open roles →
-            </Link>
-          </div>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {[
-              ["/careers", "Live openings", "Real reqs linked to the exact chapters that prep for them"],
-              ["/interview-prep", "Interview prep", "Role-specific question banks with model answers"],
-              ["/portfolio", "Proof-of-work", "A public, verifiable record of what you finished"],
-            ].map(([href, title, body]) => (
-              <Link
-                key={href}
-                href={href}
-                className="group rounded-xl border border-line/70 bg-surface/40 p-4 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/5"
+      {/* ── Path to job ──────────────────────────────────── */}
+      <section id="path" className="scroll-mt-20 border-b border-line/60">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
+            The analyst path
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
+            From beginner to hired — five steps.
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Learn the craft, practice the desk, prove the skill, then walk into
+            interviews with evidence. Steps 1 and 5 are free — steps 2–4 are
+            where Pro practice pays off.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {JOB_PATH.map((s, i) => (
+              <div
+                key={s.title}
+                className="relative rounded-2xl border border-line/70 bg-surface/40 p-5 transition-colors hover:border-emerald-400/40"
               >
-                <h3 className="text-sm font-bold text-ink">{title} →</h3>
-                <p className="mt-1.5 text-xs leading-5 text-muted">{body}</p>
-              </Link>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold text-emerald-400">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                      s.tag === "Pro"
+                        ? "bg-emerald-400 px-2.5 py-0.5 text-zinc-950"
+                        : "bg-line/60 text-muted"
+                    }`}
+                  >
+                    {s.tag}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-ink">{s.title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-muted">{s.body}</p>
+                <div className="mt-4 flex flex-col gap-1.5">
+                  {s.links.map(([label, href]) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
+                    >
+                      {label} →
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>

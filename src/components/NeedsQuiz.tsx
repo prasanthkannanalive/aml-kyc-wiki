@@ -5,6 +5,16 @@ import Link from "next/link";
 
 const NEEDS = [
   {
+    id: "career",
+    label: "Get an AML job",
+    desc: "Learn → practice → land the role",
+    links: [
+      ["See the 5-step path", "#path"],
+      ["Live openings", "/careers"],
+      ["Resume check", "/resume-check"],
+    ],
+  },
+  {
     id: "learn",
     label: "Learn AML/KYC from scratch",
     desc: "New to financial crime",
@@ -12,16 +22,6 @@ const NEEDS = [
       ["90-min quick start", "/quick-start"],
       ["Browse courses", "/courses"],
       ["What is AML training?", "/aml-training"],
-    ],
-  },
-  {
-    id: "cert",
-    label: "Pass a certification",
-    desc: "IIBF · NISM XXIV · CAMS · CGSS",
-    links: [
-      ["Certification mocks", "/cert-mocks"],
-      ["All exam prep guides", "/aml-certification-mock-tests"],
-      ["CAMS training", "/cams-training"],
     ],
   },
   {
@@ -35,13 +35,13 @@ const NEEDS = [
     ],
   },
   {
-    id: "career",
-    label: "Get an AML job",
-    desc: "Roles, resume, interviews",
+    id: "cert",
+    label: "Pass a certification",
+    desc: "IIBF · NISM XXIV · CAMS · CGSS",
     links: [
-      ["Live openings", "/careers"],
-      ["Resume check", "/resume-check"],
-      ["Interview prep", "/interview-prep"],
+      ["Certification mocks", "/cert-mocks"],
+      ["All exam prep guides", "/aml-certification-mock-tests"],
+      ["CAMS training", "/cams-training"],
     ],
   },
 ] as const;
