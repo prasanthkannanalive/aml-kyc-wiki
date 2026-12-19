@@ -59,36 +59,69 @@ const STEPS = [
 
 export default function PathSteps() {
   const ref = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ctx = gsap.context(() => {
       const st = { trigger: el, start: "top 82%", once: true };
-      // connector line draws left → right as steps light up
-      gsap.from(el.querySelector(".path-line"), {
-        scaleX: 0,
-        transformOrigin: "left center",
-        duration: 1.4,
-        ease: "power2.inOut",
-        scrollTrigger: st,
-      });
-      // each step pops in sequence — the path "builds" in real time
+
+      // XP-bar style progress line — fills continuously as the section scrolls
+      gsap.fromTo(
+        el.querySelector(".path-fill"),
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          transformOrigin: "left center",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 85%",
+            end: "bottom 60%",
+            scrub: 0.6,
+          },
+        }
+      );
+
+      // step cards unlock one by one
       gsap.from(el.querySelectorAll(".path-step"), {
         y: 34,
         opacity: 0,
-        scale: 0.96,
+        scale: 0.94,
         duration: 0.55,
-        ease: "back.out(1.6)",
-        stagger: 0.22,
+        ease: "back.out(1.7)",
+        stagger: 0.24,
         scrollTrigger: st,
       });
       gsap.from(el.querySelectorAll(".path-num"), {
         scale: 0,
-        duration: 0.4,
-        ease: "back.out(2.5)",
-        stagger: 0.22,
+        duration: 0.45,
+        ease: "back.out(2.8)",
+        stagger: 0.24,
         scrollTrigger: st,
+      });
+
+      // 3D tilt toward cursor — game-card feel
+      cardRefs.current.forEach((card) => {
+        if (!card) return;
+        const rxTo = gsap.quickTo(card, "rotationX", { duration: 0.4, ease: "power2.out" });
+        const ryTo = gsap.quickTo(card, "rotationY", { duration: 0.4, ease: "power2.out" });
+        card.addEventListener("mousemove", (e) => {
+          const r = card!.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          ryTo(px * 10);
+          rxTo(-py * 8);
+        });
+        card.addEventListener("mouseleave", () => {
+          gsap.to(card, {
+            rotationX: 0,
+            rotationY: 0,
+            duration: 0.7,
+            ease: "elastic.out(1, 0.5)",
+          });
+        });
       });
     }, el);
     return () => ctx.revert();
@@ -96,16 +129,22 @@ export default function PathSteps() {
 
   return (
     <div ref={ref}>
-      {/* connector line */}
-      <div className="path-line mb-6 h-px w-full bg-gradient-to-r from-emerald-400/70 via-emerald-400/25 to-transparent" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* XP-bar progress line */}
+      <div className="path-line relative mb-7 h-[3px] w-full overflow-hidden rounded-full bg-line/50">
+        <div className="path-fill absolute inset-0 origin-left bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-300" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" style={{ perspective: "1200px" }}>
         {STEPS.map((s, i) => (
           <div
             key={s.title}
-            className="path-step group rounded-2xl border border-line/70 bg-surface/40 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-[0_8px_30px_-12px_rgba(52,211,153,0.25)]"
+            ref={(node) => {
+              cardRefs.current[i] = node;
+            }}
+            className="path-step group rounded-2xl border border-line/70 bg-surface/40 p-4 transition-colors duration-300 will-change-transform hover:border-emerald-400/60 hover:bg-emerald-400/[0.06]"
+            style={{ transformStyle: "preserve-3d" }}
           >
             <div className="flex items-center justify-between">
-              <span className="path-num inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10 font-mono text-[11px] font-bold text-emerald-300">
+              <span className="path-num inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10 font-mono text-[11px] font-bold text-emerald-300 shadow-[0_0_12px_-2px_rgba(52,211,153,0.5)]">
                 {i + 1}
               </span>
               <span
