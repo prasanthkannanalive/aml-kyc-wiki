@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { courses, totalChapters } from "@/lib/content";
 import { getSiteFlags } from "@/lib/db";
 import LaunchBanner from "@/components/LaunchBanner";
@@ -30,12 +30,19 @@ export default async function Home() {
   const lang = await getLang();
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
+  const hostSub = ((await headers()).get("host") ?? "").split(".")[0];
+  const hostMode =
+    hostSub === "theory" || hostSub === "practice" || hostSub === "game"
+      ? hostSub
+      : null;
   const mode =
     cookieMode === "theory" || cookieMode === "read"
       ? "theory"
       : cookieMode === "game"
         ? "game"
-        : "practice";
+        : cookieMode === "practice"
+          ? "practice"
+          : (hostMode ?? "practice");
 
   const user = await getSessionUser();
   const prog = user ? await getProgress(user.id) : {};

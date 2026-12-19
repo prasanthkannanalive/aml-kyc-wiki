@@ -6,7 +6,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import NavMenu, { type NavGroup } from "@/components/NavMenu";
 import HeaderSearch from "@/components/HeaderSearch";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getLang, t } from "@/lib/i18n";
 import { getSiteFlags } from "@/lib/db";
 import { NAV_GROUPS } from "@/lib/nav";
@@ -16,13 +16,21 @@ export default async function Header() {
   const lang = await getLang();
   const flags = await getSiteFlags();
   const cookieMode = (await cookies()).get("akw-mode")?.value;
-  // practice is the default — only an explicit theory/read/game choice opts out
+  // subdomain default: theory./practice./game.<domain> opens that mode
+  // when no explicit mode cookie exists — cookie always wins
+  const hostSub = ((await headers()).get("host") ?? "").split(".")[0];
+  const hostMode: LearnMode | null =
+    hostSub === "theory" || hostSub === "practice" || hostSub === "game"
+      ? hostSub
+      : null;
   const mode: LearnMode =
     cookieMode === "theory" || cookieMode === "read"
       ? "theory"
       : cookieMode === "game"
         ? "game"
-        : "practice";
+        : cookieMode === "practice"
+          ? "practice"
+          : (hostMode ?? "practice");
   const hidden = new Set(flags.hiddenPaths);
   const L = (k: string) => t(lang, k);
 
