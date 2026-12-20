@@ -185,7 +185,11 @@ export default function PrivacyPage() {
               profile page
             </Link>{" "}
             — this removes your email, progress and session data. For data
-            access or deletion requests, contact the site operator.
+            access or deletion requests, contact the site operator:
+            VinamSoft, BTM Layout 1st Stage, Bengaluru, Karnataka, India
+            (<Link href="/contact" className="text-emerald-400 hover:underline">
+              contact page
+            </Link>).
           </p>
         </section>
 

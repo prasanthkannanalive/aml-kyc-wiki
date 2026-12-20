@@ -112,6 +112,15 @@ export default function ContactForm() {
 
       <aside className="space-y-4">
         <div className="rounded-2xl border border-line bg-surface/60 p-5">
+          <h3 className="text-sm font-semibold text-ink">Registered office</h3>
+          <address className="mt-2 text-sm not-italic leading-6 text-muted">
+            VinamSoft<br />
+            BTM Layout 1st Stage<br />
+            Bengaluru, Karnataka<br />
+            India
+          </address>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface/60 p-5">
           <h3 className="text-sm font-semibold text-ink">Direct email</h3>
           <a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 block break-all font-mono text-sm text-emerald-400 hover:underline">
             {CONTACT_EMAIL}
