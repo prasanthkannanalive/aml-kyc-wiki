@@ -69,9 +69,12 @@ const QUICK_PATH = [
 export default async function CareersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ disc?: string }>;
+  searchParams: Promise<{ disc?: string; level?: string }>;
 }) {
   const sp = await searchParams;
+  // ?level=entry|mid|senior deep-links the open-roles feed to that band
+  const LEVEL_EXP: Record<string, string> = { entry: "0-2", mid: "2-5", senior: "5+" };
+  const initialExp = sp.level ? LEVEL_EXP[sp.level.toLowerCase()] : undefined;
   const user = await getSessionUser();
   const feed = await getRegFeed();
   const progress = user ? await getProgress(user.id) : {};
@@ -211,7 +214,7 @@ export default async function CareersPage({
           course chapters, and a 7-day prep kit. Filters save automatically.
         </p>
         <div className="mt-5">
-          <JobFeed initialDisc={sp.disc} />
+          <JobFeed initialDisc={sp.disc} initialExp={initialExp} />
         </div>
         <p className="mt-3 text-[11px] leading-5 text-faint">
           India reqs are hand-curated and verified against the source; the

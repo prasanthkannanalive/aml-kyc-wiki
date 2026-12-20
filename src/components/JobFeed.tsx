@@ -89,7 +89,16 @@ interface SavedFilters {
   disc?: string;
 }
 
-export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
+const EXP_BANDS = ["0-2", "2-5", "5+"] as const;
+
+export default function JobFeed({
+  initialDisc,
+  initialExp,
+}: {
+  initialDisc?: string;
+  /** ?level= deep link — preselects the experience band and scrolls to the feed */
+  initialExp?: string;
+}) {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("All");
   const [mode, setMode] = useState<string>("All");
@@ -123,8 +132,15 @@ export default function JobFeed({ initialDisc }: { initialDisc?: string }) {
     if (initialDisc && initialDisc in DISCIPLINES) {
       queueMicrotask(() => setDisc(initialDisc));
     }
+    if (initialExp && (EXP_BANDS as readonly string[]).includes(initialExp)) {
+      queueMicrotask(() => setExp(initialExp));
+      setTimeout(
+        () => document.getElementById("open-roles")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        400
+      );
+    }
     loadedRef.current = true;
-  }, [initialDisc]);
+  }, [initialDisc, initialExp]);
 
   // persist filters as they change
   useEffect(() => {
