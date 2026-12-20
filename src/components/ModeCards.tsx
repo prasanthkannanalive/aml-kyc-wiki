@@ -55,7 +55,7 @@ const MODES: {
     desc: "The investigation game platform — seeded case files, money tracing, HQ dashboard, strategy duels and competitive challenges.",
     covers: "Case files · arcade · sprints · leaderboards",
     features: [
-      "23 case files · 4 tiers + daily ops",
+      "31 case files · 4 tiers + daily ops",
       "3D money tracing through shell networks",
       "Investigation HQ dashboard & sanctions lab",
       "Strategy Layer — token-budget duels vs the adversary",
