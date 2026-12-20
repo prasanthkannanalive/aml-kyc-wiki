@@ -202,7 +202,7 @@ export default async function Home() {
                 tag: "PLAY",
                 mode: "game",
                 title: "Games & challenges",
-                desc: "The investigation game platform — 19 seeded case files, 3D money tracing, HQ dashboard, strategy duels.",
+                desc: "The investigation game platform — 23 case files, 4 tiers, 3D money tracing, HQ dashboard, strategy duels.",
                 href: "https://game.amlkyc.wiki",
                 meta: "external · case files · leaderboards",
                 accent: "hover:border-violet-400/50",
